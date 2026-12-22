@@ -21,8 +21,24 @@ function Test-OnMonitor($handle, $mon) {
     return ($cx -ge $mon.X -and $cx -lt ($mon.X + $mon.Width) -and $cy -ge $mon.Y -and $cy -lt ($mon.Y + $mon.Height) -and $r.Width -ge ($mon.Width * 0.9))
 }
 
+# Tay cầm (handle) của cửa sổ trình chiếu: hỏi PowerPoint trước, không có thì tìm theo lớp cửa sổ. 0 = không thấy.
+function Get-ShowHandle($ssw) {
+    $h = $null
+    try { $h = $ssw.HWND } catch { }
+    if (-not $h) { $h = Find-ShowWindowByClass }
+    if ($h) { return [int64]$h }
+    return [int64]0
+}
+
+function Get-MonitorIndex($handle, $monitors) {
+    if (-not $handle) { return 0 }
+    foreach ($m in $monitors) { if (Test-OnMonitor $handle $m) { return $m.Index } }
+    return 0
+}
+
 # Thử lần lượt 3 cách đưa cửa sổ trình chiếu sang màn đã chọn, ghi lại cách nào được.
 function Move-Show($ssw, $mon) {
+    Log "Chuyển cửa sổ trình chiếu sang màn $($mon.Index):" 
     $handle = $null
     try { $handle = $ssw.HWND } catch { }
     if ($handle) {
@@ -31,8 +47,9 @@ function Move-Show($ssw, $mon) {
         Log "  Cách A (SlideShowWindow.HWND): không được"
     } else { Log "  Cách A: PowerPoint này không có SlideShowWindow.HWND" }
 
-    $handle = Find-ShowWindowByClass
-    if ($handle -and [int64]$handle -ne 0) {
+    $found = Find-ShowWindowByClass
+    if ($found -and [int64]$found -ne 0) {
+        $handle = [int64]$found
         Move-TrialWindow $handle $mon; Start-Sleep -Milliseconds 500
         if (Test-OnMonitor $handle $mon) { Log "  Chuyển màn: ĐƯỢC (cách B: tìm cửa sổ screenClass)"; return }
         Log "  Cách B (cửa sổ screenClass): không được"
@@ -97,10 +114,27 @@ try {
     $show = $pres.SlideShowSettings
     $show.ShowType = 1                             # trình chiếu toàn màn hình
     try { $show.ShowPresenterView = 0 } catch { }  # không để Presenter View chiếm màn điều khiển
-    $ssw = $show.Run()
+    try { $ssw = $show.Run() }
+    catch {
+        # một số bản PowerPoint đòi có cửa sổ soạn thảo mới chịu trình chiếu
+        Log "  Không chạy được khi ẩn cửa sổ soạn thảo ($($_.Exception.Message)). Mở lại có cửa sổ."
+        $pres.Saved = -1; $pres.Close()
+        $app.AutomationSecurity = 3
+        try { $pres = $app.Presentations.Open($full, -1, 0, -1) }
+        finally { $app.AutomationSecurity = $oldSecurity }
+        $show = $pres.SlideShowSettings
+        $show.ShowType = 1
+        try { $show.ShowPresenterView = 0 } catch { }
+        $ssw = $show.Run()
+    }
     Start-Sleep -Seconds 1
     $view = $ssw.View
     Log 'Đã bắt đầu trình chiếu.'
+    $start = Get-MonitorIndex (Get-ShowHandle $ssw) $monitors
+    if ($start) { Log "PowerPoint tự mở trình chiếu ở màn $start." } else { Log 'Không xác định được PowerPoint tự mở ở màn nào.' }
+    # PowerPoint đã mở sẵn đúng màn thì "chuyển được" không chứng minh gì: dời đi chỗ khác trước rồi mới dời về.
+    $other = $monitors | Where-Object { $_.Index -ne $target.Index } | Select-Object -First 1
+    if ($start -eq $target.Index -and $other) { Move-Show $ssw $other; Start-Sleep -Seconds 1 }
     Move-Show $ssw $target
     try { Set-ConsoleFocus } catch { }
 
@@ -117,7 +151,7 @@ try {
             elseif ($cmd -match '^\d+$') { $view.GotoSlide([int]$cmd); Log "Lệnh nhảy tới slide $cmd" }
             elseif ($cmd -match '^m\s*(\d+)$') {
                 $mon = $monitors | Where-Object { $_.Index -eq [int]$Matches[1] } | Select-Object -First 1
-                if ($mon) { Log "Lệnh chuyển sang màn $($mon.Index)"; Move-Show $ssw $mon; try { Set-ConsoleFocus } catch { } } else { Write-Host 'Không có màn đó.' }
+                if ($mon) { Move-Show $ssw $mon; try { Set-ConsoleFocus } catch { } } else { Write-Host 'Không có màn đó.' }
                 continue
             }
             else { Write-Host 'Không hiểu lệnh.'; continue }

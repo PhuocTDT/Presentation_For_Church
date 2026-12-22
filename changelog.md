@@ -2,10 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
-## [Chưa phát hành] 2026-12-22 - Bản nháp thử điều khiển PowerPoint (bước 2 của plan chiếu file)
+## [Chưa phát hành] 2026-12-22 - Bản thử điều khiển PowerPoint (bước 2 của plan chiếu file)
 
-- `scripts/ppt-trial/`: script PowerShell chạy riêng trên Windows, không nằm trong bản đóng gói và không sửa app.
-- **Chưa chạy kiểm** (chưa thử cú pháp, chưa thử trên Windows).
+- `scripts/ppt-trial/`: bấm đúp `CHAY-THU.bat` trên máy Windows có PowerPoint. Thử điều khiển qua COM, đưa trình chiếu sang TV, giữ hiệu ứng/phông; ghi kết quả ra `ket-qua-thu-powerpoint.txt`.
+- Mở chỉ đọc, tắt macro, chỉ tắt PowerPoint nếu chính script mở nó. Không nằm trong bản đóng gói, không sửa app.
+- Đã kiểm cú pháp và chạy với PowerPoint **giả lập** (PowerShell 7 trên Linux). **Chưa chạy trên Windows với PowerPoint thật.**
 
 ## [Chưa phát hành] 2026-12-22 - Menu chuột phải trong Schedule không còn xoá bài khỏi Library
 
