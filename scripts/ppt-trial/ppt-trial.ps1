@@ -21,14 +21,32 @@ function Test-OnMonitor($handle, $mon) {
     return ($cx -ge $mon.X -and $cx -lt ($mon.X + $mon.Width) -and $cy -ge $mon.Y -and $cy -lt ($mon.Y + $mon.Height) -and $r.Width -ge ($mon.Width * 0.9))
 }
 
-# Tay cầm (handle) của cửa sổ trình chiếu: hỏi PowerPoint trước, không có thì tìm theo lớp cửa sổ. 0 = không thấy.
-function Get-ShowHandle($ssw) {
+# Tay cầm (handle) của cửa sổ trình chiếu: hỏi PowerPoint trước, rồi tìm theo lớp cửa sổ, cuối cùng là cửa sổ
+# phủ kín một màn hình (WPS đặt tên lớp khác). 0 = không thấy.
+function Get-ShowHandle($ssw, $monitors) {
     $h = $null
     try { $h = $ssw.HWND } catch { }
-    if (-not $h) { $h = Find-ShowWindowByClass }
+    if (-not $h) { $f = Find-ShowWindowByClass; if ($f -and [int64]$f -ne 0) { $h = $f } }
     if ($h) { return [int64]$h }
+    foreach ($w in @(Get-OfficeWindows)) {
+        foreach ($m in $monitors) {
+            if ([math]::Abs($w.X - $m.X) -le 8 -and [math]::Abs($w.Y - $m.Y) -le 8 -and $w.Width -ge ($m.Width - 16) -and $w.Height -ge ($m.Height - 16)) { return [int64]$w.Handle }
+        }
+    }
     return [int64]0
 }
+
+function Log-Windows([string]$when) {
+    Log "Cửa sổ Office $when :"
+    $list = @(Get-OfficeWindows)
+    if (-not $list.Count) { Log '  (không có cửa sổ nào đang hiện)' }
+    foreach ($w in $list) {
+        Log ("  {0} lớp={1} {2}x{3} tại ({4},{5}){6}{7}{8}" -f $w.Process, $w.Class, $w.Width, $w.Height, $w.X, $w.Y,
+            $(if ($w.Minimized) { ' THU NHỎ' } else { '' }), $(if ($w.Topmost) { ' trên-cùng' } else { '' }), $(if ($w.Front) { ' đang-được-chọn' } else { '' }))
+    }
+}
+
+function Ask([string]$question) { $a = Read-Line "$question "; $report.Add("$question => $a"); return $a }
 
 function Get-MonitorIndex($handle, $monitors) {
     if (-not $handle) { return 0 }
@@ -37,7 +55,7 @@ function Get-MonitorIndex($handle, $monitors) {
 }
 
 # Thử lần lượt 3 cách đưa cửa sổ trình chiếu sang màn đã chọn, ghi lại cách nào được.
-function Move-Show($ssw, $mon) {
+function Move-Show($ssw, $mon, $monitors) {
     Log "Chuyển cửa sổ trình chiếu sang màn $($mon.Index):" 
     $handle = $null
     try { $handle = $ssw.HWND } catch { }
@@ -48,10 +66,11 @@ function Move-Show($ssw, $mon) {
     } else { Log "  Cách A: PowerPoint này không có SlideShowWindow.HWND" }
 
     $found = Find-ShowWindowByClass
+    if (-not $found -or [int64]$found -eq 0) { if (-not $handle) { $found = Get-ShowHandle $ssw $monitors } }
     if ($found -and [int64]$found -ne 0) {
         $handle = [int64]$found
         Move-TrialWindow $handle $mon; Start-Sleep -Milliseconds 500
-        if (Test-OnMonitor $handle $mon) { Log "  Chuyển màn: ĐƯỢC (cách B: tìm cửa sổ screenClass)"; return }
+        if (Test-OnMonitor $handle $mon) { Log "  Chuyển màn: ĐƯỢC (cách B: tìm cửa sổ trình chiếu)"; return }
         Log "  Cách B (cửa sổ screenClass): không được"
     } else { Log "  Cách B: không tìm thấy cửa sổ screenClass" }
 
@@ -90,15 +109,23 @@ try {
     $target = $monitors | Where-Object { $_.Index -eq $Monitor } | Select-Object -First 1
     if ($null -eq $target) { Log "Không có màn số $Monitor."; return }
 
-    $wasRunning = [bool](Get-Process -Name POWERPNT -ErrorAction SilentlyContinue)
+    $wasRunning = [bool](Get-Process -Name POWERPNT, wpp, wps -ErrorAction SilentlyContinue)
     try { $app = New-Object -ComObject PowerPoint.Application }
     catch { Log "MÁY NÀY KHÔNG MỞ ĐƯỢC POWERPOINT: $($_.Exception.Message)"; return }
     Log ("PowerPoint phiên bản " + $app.Version + $(if ($wasRunning) { ' (đang mở sẵn)' } else { '' }))
 
-    $oldSecurity = $app.AutomationSecurity
-    $app.AutomationSecurity = 3   # tắt hết macro của file mở bằng lệnh
+    # WPS cũng nhận lệnh "PowerPoint.Application". Chỉ ghi loại, không ghi đường dẫn cài đặt.
+    $suite = 'Microsoft PowerPoint'
+    try { if ("$($app.Path) $($app.Name)" -match 'WPS|Kingsoft') { $suite = 'WPS Office' } } catch { }
+    $procs = @(Get-Process -Name POWERPNT, wpp, wps -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+    if ($procs -notcontains 'POWERPNT' -and $procs.Count) { $suite = 'WPS Office' }
+    Log ("Chương trình đang điều khiển: {0} (tiến trình: {1})" -f $suite, $(if ($procs.Count) { $procs -join ', ' } else { 'chưa thấy' }))
+
+    $oldSecurity = $null
+    try { $oldSecurity = $app.AutomationSecurity; $app.AutomationSecurity = 3 }   # tắt hết macro của file mở bằng lệnh
+    catch { Log 'Cảnh báo: chương trình này không cho tắt macro bằng lệnh.' }
     try { $pres = $app.Presentations.Open($full, -1, 0, 0) }   # chỉ đọc, không mở cửa sổ soạn thảo
-    finally { $app.AutomationSecurity = $oldSecurity }
+    finally { if ($null -ne $oldSecurity) { try { $app.AutomationSecurity = $oldSecurity } catch { } } }
     Log ("Mở được. Số slide: " + $pres.Slides.Count)
 
     $installed = @(Get-InstalledFonts)
@@ -119,27 +146,43 @@ try {
         # một số bản PowerPoint đòi có cửa sổ soạn thảo mới chịu trình chiếu
         Log "  Không chạy được khi ẩn cửa sổ soạn thảo ($($_.Exception.Message)). Mở lại có cửa sổ."
         $pres.Saved = -1; $pres.Close()
-        $app.AutomationSecurity = 3
+        try { if ($null -ne $oldSecurity) { $app.AutomationSecurity = 3 } } catch { }
         try { $pres = $app.Presentations.Open($full, -1, 0, -1) }
-        finally { $app.AutomationSecurity = $oldSecurity }
+        finally { if ($null -ne $oldSecurity) { try { $app.AutomationSecurity = $oldSecurity } catch { } } }
         $show = $pres.SlideShowSettings
         $show.ShowType = 1
         try { $show.ShowPresenterView = 0 } catch { }
         $ssw = $show.Run()
     }
-    Start-Sleep -Seconds 1
     $view = $ssw.View
     Log 'Đã bắt đầu trình chiếu.'
-    $start = Get-MonitorIndex (Get-ShowHandle $ssw) $monitors
-    if ($start) { Log "PowerPoint tự mở trình chiếu ở màn $start." } else { Log 'Không xác định được PowerPoint tự mở ở màn nào.' }
-    # PowerPoint đã mở sẵn đúng màn thì "chuyển được" không chứng minh gì: dời đi chỗ khác trước rồi mới dời về.
-    $other = $monitors | Where-Object { $_.Index -ne $target.Index } | Select-Object -First 1
-    if ($start -eq $target.Index -and $other) { Move-Show $ssw $other; Start-Sleep -Seconds 1 }
-    Move-Show $ssw $target
+    # Bước A: không dời, không đổi cửa sổ đang chọn. Chỉ nhìn xem slide có tự đứng yên trên TV không.
+    Write-Host ''
+    Write-Host '>>> ĐỪNG BẤM GÌ trong 6 giây, hãy nhìn TV <<<'
+    Start-Sleep -Seconds 1; Log-Windows 'sau 1 giây'
+    $handle = Get-ShowHandle $ssw $monitors   # lấy ngay khi slide còn hiện; lúc đã bị thu nhỏ thì khó tìm lại
+    Start-Sleep -Seconds 5; Log-Windows 'sau 6 giây (chưa đụng gì)'
+    # Bước B: chọn cửa sổ đen, giống lúc người điều khiển bấm vào app trên màn hình chính.
     try { Set-ConsoleFocus } catch { }
+    Start-Sleep -Seconds 3; Log-Windows 'sau khi chọn cửa sổ đen'
+    Write-Host ''
+    $first = Ask 'A. Trong 6 giây đầu, slide có ĐỨNG YÊN trên TV không? (c/k)'
+    $second = Ask 'B. Bây giờ cửa sổ đen đang được chọn, slide CÒN trên TV không? (c/k)'
+    if (-not $handle) { $handle = Get-ShowHandle $ssw $monitors }
+    if (-not $handle) { Log 'Không tìm được cửa sổ trình chiếu để thao tác.' }
+    elseif ($second -ne 'c' -and @($monitors).Count -gt 1) {   # 1 màn: giữ trên cùng sẽ che cửa sổ đen
+        Log 'Thử giữ cửa sổ trình chiếu ở trên cùng.'
+        try { Set-TrialTopmost $handle } catch { Log "  LỖI: $($_.Exception.Message)" }
+        Start-Sleep -Seconds 2; Log-Windows 'sau khi đặt trên cùng'
+        [void](Ask 'C. Slide đã hiện lại trên TV chưa? (c/k)')
+    }
+    $start = Get-MonitorIndex $handle $monitors
+    if ($start) { Log "Cửa sổ trình chiếu đang ở màn $start." } else { Log 'Không xác định được trình chiếu đang ở màn nào.' }
+    if ($start -and $start -ne $target.Index) { Move-Show $ssw $target $monitors; try { Set-ConsoleFocus } catch { } }
 
     Write-Host ''
-    Write-Host 'LỆNH (gõ rồi Enter):  n = tiếp   p = lùi   số = nhảy tới slide   m 2 = chuyển sang màn 2   q = đóng'
+    Write-Host 'LỆNH (gõ rồi Enter):  n = tiếp   p = lùi   số = nhảy tới slide   q = đóng'
+    Write-Host '                      f = kéo slide lên trên cùng   m 1 / m 2 = dời sang màn khác   i = ghi trạng thái cửa sổ'
     Write-Host '(Nếu gõ không thấy gì: bấm chuột vào cửa sổ đen này trước.)'
     while ($true) {
         $cmd = Read-Line 'Lệnh> '
@@ -151,9 +194,11 @@ try {
             elseif ($cmd -match '^\d+$') { $view.GotoSlide([int]$cmd); Log "Lệnh nhảy tới slide $cmd" }
             elseif ($cmd -match '^m\s*(\d+)$') {
                 $mon = $monitors | Where-Object { $_.Index -eq [int]$Matches[1] } | Select-Object -First 1
-                if ($mon) { Move-Show $ssw $mon; try { Set-ConsoleFocus } catch { } } else { Write-Host 'Không có màn đó.' }
+                if ($mon) { Move-Show $ssw $mon $monitors; try { Set-ConsoleFocus } catch { }; Log-Windows "sau khi dời sang màn $($mon.Index)" } else { Write-Host 'Không có màn đó.' }
                 continue
             }
+            elseif ($cmd -eq 'f') { if (-not $handle) { $handle = Get-ShowHandle $ssw $monitors }; Set-TrialTopmost $handle; Log 'Lệnh f (đặt trên cùng)'; Start-Sleep -Seconds 1; Log-Windows 'sau lệnh f'; continue }
+            elseif ($cmd -eq 'i') { Log-Windows 'lúc gõ i'; continue }
             else { Write-Host 'Không hiểu lệnh.'; continue }
             Start-Sleep -Milliseconds 300
             Show-Position $view

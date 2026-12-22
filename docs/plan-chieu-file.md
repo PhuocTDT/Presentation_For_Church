@@ -37,6 +37,8 @@ Môi trường của mình là Linux, không có PowerPoint, nên bước này c
 
 **2026-12-22:** bản thử đã sẵn ở `scripts/ppt-trial/` (xem `HUONG-DAN.txt`), đang chờ kết quả từ máy nhà thờ. Script nhận lệnh từng dòng qua stdin như app sẽ gửi; việc gọi từ `main.js` làm ở bước 3.
 
+Máy nhà thờ đang mở file bằng **WPS Office**: slide hiện trên TV khoảng nửa giây rồi mất. Bản thử đã thêm bước ghi trạng thái cửa sổ để tìm nguyên nhân; bước 3 phải chạy được với cả WPS lẫn PowerPoint.
+
 ### Bước 3 — Mục Schedule `pptx`
 - Chiếu: app gọi PowerPoint chạy slideshow trên màn chiếu, Next/Previous từ app; chuyển sang mục khác thì tự đóng slideshow và trả lại màn Live.
 - Nút "Sửa trong PowerPoint".
