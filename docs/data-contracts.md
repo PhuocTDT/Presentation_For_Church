@@ -170,7 +170,7 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 - Chống dò mật khẩu theo IP (`CF-Connecting-IP`, chỉ trong RAM của DO): 4 lần sai đầu không khóa, lần 5–9 khóa 30s, 10–19 khóa 5 phút, từ 20 khóa 30 phút (`429` + `Retry-After`).
 - Token: `clientId.issued.<b64url(name)>.<b64url(profileId)>.<hmac>`, hạn 12 giờ. Đổi mật khẩu phòng → sinh secret mới, mọi token cũ hết hiệu lực.
 - Operator chặn một thiết bị theo `profileId` (tự hết sau 3 ngày); token đã cấp bị từ chối ngay.
-- **Đăng nhập tài khoản cho ban hát hiện KHÔNG hoạt động.** `room-relay.js` còn `/login`, `/join-room`, `/change-password`, `/admin/accounts/*`, và `main.js` còn 6 IPC `band-accounts-*`, nhưng `/admin/config` không lưu `accountsEnabled`/`authMode` nên `/login` luôn `404`; app không còn giao diện tài khoản. Chỉ còn một cách vào: tên + mật khẩu phòng.
+- **Tài khoản thành viên** (tạo trên portal; identity ghi KV `user:<username>`, PBKDF2 10.000 vòng): trang phone gọi `POST /api/room/<CODE>/login {code, username, password, roomPassword?}` → cùng kết quả như `/join`. Phòng của chính operator tạo tài khoản (`room:<CODE>.operatorEmail` = `user.createdBy`): không cần mật khẩu phòng. Phòng khác: `403 {needsRoomPassword:true}` cho tới khi gửi đúng `roomPassword` (ai cũng đăng ký operator được, nên tài khoản thành viên một mình không đủ). Thử sai bị giãn theo IP và theo tên đăng nhập; người bị chặn không vào lại được. Xoá tài khoản trên portal không thu hồi token đã cấp (tối đa 12 giờ; operator chặn được ngay). Các route tài khoản cũ kiểu LAN (`/join-room`, `/change-password`, `/admin/accounts/*`, IPC `band-accounts-*`) vẫn không được dùng.
 
 ### Cấu hình phòng và quyền operator
 

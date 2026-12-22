@@ -1482,7 +1482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         formCreateUser.reset();
-        showPortalStatus(`✓ Đã tạo thành công user @${username}! User này có thể tham gia bất kỳ phòng Kênh Band nào.`, 'ok', 6000);
+        showPortalStatus(`✓ Đã tạo thành công user @${username}! Thành viên đăng nhập trên trang Kênh Band bằng tài khoản này (vào phòng của bạn không cần mật khẩu phòng).`, 'ok', 6000);
         loadBandUsers();
       } catch (err) {
         btnCreateUserSubmit.disabled = false;

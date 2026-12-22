@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Tài khoản thành viên đăng nhập được
+
+- **Trang phone:** thêm "Đăng nhập bằng tài khoản thành viên". Trước đây tài khoản tạo trên portal không dùng được: relay tắt đăng nhập, băm mật khẩu khác số vòng với nơi tạo (mật khẩu đúng vẫn bị từ chối) và trang phone không có ô đăng nhập.
+- **Quyền vào phòng:** phòng của operator tạo tài khoản thì chỉ cần tài khoản; phòng khác phải thêm mật khẩu phòng.
+- Triển khai: `npx wrangler deploy` ở `cloud/worker/` (kèm trang phone) và `cloud/website/`.
+- Test: `test/member-login.test.mjs`; đã thử trang phone bằng Chromium trên relay chạy tại máy.
+
 ## [Chưa phát hành] 2026-12-22 - "Quên mật khẩu" dùng mã xác nhận
 
 - **Trước:** ai biết email cũng làm mật khẩu operator bị đổi (tối đa 3 lần/giờ). **Nay:** chỉ gửi mã 8 số (hiệu lực 15 phút, sai 5 lần thì hủy); mật khẩu cũ giữ nguyên tới khi nhập đúng mã. App và trang web có ô nhập mã ("Tôi đã có mã").

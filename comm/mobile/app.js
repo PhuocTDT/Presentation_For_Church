@@ -153,7 +153,52 @@
   if ($('roomPassword')) $('roomPassword').value = '';
 
   if ($('joinBtn')) $('joinBtn').addEventListener('click', doJoin);
-  ['roomCode', 'roomPassword', 'name'].forEach(function (id) {
+  // Hai cách vào: tên + mật khẩu phòng, hoặc tài khoản thành viên (operator tạo trên portal).
+  var memberMode = false;
+  function setMemberMode(on) {
+    memberMode = on;
+    $('memberUserField').hidden = !on;
+    $('memberPassField').hidden = !on;
+    $('nameField').hidden = on;
+    $('roomPassField').hidden = on;   // chỉ hiện lại khi relay yêu cầu (phòng của nhóm khác)
+    $('joinSub').textContent = on ? 'Đăng nhập bằng tài khoản do người chiếu máy tạo cho bạn.' : 'Nhập tên, ID phòng và mật khẩu phòng để vào kênh.';
+    $('memberModeBtn').textContent = on ? 'Vào bằng mật khẩu phòng' : 'Đăng nhập bằng tài khoản thành viên';
+    $('joinErr').textContent = '';
+  }
+  if ($('memberModeBtn')) $('memberModeBtn').addEventListener('click', function () { setMemberMode(!memberMode); });
+
+  function doMemberLogin() {
+    var code = $('roomCode').value.trim().toUpperCase();
+    var username = $('memberUser').value.trim().toLowerCase();
+    var password = $('memberPass').value;
+    var roomPassword = $('roomPassField').hidden ? '' : $('roomPassword').value.trim();
+    $('joinErr').textContent = '';
+    if (!/^[A-Z0-9]{4,10}$/.test(code)) { $('joinErr').textContent = 'ID phòng gồm 4–10 ký tự chữ/số.'; return; }
+    if (!username || !password) { $('joinErr').textContent = 'Nhập tên đăng nhập và mật khẩu tài khoản.'; return; }
+    $('joinBtn').disabled = true;
+    state.roomCode = code;
+    fetch(roomUrl('/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, username: username, password: password, roomPassword: roomPassword })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    }).then(function (res) {
+      $('joinBtn').disabled = false;
+      if (!res.ok) {
+        if (res.j && res.j.needsRoomPassword) $('roomPassField').hidden = false;
+        $('joinErr').textContent = (res.j && res.j.error) || 'Không đăng nhập được.';
+        return;
+      }
+      $('memberPass').value = '';
+      finalizeJoin(res.j, username);
+    }).catch(function () {
+      $('joinBtn').disabled = false;
+      $('joinErr').textContent = 'Không kết nối được máy chủ phòng. Kiểm tra kết nối mạng (Wi-Fi/4G).';
+    });
+  }
+
+  ['roomCode', 'roomPassword', 'name', 'memberUser', 'memberPass'].forEach(function (id) {
     var el = $(id);
     if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') doJoin(); });
   });
@@ -171,6 +216,7 @@
   });
 
   function doJoin() {
+    if (memberMode) { doMemberLogin(); return; }
     var name = ($('name') ? $('name').value : '').trim();
     var code = ($('roomCode') ? $('roomCode').value : '').trim().toUpperCase();
     var password = ($('roomPassword') ? $('roomPassword').value : '').trim();
