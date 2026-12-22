@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Bản nháp thử điều khiển PowerPoint (bước 2 của plan chiếu file)
+
+- `scripts/ppt-trial/`: script PowerShell chạy riêng trên Windows, không nằm trong bản đóng gói và không sửa app.
+- **Chưa chạy kiểm** (chưa thử cú pháp, chưa thử trên Windows).
+
 ## [Chưa phát hành] 2026-12-22 - Menu chuột phải trong Schedule không còn xoá bài khỏi Library
 
 - Trước đây chuột phải một bài trong Schedule → **Delete** xoá bài đó khỏi **Library**. Giờ menu mở từ Schedule có **Xóa khỏi Schedule** (chỉ gỡ mục, Library giữ nguyên); menu mở từ Library vẫn có Delete.

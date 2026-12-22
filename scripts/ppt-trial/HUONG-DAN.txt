@@ -1,0 +1,20 @@
+﻿THỬ ĐIỀU KHIỂN POWERPOINT (khoảng 5 phút, trên máy chiếu của nhà thờ)
+
+Chuẩn bị
+- Máy Windows có cài Microsoft PowerPoint.
+- Nối TV/máy chiếu, chọn chế độ "Extend" (phím Windows + P).
+- Một file PowerPoint có hiệu ứng bấm từng dòng và phông chữ hay dùng.
+
+Chạy
+1. Giải nén cả thư mục ra Desktop.
+2. Bấm đúp CHAY-THU.bat. Windows có thể cảnh báo file tải từ mạng: chọn "More info" rồi "Run anyway".
+3. Chọn file PowerPoint, chọn màn hình (Enter = màn TV).
+4. Trong cửa sổ đen, gõ: n (tiếp), p (lùi), số slide (nhảy), m 1 / m 2 (đổi màn hình), q (đóng).
+   Thử n nhiều lần qua một slide có hiệu ứng, rồi nhảy tới slide khác.
+5. Trả lời 3 câu hỏi cuối.
+
+Gửi lại
+- File ket-qua-thu-powerpoint.txt nằm cùng thư mục. File này chỉ có tên file PowerPoint,
+  thông số màn hình, phiên bản PowerPoint, tên phông chữ và câu trả lời của bạn.
+
+Bản thử không sửa file PowerPoint của bạn (mở chỉ đọc), tắt macro, và không đóng các bài đang mở khác.
