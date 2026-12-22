@@ -58,7 +58,8 @@ Ký hiệu: 👤 bạn làm · 🤖 tôi làm được ngay · 🤝 cần cả h
 ### Bước 5 — Dọn dẹp, không chặn việc nộp
 - [ ] 🤝 5.1 **Bản cài ngoài Store (SmartScreen / Smart App Control):** gửi tôi kết quả `Get-MpComputerStatus | Select SmartAppControlState` và thông báo chặn chính xác; chọn hướng (chỉ phát cho máy tự quản lý, hoặc SignPath nếu mở nguồn).
 - [ ] 🤝 5.2 **Repo GitHub đang public và còn theo dõi `data/*.xml`, `songs.json`:** quyết định gỡ khỏi bản theo dõi (giữ lịch sử) hay xóa cả lịch sử.
-- [ ] 🤖 5.3 Bỏ `script-src 'unsafe-inline'` (chuyển ~144 inline handler sang `addEventListener`).
+- [x] 🤖 5.3 Bỏ `script-src 'unsafe-inline'` (chuyển ~144 inline handler sang `addEventListener`).
+  ↳ 2026-12-22: `index.html` chỉ còn `script-src 'self'`; `live.html` chưa đổi. Test `test/operator-csp.e2e.mjs`.
 - [ ] 🤖 5.4 Đọc nốt ~40% handler IPC còn phân loại theo tên; whitelist khóa cho `save-settings`.
 - [x] 🤖 5.5 SBOM CycloneDX; file giấy phép riêng của Material Symbols; nâng cấp công cụ build để hết 13 cảnh báo `npm audit` (dev).  
   ↳ SBOM CycloneDX xong: `sbom/cyclonedx.json` (23 thành phần production). Giấy phép Material Symbols đã nằm trong `licenses/fonts/Apache-2.0.txt`. Còn lại: 13 cảnh báo `npm audit` ở công cụ build (cần nâng bản major).
@@ -101,7 +102,7 @@ Song song bạn làm 1.1, 1.4; tôi làm 1.5, 1.6 và viết 1.2. Việc **chậ
 - [x] 🔴 Xác nhận UI chính chạy khi **tắt Internet** (cả operator và live)  
   ↳ đã kiểm tra: 0 request ra ngoài khi khởi động (CDP); CHƯA thử ngắt mạng thật
 - [x] 🔴 Thêm CSP cho `index.html` và `live.html`; không còn `<script src="https://...">` — **B-02**  
-  ↳ còn `script-src 'unsafe-inline'` do ~124 inline handler — xem ghi chú cuối file
+  ↳ `index.html` đã bỏ `unsafe-inline` cho script (2026-12-22); `live.html` còn
 - [x] 🟡 Thay `api.qrserver.com` bằng tạo QR cục bộ (`index.html:5004-5007`) — **B-05**  
   ↳ bỏ nhánh dự phòng, QR chỉ tạo cục bộ
 - [x] 🟡 Thay `placehold.co` bằng ảnh nội bộ (`index.html:7497`) — **B-05**  
@@ -222,9 +223,19 @@ Song song bạn làm 1.1, 1.4; tôi làm 1.5, 1.6 và viết 1.2. Việc **chậ
 ## Ghi chú trạng thái (2026-10-03)
 
 - Đã làm xong phần code của G1 (renderer, IPC, token, phụ thuộc, build). **Còn lại (đối chiếu 2026-12-22):** đọc nốt bảng audit IPC (`docs/ipc-audit.md`, 88 handler), `SECURITY.md`, bảng kê bản quyền (G0/B-08: phông, hình vệt cọ ở `src/editor/brush-shapes.js` chưa rõ giấy phép), Export/Import dữ liệu MSIX, G3–G5.
-- **CSP còn `unsafe-inline` cho script** vì `index.html` có ~144 inline handler (`onclick=…`) và 3 khối script inline. Vẫn chặn script/font/ảnh từ nguồn ngoài, `connect-src` chỉ `self`, `object-src`/`base-uri` đóng, `frame-src` chỉ `youtube-nocookie.com`. Bỏ `unsafe-inline` cần chuyển handler sang `addEventListener` (việc lớn, làm riêng).
+- **CSP (2026-12-22):** `index.html` chỉ chạy script từ file (`script-src 'self'`); `live.html` còn `unsafe-inline`. Cả hai chặn script/font/ảnh từ nguồn ngoài, `connect-src` chỉ `self`, `object-src`/`base-uri` đóng, `frame-src` chỉ `youtube-nocookie.com`.
 - **B-17 + B-19 (backend relay):** đã sửa trong code + test (xem `docs/microsoft-store-readiness.md`). **Đã deploy bản log mode (2026-10-03, xem `changelog.md`).** Còn: mọi máy operator dùng app mới → đổi `OPERATOR_AUTH_MODE` sang `"enforce"` → deploy lại.
 
 - **Dữ liệu người dùng (2026-10-03):** bản phát hành không đóng gói `data/`, người dùng tự nhập theo `templates/import/`. Đã kiểm trên `.exe` đóng gói: người dùng cũ giữ nguyên dữ liệu và chạy bình thường; luồng import bài hát/Kinh Thánh đã được kiểm tra dữ liệu + test e2e (`test/data-import-flow.e2e.mjs`). Chưa kiểm: đồng bộ dữ liệu từ bản NSIS sang bản MSIX trên máy thật (cần cài gói ký thử).
 
 - **Gói cần nộp (2026-10-03):** `dist-store/Presentation For Church 3.1.12.appx` (SHA-256 `a93cfc9271924c6344b232b4360dd9f82c6a231c9766a2936ed2f1dad0145db8`). Gói 3.1.10 đang ở bản nháp Partner Center phải **xóa và tải lại bằng 3.1.12** (mục Packages).
+
+## Gói cần nộp kế tiếp (ghi 2026-12-22)
+
+`package.json` và cấu hình Store đã là **3.4.0** (không có số phiên bản nào phải sửa). Gói 3.1.12 ghi ở trên đã cũ. Việc chỉ người chủ làm được, trên máy Windows và Partner Center:
+
+- [ ] 🧑 Merge PR, gắn tag, `npm ci` rồi `npm run build:store` → `dist-store/Presentation For Church 3.4.0.appx`.
+- [ ] 🧑 Partner Center → Packages: xoá gói cũ, tải gói 3.4.0; điền nốt Pricing, Properties, Age ratings, Store listings, Submission options.
+- [ ] 🧑 Nộp **trước khoảng 03/01/2027** (hạn giữ tên 3 tháng; xem ngày chính xác trong Partner Center).
+- [ ] 🧑 Sinh lại `sbom/cyclonedx.json` cho bản 3.4.0.
+- Lưu ý: tính năng tải video YouTube tự ẩn trong bản Store.

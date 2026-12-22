@@ -12,7 +12,7 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 
 - `main.js`: main process — cửa sổ, menu, IPC, protocol `app-media://`, file I/O an toàn, client relay Kênh Band, đăng nhập operator, chặn điều hướng/quyền (xem "Mô hình bảo mật")
 - `preload.js`: cầu nối `window.electronAPI` (`contextBridge`)
-- `index.html`: cửa sổ operator (gồm sidebar Kênh Band), chứa phần lớn UI và logic renderer (monolith)
+- `index.html`: giao diện cửa sổ operator (markup + CSS, gồm sidebar Kênh Band); JavaScript ở `src/renderer/` (`operator.js` là khối chính, `band-panel.js`, `band-gate.js`, `inline-events.js`)
 - `live.html`: cửa sổ trình chiếu
 - `src/schema.js`: validate/migrate bài hát/Kinh Thánh
 - `src/library-sync.js`: gộp thư viện từ các bản cài cũ trên cùng máy
@@ -60,7 +60,7 @@ Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển 
 
 ## Mô hình bảo mật (tóm tắt)
 
-- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (không nạp script/phông/ảnh từ ngoài; `frame-src` chỉ `youtube-nocookie.com`); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
+- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (`index.html` chỉ chạy script từ file, không `unsafe-inline`; không nạp script/phông/ảnh từ ngoài; `frame-src` chỉ `youtube-nocookie.com`); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
 - **IPC:** bọc toàn bộ `ipcMain.handle` kiểm nguồn gọi; đường dẫn do renderer gửi (`save-schedule-to-path`, `import-songs-from-file`, `mediaPath`) chỉ được tin khi đã đi qua dialog của main. Bảng audit: `docs/ipc-audit.md`.
 - **Bí mật trên đĩa:** token Cognito và `relayAdminSecret` mã hóa bằng Electron `safeStorage` (DPAPI trên Windows).
 - **Đóng gói:** Electron fuses (`runAsNode`, `NODE_OPTIONS`, `--inspect` tắt; kiểm toàn vẹn `app.asar`, chỉ nạp từ asar). Dữ liệu import (JSON/XML/DOCX) được kiểm tra kích thước, schema, loại trùng theo nội dung.
@@ -108,7 +108,7 @@ Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển 
 ## Đặc điểm quan trọng
 
 - Renderer không dùng `require()` trực tiếp
-- `index.html` là monolith, nên mỗi thay đổi phải rất có chủ đích; sau khi đổi class Tailwind phải `npm run build:css`
+- `src/renderer/operator.js` là monolith, nên mỗi thay đổi phải rất có chủ đích; sau khi đổi class Tailwind phải `npm run build:css`
 - `live.html` dùng virtual canvas và crossfade double-buffer
 - `main.js` có safe write + backup rotation, không được ghi đè trực tiếp kiểu rủi ro
 - Bible XML được parse (regex) và cache theo file nguồn; nhập file qua `validateBibleXmlText`

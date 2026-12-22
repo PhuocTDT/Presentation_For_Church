@@ -55,7 +55,7 @@ test('thời hạn lưu trong chính sách khớp hằng số trong code', () =>
 });
 
 test('những khẳng định "không có" trong chính sách đúng với ứng dụng desktop', () => {
-  const html = read('index.html') + read('live.html');
+  const html = read('index.html') + read('live.html') + ['operator', 'band-panel', 'band-gate'].map((f) => read(`src/renderer/${f}.js`)).join('');
   assert.ok(!/api\.qrserver\.com|googletagmanager|google-analytics|cloudflareinsights|segment\.|mixpanel|sentry/i.test(html), 'giao diện desktop gọi dịch vụ phân tích/QR bên ngoài');
   assert.ok(!/https?:\/\/fonts\.googleapis\.com/.test(html), 'giao diện desktop vẫn tải phông từ Google');
 });

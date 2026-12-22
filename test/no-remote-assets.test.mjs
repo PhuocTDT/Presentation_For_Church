@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const PAGES = ['index.html', 'live.html'];
+// Mã của cửa sổ điều khiển nằm ở src/renderer/ (index.html không còn script viết thẳng).
+const operatorSource = () => [read('index.html'), ...fs.readdirSync(path.join(ROOT, 'src/renderer')).map((f) => read('src/renderer/' + f))].join('\n');
 const REMOTE = /^(https?:)?\/\//i;
 
 for (const page of PAGES) {
@@ -65,7 +67,7 @@ test('google-fonts.css chỉ tham chiếu file font có thật trong fonts/googl
 });
 
 test('class Tailwind trong index.html đều đã có trong CSS build (nhắc chạy npm run build:css khi thêm class mới)', () => {
-  const html = read('index.html');
+  const html = operatorSource();
   const css = read('src/css/tailwind.generated.css');
   // Chỉ kiểm tra một mẫu class tiện ích đặc trưng được dùng nhiều; không thay cho việc build lại.
   const samples = ['flex', 'items-center', 'rounded-md', 'bg-blue-500', 'text-white'];
@@ -74,4 +76,18 @@ test('class Tailwind trong index.html đều đã có trong CSS build (nhắc ch
       assert.ok(css.includes('.' + c.replace(/[:/[\]]/g, '\\$&')), `CSS build thiếu .${c} — chạy npm run build:css`);
     }
   }
+});
+
+test('cửa sổ điều khiển: CSP chỉ cho script từ file, không còn script hay onclick= viết thẳng', () => {
+  const html = read('index.html');
+  assert.match(html, /script-src 'self';/);
+  assert.deepEqual(html.match(/<script(?![^>]*\bsrc=)[^>]*>/g), null);
+  assert.deepEqual(operatorSource().match(/\son(click|change|input|key\w+|mouse\w+|drag\w*|drop|error|load|focus|blur|submit|dblclick|contextmenu)=\\?["']/g), null);
+});
+
+test('mọi data-on-* trong index.html đều có hàm trong inline-events.js', () => {
+  const table = read('src/renderer/inline-events.js');
+  const used = [...read('index.html').matchAll(/data-on-[a-z]+="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(used.length > 100);
+  assert.deepEqual(used.filter((k) => !table.includes(`'${k}': function`)), []);
 });

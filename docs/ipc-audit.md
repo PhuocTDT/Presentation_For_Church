@@ -14,7 +14,7 @@ Ngày lập: 2026-10-03. Cập nhật: 2026-12-22. Phạm vi: 92 `ipcMain.handle
 | Cách ly renderer | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` (cả 2 cửa sổ); CSP trên cả 2 trang | `createWindow`, `createLiveWindow`, `<meta CSP>` |
 | Đường dẫn do renderer gửi | KHÔNG tin; chỉ nhận đường dẫn main đã thấy qua dialog/OS (`approvedSchedulePaths`, `approvedSongImportPaths`, `approvedMediaFolders`) | `approvePath()` / `isApprovedPath()` |
 
-Hạn chế còn lại: nếu kẻ tấn công chạy được script trong `index.html` (CSP còn `script-src 'unsafe-inline'`), họ **vẫn gọi được mọi IPC hợp lệ** như người dùng. Wrapper chặn frame lạ, không chặn script lạ trong frame hợp lệ. Vì vậy từng handler vẫn phải tự kiểm tra đầu vào.
+Hạn chế còn lại: nếu kẻ tấn công chạy được script trong `index.html` (từ 2026-12-22 CSP là `script-src 'self'`, chèn HTML không còn chạy được mã), họ **vẫn gọi được mọi IPC hợp lệ** như người dùng. Wrapper chặn frame lạ, không chặn script lạ trong frame hợp lệ. Vì vậy từng handler vẫn phải tự kiểm tra đầu vào.
 
 ## 2. Bảng handler
 
@@ -118,5 +118,5 @@ Helper chết đi kèm (`spawnAsync`, `resolveCloudflaredCmd`, `syncBandTunnel`,
 2. `save-settings`: chuyển sang whitelist khóa thay vì lưu nguyên object.
 3. Xác nhận `band-operator-auth-status` và các handler trả dữ liệu **không trả token/mật khẩu/secret** về renderer.
 4. Grep log: không `console.log` mật khẩu, token, Room Code.
-5. Bỏ `script-src 'unsafe-inline'` (refactor ~144 inline handler) để wrapper IPC thật sự có ý nghĩa chống XSS.
+5. ~~Bỏ `script-src 'unsafe-inline'`~~ Đã làm 2026-12-22 cho `index.html`; `live.html` vẫn còn (script viết trong trang).
 6. Gỡ 6 handler `band-accounts-*` (và route tài khoản ở relay) nếu không định khôi phục đăng nhập tài khoản.

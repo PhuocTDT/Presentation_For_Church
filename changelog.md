@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Cửa sổ điều khiển không còn cho chạy script viết thẳng (CSP)
+
+- **Bảo mật:** `script-src 'self'` (bỏ `'unsafe-inline'`): HTML chèn lọt vào trang không chạy được mã nữa. JavaScript chuyển từ `index.html` sang `src/renderer/`; `onclick=…` thay bằng `data-on-*` + `src/renderer/inline-events.js`, hoặc `addEventListener`. `live.html` chưa đổi.
+- **Sửa lỗi có sẵn:** nút mở Kênh Band trong Cài đặt gọi hàm không tồn tại (`closeSettingsModal`) nên không làm gì.
+- Test mới: `test/operator-csp.e2e.mjs`; `no-remote-assets` chặn việc thêm lại script/handler viết thẳng.
+
 ## [Chưa phát hành] 2026-12-22 - Tài khoản thành viên đăng nhập được
 
 - **Trang phone:** thêm "Đăng nhập bằng tài khoản thành viên". Trước đây tài khoản tạo trên portal không dùng được: relay tắt đăng nhập, băm mật khẩu khác số vòng với nơi tạo (mật khẩu đúng vẫn bị từ chối) và trang phone không có ô đăng nhập.

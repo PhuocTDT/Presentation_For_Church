@@ -2,7 +2,7 @@
 // Giữ tương đương khối `tailwind.config` từng nằm trong index.html.
 // Build: npm run build:css  ->  src/css/tailwind.generated.css (được commit).
 module.exports = {
-  content: ['./index.html'],
+  content: ['./index.html', './src/renderer/**/*.js'],
   darkMode: 'class',
   theme: {
     extend: {
