@@ -30,7 +30,7 @@ for a in "$@"; do [ "$prev" = '-o' ] && out="$a"; prev="$a"; done
 dir=$(dirname "$out"); vid="\${prev##*v=}"
 echo 'PFC 50%'; sleep 1; cp '${sample}' "$dir/$vid.mp4"; echo 'PFC 100%'
 `, { mode: 0o755 });
-  for (const f of ['ffmpeg', 'ffprobe']) fs.writeFileSync(path.join(tools, f), '', { mode: 0o755 });
+  for (const f of ['ffmpeg', 'ffprobe', 'node']) fs.writeFileSync(path.join(tools, f), '', { mode: 0o755 });
 
   const copy = makeAppCopy(); copies.push(copy);
   const app = await launchApp({ appDir: copy.dir, instanceId: id });
@@ -51,7 +51,8 @@ echo 'PFC 50%'; sleep 1; cp '${sample}' "$dir/$vid.mp4"; echo 'PFC 100%'
     assert.equal(await app.ev(`document.getElementById('ytp-download-label').textContent`), 'Đã tải về máy');
 
     const args = fs.readFileSync(argsLog, 'utf8').split('\n');
-    assert.equal(args[0], '1', 'trình chạy JavaScript là chính Electron');
+    assert.equal(args[0], '', 'không dựa vào ELECTRON_RUN_AS_NODE (bản đóng gói đã tắt)');
+    assert.equal(args[args.indexOf('--js-runtimes') + 1], 'node:' + path.join(tools, 'node'), args.join(' '));
     assert.ok(args.includes('--ignore-config') && args.includes('https://www.youtube.com/watch?v=' + ID), args.join(' '));
 
     await app.ev(`document.getElementById('media-tab-ytb').click()`);

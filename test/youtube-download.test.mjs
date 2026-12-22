@@ -79,3 +79,22 @@ test('danh sách đã tải: tên từ index, bỏ file dở, xoá cả file t�
   assert.deepEqual(Y.listDownloads(dir), []);
   fs.rmSync(path.dirname(dir), { recursive: true, force: true });
 });
+
+test('Node.js riêng cho yt-dlp: đúng gói theo hệ điều hành, đối chiếu SHA-256', async () => {
+  assert.equal(Y.nodeAsset('win32', 'x64'), 'win-x64/node.exe');
+  assert.ok(Y.nodeAsset('darwin', 'arm64').test('node-v24.1.0-darwin-arm64.tar.gz'));
+  assert.ok(!Y.nodeAsset('linux', 'x64').test('node-v24.1.0-linux-x64.tar.xz'));
+  const dir = tmp();
+  const exe = 'node giả';
+  const sum = crypto.createHash('sha256').update(exe).digest('hex');
+  const seen = [];
+  const fetchImpl = fakeFetch({ 'SHASUMS256.txt': `${sum}  win-x64/node.exe\n`, 'node.exe': exe });
+  await Y.installNode({ toolsDir: dir, platform: 'win32', arch: 'x64', fetchImpl: (url) => { seen.push(url); return fetchImpl(url); } });
+  assert.equal(fs.readFileSync(path.join(dir, 'node.exe'), 'utf8'), exe);
+  assert.ok(seen.every((u) => u.startsWith('https://nodejs.org/dist/')), seen.join());
+  fs.writeFileSync(path.join(dir, 'yt-dlp.exe'), 'x'); fs.writeFileSync(path.join(dir, 'ffmpeg.exe'), 'x'); fs.writeFileSync(path.join(dir, 'ffprobe.exe'), 'x');
+  assert.equal(Y.toolsReady(dir, 'win32'), true);
+  fs.rmSync(path.join(dir, 'node.exe'));
+  assert.equal(Y.toolsReady(dir, 'win32'), false, 'thiếu Node thì phải tải thêm');
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -27,7 +27,7 @@ function parseEvent(line) {
   }
   if (d.ev === 'thumbs') return { ev: 'thumbs', id: text(d.id, 64), count: int(d.count, 0, 10000), titles: titlesOf(d.titles) };
   if (d.ev === 'thumb') return { ev: 'thumb', id: text(d.id, 64), index: int(d.index, 0, MAX_SLIDES) };
-  if (d.ev === 'thumbs-done') return { ev: 'thumbs-done', id: text(d.id, 64), ok: d.ok === true, cancelled: d.cancelled === true };
+  if (d.ev === 'thumbs-done') return { ev: 'thumbs-done', id: text(d.id, 64), ok: d.ok === true, cancelled: d.cancelled === true, code: d.code === 'no-powerpoint' ? 'no-powerpoint' : '' };
   if (d.ev === 'error') return { ev: 'error', code: ERROR_CODES.includes(d.code) ? d.code : 'command-failed', detail: text(d.detail, 300) };
   return null;
 }

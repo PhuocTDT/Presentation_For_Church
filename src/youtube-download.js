@@ -1,5 +1,7 @@
 // Tải video YouTube về máy bằng yt-dlp + ffmpeg (chạy trong main). Không phụ thuộc Electron để test được bằng node.
-// Công cụ không đóng gói theo app: tải MỘT lần từ bản phát hành chính thức trên GitHub, đối chiếu SHA-256 rồi mới chạy.
+// Công cụ không đóng gói theo app: tải MỘT lần từ bản phát hành chính thức (GitHub, nodejs.org), đối chiếu SHA-256 rồi
+// mới chạy. yt-dlp cần trình chạy JavaScript: phải là Node.js riêng — bản đóng gói tắt fuse `runAsNode` nên file .exe
+// của app không làm thay được.
 // Video lưu trong <thư mục media>/youtube/<id>.mp4, tên hiển thị ghi ở index.json cạnh đó.
 'use strict';
 
@@ -11,6 +13,13 @@ const YouTubeUtil = require('./youtube-util');
 
 const YTDLP_BASE = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/';
 const FFMPEG_BASE = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/';
+const NODE_BASE = 'https://nodejs.org/dist/latest-v24.x/';
+// Windows có sẵn node.exe; macOS/Linux chỉ có gói .tar.gz (tên kèm số phiên bản nên chọn theo mẫu).
+function nodeAsset(platform, arch = process.arch) {
+  const cpu = arch === 'arm64' ? 'arm64' : 'x64';
+  if (platform === 'win32') return `win-${cpu}/node.exe`;
+  return new RegExp(`^node-v[\\d.]+-${platform === 'darwin' ? 'darwin' : 'linux'}-${cpu}\\.tar\\.gz$`);
+}
 const SOURCES = {
   win32: { ytdlp: 'yt-dlp.exe', ffmpeg: 'ffmpeg-master-latest-win64-gpl.zip' },
   linux: { ytdlp: 'yt-dlp_linux', ffmpeg: 'ffmpeg-master-latest-linux64-gpl.tar.xz' },
@@ -22,30 +31,38 @@ function toolPaths(toolsDir, platform = process.platform) {
   return {
     ytdlp: path.join(toolsDir, 'yt-dlp' + exe),
     ffmpeg: path.join(toolsDir, 'ffmpeg' + exe),
-    ffprobe: path.join(toolsDir, 'ffprobe' + exe)
+    ffprobe: path.join(toolsDir, 'ffprobe' + exe),
+    node: path.join(toolsDir, 'node' + exe)
   };
 }
 
 function toolsReady(toolsDir, platform = process.platform) {
   const p = toolPaths(toolsDir, platform);
   const needFfmpeg = !!(SOURCES[platform] && SOURCES[platform].ffmpeg);
-  return !!SOURCES[platform] && fs.existsSync(p.ytdlp) && (!needFfmpeg || (fs.existsSync(p.ffmpeg) && fs.existsSync(p.ffprobe)));
+  return !!SOURCES[platform] && fs.existsSync(p.ytdlp) && fs.existsSync(p.node) && (!needFfmpeg || (fs.existsSync(p.ffmpeg) && fs.existsSync(p.ffprobe)));
 }
 
-function parseChecksum(text, asset) {
+// `asset` là tên chính xác hoặc RegExp; trả { name, sum } hoặc null.
+function findChecksum(text, asset) {
   for (const line of String(text).split(/\r?\n/)) {
     const m = line.match(/^([0-9a-fA-F]{64})[ \t]+\*?(\S+)$/);
-    if (m && m[2] === asset) return m[1].toLowerCase();
+    if (m && (asset instanceof RegExp ? asset.test(m[2]) : m[2] === asset)) return { name: m[2], sum: m[1].toLowerCase() };
   }
   return null;
+}
+function parseChecksum(text, asset) {
+  const found = findChecksum(text, asset);
+  return found ? found.sum : null;
 }
 
 // Tải 1 file phát hành về `dest`, chỉ giữ lại nếu SHA-256 khớp file checksum cùng bản phát hành.
 async function downloadVerified({ base, sumsName, asset, dest, fetchImpl, onProgress, signal }) {
   const sums = await fetchImpl(base + sumsName, { signal });
   if (!sums.ok) throw new Error('Không tải được danh sách kiểm tra (HTTP ' + sums.status + ')');
-  const want = parseChecksum(await sums.text(), asset);
-  if (!want) throw new Error('Không thấy mã kiểm tra của ' + asset);
+  const found = findChecksum(await sums.text(), asset);
+  if (!found) throw new Error('Không thấy mã kiểm tra của ' + asset);
+  const want = found.sum;
+  asset = found.name;
   const res = await fetchImpl(base + asset, { signal });
   if (!res.ok || !res.body) throw new Error('Không tải được ' + asset + ' (HTTP ' + res.status + ')');
   const total = Number(res.headers.get('content-length')) || 0;
@@ -95,7 +112,8 @@ async function installTools({ toolsDir, platform = process.platform, fetchImpl, 
   const p = toolPaths(toolsDir, platform);
   await downloadVerified({ base: YTDLP_BASE, sumsName: 'SHA2-256SUMS', asset: src.ytdlp, dest: p.ytdlp, fetchImpl, signal, onProgress: (n) => onProgress('yt-dlp', n) });
   if (platform !== 'win32') fs.chmodSync(p.ytdlp, 0o755);
-  if (!src.ffmpeg || (fs.existsSync(p.ffmpeg) && fs.existsSync(p.ffprobe))) return;   // ffmpeg ít đổi: cập nhật chỉ cần yt-dlp
+  if (!fs.existsSync(p.node)) await installNode({ toolsDir, platform, fetchImpl, onProgress, signal });
+  if (!src.ffmpeg || (fs.existsSync(p.ffmpeg) && fs.existsSync(p.ffprobe))) return;   // ffmpeg, Node ít đổi: cập nhật chỉ cần yt-dlp
   const tmp = fs.mkdtempSync(path.join(toolsDir, 'ffmpeg-'));
   try {
     const archive = path.join(tmp, src.ffmpeg);
@@ -107,6 +125,24 @@ async function installTools({ toolsDir, platform = process.platform, fetchImpl, 
       fs.renameSync(found, dest);
       if (platform !== 'win32') fs.chmodSync(dest, 0o755);
     }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+async function installNode({ toolsDir, platform = process.platform, arch = process.arch, fetchImpl, onProgress = () => {}, signal }) {
+  const dest = toolPaths(toolsDir, platform).node;
+  const asset = nodeAsset(platform, arch);
+  const fetchNode = (to) => downloadVerified({ base: NODE_BASE, sumsName: 'SHASUMS256.txt', asset, dest: to, fetchImpl, signal, onProgress: (n) => onProgress('node', n) });
+  fs.mkdirSync(toolsDir, { recursive: true });
+  if (platform === 'win32') return fetchNode(dest);
+  const tmp = fs.mkdtempSync(path.join(toolsDir, 'node-'));
+  try {
+    const archive = path.join(tmp, 'node.tar.gz');
+    await fetchNode(archive);
+    await extract(archive, tmp);
+    const found = findFile(tmp, 'node');
+    if (!found) throw new Error('Gói tải về thiếu node');
+    fs.renameSync(found, dest);
+    fs.chmodSync(dest, 0o755);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
@@ -223,6 +259,6 @@ function removeDownload(dir, id) {
 }
 
 module.exports = {
-  SOURCES, toolPaths, toolsReady, parseChecksum, downloadVerified, installTools,
+  SOURCES, toolPaths, toolsReady, parseChecksum, downloadVerified, installTools, installNode, nodeAsset,
   buildArgs, parseProgress, runDownload, saveTitle, downloadedFile, listDownloads, removeDownload
 };

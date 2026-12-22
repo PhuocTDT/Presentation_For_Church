@@ -66,3 +66,4 @@ Chỉ khi người dùng bấm "Tải về máy" cho video YouTube và đồng �
 
 - **yt-dlp** — https://github.com/yt-dlp/yt-dlp (mã nguồn Unlicense; bản chạy sẵn gồm thành phần theo giấy phép khác, có cả GPLv3+).
 - **ffmpeg** — bản dựng GPL của https://github.com/yt-dlp/FFmpeg-Builds (Windows, Linux).
+- **Node.js** — bản chính thức từ https://nodejs.org/dist/ (giấy phép MIT); yt-dlp dùng để chạy JavaScript.

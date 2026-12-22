@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Rà soát: sửa tải YouTube trong bản cài đặt và PowerPoint
+
+- **Tải video YouTube trong bản đóng gói:** app dùng chính file chạy của mình làm trình JavaScript cho yt-dlp, nhưng bản đóng gói đã tắt chế độ đó (đã kiểm: mở như app bình thường). Giờ tải thêm **Node.js chính thức từ nodejs.org**, đối chiếu SHA-256; hộp xác nhận ghi 3 công cụ, khoảng 320 MB. Máy đã tải công cụ cũ sẽ được hỏi tải thêm một lần.
+- PowerPoint: mở file lỗi thì không còn kẹt "Đang tạo hình…"; máy không có PowerPoint/WPS thì báo đúng nguyên nhân; ô slide có chú giải đầy đủ khi chữ bị cắt.
+
 ## [Chưa phát hành] 2026-12-22 - Hình từng slide PowerPoint ở Preview và Live
 
 - Preview và Live hiện **lưới 3 cột hình từng slide** (kiểu tab Slides của Edit Song), một danh sách cuộn dọc: số thứ tự, chữ đầu slide, viền ô đang chọn / đang chiếu (ON AIR). Khung xem trước và Screen Monitor hiện hình slide; giữa hai nút ◀ ▶ có số slide và bước hiệu ứng.

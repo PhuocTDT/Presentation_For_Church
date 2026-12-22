@@ -1547,7 +1547,7 @@ function sendPptEvent(event) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ppt-event', event);
 }
 
-function finishThumbJob(id, ok, cancelled) {
+function finishThumbJob(id, ok, cancelled, code = '') {
   const job = thumbJobs.get(id);
   if (!job) return;
   thumbJobs.delete(id);
@@ -1555,12 +1555,12 @@ function finishThumbJob(id, ok, cancelled) {
     if (job.source) fs.rmSync(job.source, { force: true });
     if (ok && job.count) fs.writeFileSync(path.join(job.dir, 'meta.json'), JSON.stringify({ count: job.count, titles: job.titles }));
   } catch (e) { console.warn('[PowerPoint] hình slide:', e.message); }
-  sendPptEvent({ ev: 'thumbs-done', name: job.name, ok, cancelled });
+  sendPptEvent({ ev: 'thumbs-done', name: job.name, ok, cancelled, code });
   pruneThumbs();
 }
 
 function onPptThumbEvent(event) {
-  if (event.ev === 'thumbs-done') { finishThumbJob(event.id, event.ok, event.cancelled); return; }
+  if (event.ev === 'thumbs-done') { finishThumbJob(event.id, event.ok, event.cancelled, event.code); return; }
   const job = thumbJobs.get(event.id);
   if (!job) return;
   if (event.ev === 'thumbs') {
@@ -3275,12 +3275,12 @@ app.whenReady().then(() => {
     // một màn hình: trình chiếu toàn màn sẽ che mất app
     if (!desired || (!desired.shouldFullscreen && !pptFakeHost())) return { ok: false, error: 'one-screen' };
     const rect = process.platform === 'win32' ? screen.dipToScreenRect(null, desired.bounds) : desired.bounds;
+    let copy;
+    try { copy = copyForShow(file); } catch (e) { console.warn('[PowerPoint] không chép được bản chiếu:', e.message); return { ok: false, error: 'open-failed' }; }
     let thumbs = null;
     try {
       if (!readThumbCache(path.join(thumbRoot(), thumbKey(file)))) thumbs = startThumbJob(d.name, file);   // chưa có hình: xuất từ bài đang chiếu
     } catch (e) { console.warn('[PowerPoint] hình slide:', e.message); }
-    let copy;
-    try { copy = copyForShow(file); } catch (e) { console.warn('[PowerPoint] không chép được bản chiếu:', e.message); return { ok: false, error: 'open-failed' }; }
     getObsServer().clear();
     pptOpenHidden = !!d.hidden;
     getPptController().open({ path: copy, rect, slide: d.slide, hidden: pptOpenHidden, thumbs });
@@ -3487,8 +3487,8 @@ app.whenReady().then(() => {
       const tools = YtDownload.toolPaths(ytToolsDir());
       const run = YtDownload.runDownload({
         command: tools.ytdlp,
-        args: YtDownload.buildArgs({ id, outDir: dir, ffmpegDir: fs.existsSync(tools.ffmpeg) ? ytToolsDir() : null, jsRuntime: process.execPath }),
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },   // yt-dlp cần trình chạy JavaScript: dùng chính Electron
+        args: YtDownload.buildArgs({ id, outDir: dir, ffmpegDir: fs.existsSync(tools.ffmpeg) ? ytToolsDir() : null, jsRuntime: tools.node }),
+        env: process.env,
         onProgress: (percent) => ytProgress('video', percent)
       });
       ytJob.cancel = run.cancel;

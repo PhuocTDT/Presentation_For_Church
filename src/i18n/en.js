@@ -45,7 +45,7 @@
  "Bấm để huỷ tải": "Click to cancel the download",
  "Video này đã có trên máy, chiếu không cần mạng": "Already on this computer; plays without internet",
  "Tải video này về để chiếu khi không có mạng": "Download this video to play it without internet",
- "Để tải video về máy, app cần tải 2 công cụ miễn phí yt-dlp và ffmpeg từ GitHub (khoảng 230 MB, chỉ tải một lần). Chỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.": "To download videos, the app needs two free tools, yt-dlp and ffmpeg, from GitHub (about 230 MB, once).\n\nOnly download videos you are allowed to use: YouTube's Terms forbid downloading without permission.",
+ "Để tải video về máy, app cần tải 3 công cụ miễn phí: yt-dlp, ffmpeg (từ GitHub) và Node.js (từ nodejs.org), khoảng 320 MB, chỉ tải một lần. Chỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.": "To download videos, the app needs three free tools: yt-dlp and ffmpeg (from GitHub) and Node.js (from nodejs.org), about 320 MB, downloaded once. Only download videos you are allowed to use: YouTube's Terms forbid downloading without permission.",
  "Tải công cụ và video": "Get tools and video",
  "Đang tải video khác, hãy đợi xong rồi thử lại.": "Another video is downloading; try again when it finishes.",
  "Video đang chiếu. Hãy dừng chiếu trước khi xoá.": "This video is on screen. Stop it before deleting.",

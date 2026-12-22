@@ -5179,7 +5179,7 @@ function renderYtDownloadButton() {
 async function downloadYoutube(id, title) {
     let installTools = false;
     if (!ytDownloads.toolsReady) {
-        const ok = await askConfirm('Để tải video về máy, app cần tải 2 công cụ miễn phí yt-dlp và ffmpeg từ GitHub (khoảng 230 MB, chỉ tải một lần).\n\nChỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.', { okText: 'Tải công cụ và video' });
+        const ok = await askConfirm('Để tải video về máy, app cần tải 3 công cụ miễn phí: yt-dlp, ffmpeg (từ GitHub) và Node.js (từ nodejs.org), khoảng 320 MB, chỉ tải một lần.\n\nChỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.', { okText: 'Tải công cụ và video' });
         if (!ok) return;
         installTools = true;
     }
@@ -5563,7 +5563,7 @@ function onPptThumbEvent(ev) {
     else if (ev.ev === 'thumb') info.urls[ev.index - 1] = ev.url;
     else {
         info.pending = false;
-        if (!ev.ok && !ev.cancelled) showLiveNotice('Không tạo được hình slide. File vẫn chiếu được bình thường.');
+        if (!ev.ok && !ev.cancelled) showLiveNotice(ev.code === 'no-powerpoint' ? PPT_ERR_TEXT['no-powerpoint'] : 'Không tạo được hình slide. File vẫn chiếu được bình thường.');
     }
     pptInfo.set(ev.name, info);
     if (ev.ev !== 'thumb') { refreshPptViews(ev.name); return; }
@@ -5573,8 +5573,7 @@ function onPptThumbEvent(ev) {
 function pptSlideCard(slide, index, { selected, onAir }) {
     const card = document.createElement('figure');
     card.className = 'ppt-thumb' + (selected ? ' is-selected' : '') + (onAir ? ' is-live' : '');
-    card.tabIndex = 0;
-    card.setAttribute('role', 'button');
+    card.title = slide.pptx.title || slide.label;   // ô 3 cột hẹp: chữ đầy đủ ở chú giải
     const stage = document.createElement('div');
     stage.className = 'ppt-stage';
     if (slide.pptx.thumb) {

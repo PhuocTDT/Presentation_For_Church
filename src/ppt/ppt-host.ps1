@@ -161,8 +161,9 @@ function Start-ThumbExport($pres, $cmd, [bool]$owns) {
 }
 function Start-ThumbJob($cmd) {
     $old = $null; $macrosOff = $false; $doc = $null
+    try { $app = Get-PptApplication }
+    catch { Send @{ ev = 'thumbs-done'; id = [string]$cmd.id; ok = $false; cancelled = $false; code = 'no-powerpoint' }; return }
     try {
-        $app = Get-PptApplication
         try { $old = $app.AutomationSecurity; $app.AutomationSecurity = 3; $macrosOff = $true } catch { }
         try { $doc = $app.Presentations.Open([string]$cmd.path, -1, 0, 0) }        # chỉ đọc, không cửa sổ
         catch { $doc = $app.Presentations.Open([string]$cmd.path, -1, 0, -1) }    # một số bản đòi cửa sổ
@@ -181,7 +182,14 @@ function Step-ThumbJob {
 
 function Invoke-PptCommand($cmd) {
     switch ([string]$cmd.cmd) {
-        'open' { Start-Show $cmd; return }
+        'open' {
+            Start-Show $cmd
+            if (-not $script:view -and $cmd.thumbId) {   # mở không được thì không còn ai làm hình: báo để app khỏi chờ mãi
+                for ($i = $script:queue.Count - 1; $i -ge 0; $i--) { if ([string]$script:queue[$i].id -eq [string]$cmd.thumbId) { $script:queue.RemoveAt($i) } }
+                Send @{ ev = 'thumbs-done'; id = [string]$cmd.thumbId; ok = $false; cancelled = $true }
+            }
+            return
+        }
         'thumbs' { [void]$script:queue.Add($cmd); return }
         'close' { Close-Show; Send @{ ev = 'closed'; reason = 'command' }; return }
         'hide' { $script:hidden = $true; return }
