@@ -9,7 +9,8 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - **Kinh Thánh câu dài bị co chữ** để vừa 5 dòng dù khung còn trống: nay chỉ co theo khung.
 - **Live lần đầu dùng một font** đo bằng font thay thế nên chữ rớt thêm dòng so với xem trước: nay đo lại khi font nạp xong.
 - Test mới: `youtube-download` (unit + e2e, yt-dlp giả), `bible-fit.e2e`.
-- **Chưa kiểm được:** tải video thật từ YouTube và cài công cụ thật trên Windows.
+- Đã thử trên Linux: cài công cụ thật qua mạng của Electron (đối chiếu SHA-256); `yt-dlp` thật đọc được video YouTube và chọn định dạng mp4, dùng Electron làm trình chạy JavaScript.
+- **Chưa kiểm được:** tải trọn một video thật (mạng máy phát triển chặn máy chủ dữ liệu) và toàn bộ tính năng trên Windows.
 - Triển khai: trang chính sách riêng tư đổi nội dung → cần `npx wrangler deploy` ở `cloud/website/`.
 
 ## [Chưa phát hành] 2026-12-22 - Review bảo mật và lỗi thao tác khó chịu
