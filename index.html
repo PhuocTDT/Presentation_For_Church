@@ -962,7 +962,7 @@
       #btn-clear[aria-pressed="true"] { background: #f59e0b !important; color: #111 !important; }
       .yt-thumb { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #7f1d1d, #dc2626); color: #fff; }
       .yt-thumb .material-symbols-outlined { font-size: 22px; }
-      .yt-thumb.ppt-thumb { background: linear-gradient(135deg, #9a3412, #ea580c); font-size: 12px; font-weight: 700; }
+      .yt-thumb.ppt-badge { background: linear-gradient(135deg, #9a3412, #ea580c); font-size: 12px; font-weight: 700; }
       /* --- Screen Monitor ở chế độ YouTube: khung video thu theo chiều cao còn lại, thanh điều khiển nằm dưới --- */
       #ytp-stage { position: absolute; inset: 0; z-index: 5; background: #0b0b0f; color: #fff; }
       #ytp-stage.hidden, #ytp-stage .hidden { display: none !important; }
@@ -1004,6 +1004,28 @@
       .yt-ctl button.hidden { display: none; }
       .media-content-layer { position: absolute; inset: 0; z-index: 30; background: #000; }
       .media-content-layer img, .media-content-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; color: #f87171; font-size: 32px; text-align: center; }
+      /* Lưới hình slide PowerPoint ở Preview/Live (kiểu tab Slides của hộp Edit Song); màu theo skin nếu có */
+      .ppt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+      .ppt-grid > * + * { margin-top: 0 !important; }
+      .ppt-steps { grid-column: 1 / -1; }
+      .ppt-counter { flex: none; min-width: 76px; text-align: center; font-size: 11px; font-weight: 700; color: var(--u-text, #334155); }
+      .ppt-thumb { margin: 0; min-width: 0; padding: 6px; border-radius: 10px; cursor: pointer; outline: none;
+        background: var(--u-slide, #fff); border: 1px solid var(--u-line, #b9bdd3); }
+      .ppt-thumb:hover { border-color: #8f95b5; }
+      .ppt-thumb:focus-visible { outline: 2px solid var(--u-accent, #5048e5); }
+      .ppt-thumb.is-selected { border-color: var(--u-accent, #5048e5); box-shadow: 0 0 0 1px var(--u-accent, #5048e5), 0 0 0 4px rgba(80,72,229,.28); }
+      .ppt-thumb.is-live { border-color: var(--u-live, #dc2626); box-shadow: 0 0 0 1px var(--u-live, #dc2626), 0 0 0 4px rgba(220,38,38,.28); }
+      .ppt-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #000;
+        display: flex; align-items: center; justify-content: center; }
+      .ppt-stage img { width: 100%; height: 100%; object-fit: contain; }
+      .ppt-stage span { font-size: 11px; color: rgba(255,255,255,.65); padding: 0 6px; text-align: center; }
+      .ppt-onair { flex: none; font-size: 8px; font-weight: 800; letter-spacing: .08em; line-height: 1.4;
+        padding: 1px 6px; border-radius: 99px; background: var(--u-live, #dc2626); color: var(--u-live-ink, #fff); }
+      .ppt-thumb figcaption { display: flex; align-items: center; gap: 6px; margin-top: 6px; min-width: 0; }
+      .ppt-num { flex: none; min-width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+        font-size: 10px; font-weight: 800; background: rgba(80,72,229,.14); color: var(--u-accent, #5048e5); }
+      .ppt-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 700; color: var(--u-text, #475569); }
+
       .slide-media { display: flex; align-items: center; gap: 8px; min-width: 0; }
       .slide-media-thumb { width: 72px; height: 40px; flex: none; object-fit: contain; background: #000; border-radius: 4px; }
       .slide-media span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2471,7 +2493,7 @@
                 </div>
                 <!-- Formatting Toolbar Row -->
                 <div class="p-1 flex items-center gap-1 bg-white">
-                    <select class="h-6 border border-win-border bg-white text-slate-900 text-[11px] px-1 w-44"
+                    <select class="h-6 border border-win-border bg-white text-slate-900 text-[11px] pl-1 pr-7 w-44"
                         id="font-family"  data-on-change="applyFont-this-value">
                         <optgroup label="── Windows Fonts ──" disabled></optgroup>
                         <option value="Times New Roman" selected>Times New Roman</option>
@@ -3566,7 +3588,7 @@
                     <div class="text-[11px] text-slate-500">Trong OBS: Sources → + → Browser → dán địa chỉ trên, Width 1920, Height 1080. Nền trong suốt sẵn.</div>
                     <div class="flex flex-wrap items-center gap-3">
                         <label class="flex items-center gap-1">Cỡ chữ
-                            <select id="obs-size" class="border border-win-border rounded px-1 py-0.5"  data-on-change="setObs-size-this-value">
+                            <select id="obs-size" class="border border-win-border rounded pl-2 pr-8 py-0.5"  data-on-change="setObs-size-this-value">
                                 <option value="s">Nhỏ</option><option value="m">Vừa</option><option value="l">Lớn</option>
                             </select>
                         </label>

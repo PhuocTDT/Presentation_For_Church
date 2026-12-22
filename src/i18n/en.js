@@ -32,6 +32,8 @@
  "Chương trình trình chiếu không cho app tắt macro. Chỉ chiếu file bạn tin tưởng.": "The presentation program does not let the app disable macros. Only show files you trust.",
  "Đã mở file để sửa. Lưu lại rồi bấm GO LIVE để chiếu bản mới.": "Opened for editing. Save it, then press GO LIVE to show the new version.",
  "Không mở được file để sửa.": "The file could not be opened for editing.",
+ "Đang tạo hình…": "Rendering…",
+ "Không tạo được hình slide. File vẫn chiếu được bình thường.": "Could not render slide images. The file can still be presented.",
  "Lùi một bước": "Step back",
  "Tiến một bước": "Step forward",
  "File này đang chiếu. Chuyển sang mục khác rồi hãy sửa.": "This file is on screen. Switch to another item before editing it.",

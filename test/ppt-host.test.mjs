@@ -50,8 +50,11 @@ function New-PptApplication {
     $settings = [pscustomobject]@{ ShowType = 0; ShowPresenterView = 1 }
     $settings | Add-Member ScriptMethod Run { Note 'Run'; [pscustomobject]@{ View = $global:fakeView } }
     $slides = [pscustomobject]@{ Count = 3 }
-    $slides | Add-Member ScriptMethod Item { param($i) [pscustomobject]@{ Shapes = @([pscustomobject]@{ HasTextFrame = $true; TextFrame = [pscustomobject]@{ HasText = $true; TextRange = [pscustomobject]@{ Text = "Bài số $i" } } }) } }
-    $global:fakePres = [pscustomobject]@{ Slides = $slides; SlideShowSettings = $settings; Saved = 0 }
+    $slides | Add-Member ScriptMethod Item { param($i)
+        $slide = [pscustomobject]@{ Index = $i; Shapes = @([pscustomobject]@{ HasTextFrame = $true; TextFrame = [pscustomobject]@{ HasText = $true; TextRange = [pscustomobject]@{ Text = "Bài số $i" } } }) }
+        $slide | Add-Member ScriptMethod Export { param($file, $type, $w, $h) Note "Export $($this.Index) $type $($w)x$($h)"; [IO.File]::WriteAllText($file, 'png') }
+        $slide }
+    $global:fakePres = [pscustomobject]@{ Slides = $slides; SlideShowSettings = $settings; Saved = 0; PageSetup = [pscustomobject]@{ SlideWidth = 720; SlideHeight = 540 } }
     $global:fakePres | Add-Member ScriptMethod Close { Note "Close saved=$($this.Saved)" }
     $presentations = [pscustomobject]@{ Count = 0 }
     $presentations | Add-Member ScriptMethod Open { param($path, $ro, $untitled, $window) Note "Open $path ro=$ro window=$window security=$($global:fakeApp.AutomationSecurity)"; if (Flag 'badfile') { throw 'hỏng' }; $global:fakePres }
@@ -127,6 +130,41 @@ test('ppt-host.ps1: mở, chuyển bước, giữ cửa sổ, đóng', { skip: !
     ppt.open({ path: file, rect });
     await until(() => events.some((e) => e.ev === 'error' && e.code === 'open-failed'), 'file hỏng');
     flag('badfile', false);
+
+    // hình từng slide: mở riêng (chỉ đọc, không cửa sổ), xuất đúng tỉ lệ, đóng lại
+    events.length = 0;
+    const out = path.join(dir, 'hình'); fs.mkdirSync(out);
+    const exports = () => calls().filter((c) => c.startsWith('Export'));
+    const done = () => events.find((e) => e.ev === 'thumbs-done');
+    ppt.thumbs({ id: 'k1', path: file, dir: out });
+    await until(done, 'xuất hình');
+    assert.deepEqual([done().id, done().ok], ['k1', true]);
+    assert.equal(events.find((e) => e.ev === 'thumbs').count, 3);
+    assert.deepEqual(exports(), ['Export 1 PNG 480x360', 'Export 2 PNG 480x360', 'Export 3 PNG 480x360']);
+    assert.deepEqual(fs.readdirSync(out).sort(), ['slide-1.png', 'slide-2.png', 'slide-3.png']);
+    assert.deepEqual(events.filter((e) => e.ev === 'thumb').map((e) => e.index), [1, 2, 3]);
+
+    // đang trình chiếu: không mở bài khác chỉ để lấy hình, làm sau khi đóng
+    events.length = 0;
+    ppt.open({ path: file, rect });
+    await until(() => events.some((e) => e.ev === 'opened'), 'mở để chiếu');
+    const opens = () => calls().filter((c) => c.startsWith('Open')).length;
+    const before2 = opens();
+    ppt.thumbs({ id: 'k2', path: file + '.khác.pptx', dir: out });
+    await sleep(1200);
+    assert.equal(opens(), before2, 'chưa mở thêm khi đang chiếu');
+    ppt.close();
+    await until(done, 'xuất hình sau khi đóng');
+    assert.deepEqual([done().id, done().ok], ['k2', true]);
+
+    // chiếu bài chưa có hình: xuất dần từ chính bài đang chiếu
+    events.length = 0;
+    const opens3 = opens();
+    ppt.open({ path: file, rect, thumbs: { id: 'k3', dir: out } });
+    await until(done, 'xuất hình từ bài đang chiếu');
+    assert.equal(opens(), opens3 + 1, 'không mở file lần hai');
+    assert.deepEqual([done().id, done().ok], ['k3', true]);
+    ppt.close();
 
     await ppt.stop();
     assert.ok(calls().includes('Quit'), 'app tự mở thì tự tắt');

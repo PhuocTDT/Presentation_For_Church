@@ -12,6 +12,8 @@ const ERROR_CODES = ['no-powerpoint', 'open-failed', 'show-failed', 'command-fai
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
 const text = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max);
 
+const titlesOf = (list) => (Array.isArray(list) ? list : list == null ? [] : [list]).slice(0, MAX_SLIDES).map((t) => text(t, 120));
+
 /** Sự kiện từ host → dạng đã làm sạch cho renderer, hoặc null nếu dòng không hợp lệ. */
 function parseEvent(line) {
   let d;
@@ -21,9 +23,11 @@ function parseEvent(line) {
   if (d.ev === 'pos') return { ev: 'pos', slide: int(d.slide, 0, 10000), click: int(d.click, 0, 10000), clicks: int(d.clicks, 0, 10000) };
   if (d.ev === 'closed') return { ev: 'closed', reason: d.reason === 'command' ? 'command' : 'gone' };
   if (d.ev === 'opened') {
-    const titles = (Array.isArray(d.titles) ? d.titles : d.titles == null ? [] : [d.titles]).slice(0, MAX_SLIDES).map((t) => text(t, 120));
-    return { ev: 'opened', count: int(d.count, 0, 10000), titles, suite: d.suite === 'WPS Office' ? 'WPS Office' : 'Microsoft PowerPoint', window: d.window === true, macrosOff: d.macrosOff === true };
+    return { ev: 'opened', count: int(d.count, 0, 10000), titles: titlesOf(d.titles), suite: d.suite === 'WPS Office' ? 'WPS Office' : 'Microsoft PowerPoint', window: d.window === true, macrosOff: d.macrosOff === true };
   }
+  if (d.ev === 'thumbs') return { ev: 'thumbs', id: text(d.id, 64), count: int(d.count, 0, 10000), titles: titlesOf(d.titles) };
+  if (d.ev === 'thumb') return { ev: 'thumb', id: text(d.id, 64), index: int(d.index, 0, MAX_SLIDES) };
+  if (d.ev === 'thumbs-done') return { ev: 'thumbs-done', id: text(d.id, 64), ok: d.ok === true, cancelled: d.cancelled === true };
   if (d.ev === 'error') return { ev: 'error', code: ERROR_CODES.includes(d.code) ? d.code : 'command-failed', detail: text(d.detail, 300) };
   return null;
 }
@@ -75,9 +79,14 @@ function createPptController({ command, args, env, onEvent, log = () => {} }) {
   }
 
   return {
-    open({ path, rect, slide = 1, hidden = false }) {
+    open({ path, rect, slide = 1, hidden = false, thumbs = null }) {
       start();
-      return send({ cmd: 'open', path, x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height), slide: int(slide, 1, 10000), hidden: !!hidden });
+      const extra = thumbs ? { thumbId: thumbs.id, thumbDir: thumbs.dir } : {};
+      return send({ cmd: 'open', path, x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height), slide: int(slide, 1, 10000), hidden: !!hidden, ...extra });
+    },
+    thumbs({ id, path, dir }) {
+      start();
+      return send({ cmd: 'thumbs', id, path, dir });
     },
     next: () => send({ cmd: 'next' }),
     prev: () => send({ cmd: 'prev' }),

@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pptOpen: (data) => ipcRenderer.invoke('ppt-open', data),
   pptCommand: (data) => ipcRenderer.invoke('ppt-command', data),
   pptEdit: (name) => ipcRenderer.invoke('ppt-edit', name),
+  pptThumbs: (name) => ipcRenderer.invoke('ppt-thumbs', name),
   onPptEvent: (callback) => {
     ipcRenderer.removeAllListeners('ppt-event');
     ipcRenderer.on('ppt-event', callback);

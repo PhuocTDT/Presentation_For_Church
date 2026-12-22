@@ -5516,8 +5516,95 @@ const PPT_ERR_TEXT = {
     'host-failed': 'Không chạy được trình điều khiển PowerPoint (PowerShell).',
     'command-failed': 'PowerPoint không nhận lệnh. Thử lại.'
 };
-const pptSlides = (name, titles, count) => Array.from({ length: count }, (_, i) => (
-    { content: '', isBible: false, label: 'Slide ' + (i + 1), pptx: { name, title: titles[i] || '' } }));
+const pptInfo = new Map();   // tên file → { count, titles, urls, pending }: hình từng slide cho Preview/Live
+const pptSlides = (name, titles, count) => Array.from({ length: count }, (_, i) => {
+    const info = pptInfo.get(name);
+    const thumb = (info && info.urls[i]) || '';
+    return { content: '', isBible: false, label: 'Slide ' + (i + 1),
+        pptx: { name, title: titles[i] || (info && info.titles[i]) || '', thumb, pending: !!(info && info.pending && !thumb) } };
+});
+// Slide của một bài trong Preview: đủ từng slide nếu đã biết số lượng, chưa biết thì một thẻ đại diện.
+function pptPreviewSlides(name) {
+    const info = pptInfo.get(name);
+    if (info && info.count) return pptSlides(name, info.titles, info.count);
+    return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name } }];
+}
+const pptThumbMedia = (slide) => (slide && slide.pptx && slide.pptx.thumb ? { kind: 'image', name: slide.pptx.name, url: slide.pptx.thumb } : null);
+async function loadPptThumbs(name) {
+    let r = null;
+    try { r = await window.electronAPI.pptThumbs(name); } catch (e) { console.error('pptThumbs:', e); }
+    if (!r || !r.ok) return;
+    pptInfo.set(name, { count: r.count, titles: r.titles, urls: r.urls, pending: r.pending });
+    refreshPptViews(name);
+}
+function refreshPptViews(name) {
+    const shown = currentSlides[0];
+    if (isPptSlide(shown) && shown.pptx.name === name) {
+        currentSlides = pptPreviewSlides(name);
+        currentPreviewIndex = Math.min(currentPreviewIndex, currentSlides.length - 1);
+        renderPreview();
+        updatePreviewOutput('');
+    }
+    if (pptLive && pptLive.name === name && liveSlides.length) {
+        const info = pptInfo.get(name);
+        const count = pptLive.count || (info && info.count) || 0;
+        if (count) {
+            liveSlides = pptSlides(name, pptLive.titles.length ? pptLive.titles : info.titles, count);
+            currentLiveIndex = currentLiveSlideIndex = Math.max(0, Math.min(count, pptLive.slide) - 1);
+            renderLiveSlides();
+            updateMediaMonitorOutput('');
+        }
+    }
+}
+let pptRefreshTimer = null;
+function onPptThumbEvent(ev) {
+    const info = pptInfo.get(ev.name) || { count: 0, titles: [], urls: [], pending: true };
+    if (ev.ev === 'thumbs') { info.count = ev.count; info.titles = ev.titles; info.pending = true; }
+    else if (ev.ev === 'thumb') info.urls[ev.index - 1] = ev.url;
+    else {
+        info.pending = false;
+        if (!ev.ok && !ev.cancelled) showLiveNotice('Không tạo được hình slide. File vẫn chiếu được bình thường.');
+    }
+    pptInfo.set(ev.name, info);
+    if (ev.ev !== 'thumb') { refreshPptViews(ev.name); return; }
+    if (!pptRefreshTimer) pptRefreshTimer = setTimeout(() => { pptRefreshTimer = null; refreshPptViews(ev.name); }, 150);
+}
+// Ô slide kiểu tab Slides của hộp Edit Song: hình 16:9, số thứ tự và chữ đầu slide ở dưới.
+function pptSlideCard(slide, index, { selected, onAir }) {
+    const card = document.createElement('figure');
+    card.className = 'ppt-thumb' + (selected ? ' is-selected' : '') + (onAir ? ' is-live' : '');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    const stage = document.createElement('div');
+    stage.className = 'ppt-stage';
+    if (slide.pptx.thumb) {
+        const img = document.createElement('img');
+        img.src = slide.pptx.thumb;
+        img.alt = slide.label;
+        stage.appendChild(img);
+    } else {
+        const wait = document.createElement('span');
+        wait.textContent = slide.pptx.pending ? 'Đang tạo hình…' : slide.label;
+        stage.appendChild(wait);
+    }
+    const cap = document.createElement('figcaption');
+    const num = document.createElement('span');
+    num.className = 'ppt-num';
+    num.textContent = String(index + 1);
+    const title = document.createElement('span');
+    title.className = 'ppt-title';
+    title.dataset.noI18n = '';
+    title.textContent = slide.pptx.title || slide.label;
+    cap.append(num, title);
+    if (onAir) {   // để ở dòng chú thích: không che nội dung slide
+        const badge = document.createElement('b');
+        badge.className = 'ppt-onair';
+        badge.textContent = 'ON AIR';
+        cap.appendChild(badge);
+    }
+    card.append(stage, cap);
+    return card;
+}
 function pptCommand(action, slide) { window.electronAPI.pptCommand({ action, slide }); }
 function pptMonitorText() {
     if (!pptLive.count) return '▶ PowerPoint…';
@@ -5536,9 +5623,11 @@ function stopPptxLive() {
     updateMediaMonitorOutput('');
 }
 async function startPptxLive(name, slideNo) {
-    if (pptLive && pptLive.name === name && pptLive.count) {   // đang chiếu đúng file này: chỉ nhảy slide
-        liveSlides = pptSlides(name, pptLive.titles, pptLive.count);
-        currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, pptLive.count) - 1;
+    const known = pptPreviewSlides(name);
+    if (pptLive && pptLive.name === name) {   // đang chiếu (hoặc đang mở) đúng file này: chỉ nhảy slide, lệnh xếp hàng sau lệnh mở
+        pptLive.slide = slideNo;
+        liveSlides = pptLive.count ? pptSlides(name, pptLive.titles, pptLive.count) : known;
+        currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, liveSlides.length) - 1;
         renderLiveSlides();
         pptCommand(liveTextCleared ? 'hide' : 'show');
         pptCommand('goto', slideNo);
@@ -5546,8 +5635,9 @@ async function startPptxLive(name, slideNo) {
     }
     const session = { name, count: 0, slide: slideNo, click: 0, clicks: 0, titles: [] };
     pptLive = session;
-    liveSlides = [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, title: '', opening: true } }];
-    currentLiveIndex = currentLiveSlideIndex = 0;
+    const info = pptInfo.get(name);
+    liveSlides = info && info.count ? known : [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, title: '', opening: true } }];
+    currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, liveSlides.length) - 1;
     sendToLiveWindow({ text: '' });   // dọn chữ cũ; nền đang chiếu giữ nguyên
     updateLiveOutput('');
     renderLiveSlides();
@@ -5562,7 +5652,9 @@ async function startPptxLive(name, slideNo) {
     alert(PPT_ERR_TEXT[r && r.error] || PPT_ERR_TEXT['host-failed']);
 }
 function onPptEvent(_e, ev) {
-    if (!pptLive || !ev) return;
+    if (!ev) return;
+    if (ev.ev === 'thumbs' || ev.ev === 'thumb' || ev.ev === 'thumbs-done') { onPptThumbEvent(ev); return; }
+    if (!pptLive) return;
     if (ev.ev === 'opened') {
         pptLive.count = ev.count;
         pptLive.titles = ev.titles;
@@ -5597,7 +5689,7 @@ window.electronAPI.onPptEvent(onPptEvent);
 // Nút lùi/tiến một lần bấm (hiệu ứng) cho người dùng chuột; phím: ↓ / Space / PageDown, ↑ / PageUp.
 function pptStepBar() {
     const bar = document.createElement('div');
-    bar.className = 'flex gap-1';
+    bar.className = 'ppt-steps flex items-center gap-1';
     for (const [action, icon, label] of [['prev', 'chevron_left', 'Lùi một bước'], ['next', 'chevron_right', 'Tiến một bước']]) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -5609,6 +5701,10 @@ function pptStepBar() {
         btn.addEventListener('click', () => pptCommand(action));
         bar.appendChild(btn);
     }
+    const counter = document.createElement('span');   // hình slide không cho thấy đang ở bước hiệu ứng nào
+    counter.className = 'ppt-counter';
+    counter.textContent = `${pptLive.slide}/${pptLive.count}` + (pptLive.clicks ? ` · ${pptLive.click}/${pptLive.clicks}` : '');
+    bar.insertBefore(counter, bar.lastChild);
     return bar;
 }
 
@@ -5645,7 +5741,7 @@ function renderSchedule() {
         if (item.type === 'youtube') {
             thumbHtml = '<div class="yt-thumb"><span class="material-symbols-outlined">smart_display</span></div>';
         } else if (item.type === 'pptx') {
-            thumbHtml = '<div class="yt-thumb ppt-thumb">PPT</div>';
+            thumbHtml = '<div class="yt-thumb ppt-badge">PPT</div>';
         } else if (ScheduleMedia.isItem(item)) {
             thumbHtml = mediaThumbHtml({ kind: item.type, url: mediaUrl(item.files[0]) }, 'w-full h-full object-cover');
         } else if (bg) {
@@ -5919,12 +6015,13 @@ function loadToPreview(song) {
     }
 
     if (ScheduleMedia.isItem(song)) {   // chiếu file: mỗi file là một slide
-        currentSlides = ScheduleMedia.slides(song, mediaUrl);
+        currentSlides = song.type === 'pptx' ? pptPreviewSlides(song.files[0]) : ScheduleMedia.slides(song, mediaUrl);
         currentPreviewIndex = 0;
         currentPreviewStyle = normalizeSlideStyle({});
         if (song.type === 'video') showFileStage(song, currentSlides[0].media.url);
         renderPreview();
-        updatePreviewOutput(song.type === 'pptx' ? '▶ ' + song.title : '');
+        updatePreviewOutput('');
+        if (song.type === 'pptx') loadPptThumbs(song.files[0]);
         return;
     }
 
@@ -6003,9 +6100,19 @@ function renderPreview() {
     const container = document.getElementById('preview-slides-container');
     if (!container) return;
     container.innerHTML = '';
+    const grid = !!(currentSlides[0] && currentSlides[0].pptx && currentSlides[0].label !== 'PowerPoint');
+    container.classList.toggle('ppt-grid', grid);
     currentSlides.forEach((slide, index) => {
-        const div = document.createElement('div');
         const isActive = index === currentPreviewIndex;
+        if (grid) {
+            const card = pptSlideCard(slide, index, { selected: isActive });
+            card.onclick = () => { selectSlide(index); };
+            card.ondblclick = (e) => { e.stopPropagation(); goLiveFromSlide(index); };
+            container.appendChild(card);
+            if (isActive && _previewShouldScroll) { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); _previewShouldScroll = false; }
+            return;
+        }
+        const div = document.createElement('div');
         const labelColor = slide.label ? getLabelColor(slide.label) : '';
         div.className = `rounded-md overflow-hidden bg-white dark:bg-slate-900 shadow-sm cursor-pointer`;
         const slideLabel = slide.label || `Slide ${index + 1}`;
@@ -6098,7 +6205,7 @@ function goLive(slide) {
     // Called from goLiveFromPreview / liveCurrent (single slide)
     if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentLiveScheduleIndex === currentScheduleIndex) { ytHintUseMonitor(); return; }
     stopYoutube(false);
-    if (isPptSlide(slide)) { startPptxLive(slide.pptx.name, 1); return; }
+    if (isPptSlide(slide)) { startPptxLive(slide.pptx.name, Math.max(0, currentSlides.indexOf(slide)) + 1); return; }
     stopPptxLive();
     currentLiveStyle = normalizeSlideStyle(currentPreviewStyle); // Đồng bộ style sang live
     liveSlides = [...currentSlides];
@@ -6126,10 +6233,19 @@ function renderLiveSlides() {
     const container = document.getElementById('live-slides-container');
     if (!container) return;
     container.innerHTML = '';
+    const grid = !!(liveSlides[0] && liveSlides[0].pptx && liveSlides[0].label !== 'PowerPoint');
+    container.classList.toggle('ppt-grid', grid);
     if (pptLive && pptLive.count) container.appendChild(pptStepBar());
     liveSlides.forEach((slide, index) => {
-        const div = document.createElement('div');
         const isActive = index === currentLiveIndex;
+        if (grid) {
+            const card = pptSlideCard(slide, index, { selected: isActive, onAir: isActive });
+            card.onclick = () => { goLiveSlide(index); };
+            container.appendChild(card);
+            if (isActive && _liveShouldScroll) { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); _liveShouldScroll = false; }
+            return;
+        }
+        const div = document.createElement('div');
         const slideLabel = slide.label || `Slide ${index + 1}`;
         const labelColor = slide.label ? getLabelColor(slide.label) : '';
         div.className = `rounded-md overflow-hidden bg-white dark:bg-slate-900 shadow-sm cursor-pointer`;
@@ -6383,7 +6499,8 @@ function toggleMonitor(name) {
 }
 
 function updateMediaMonitorOutput(content, nextVerse = '') {
-    if (pptLive) { content = pptMonitorText(); nextVerse = ''; }
+    const pptShown = pptLive ? pptThumbMedia(liveSlides && liveSlides[currentLiveIndex]) : null;
+    if (pptLive) { content = pptShown ? '' : pptMonitorText(); nextVerse = ''; }
     if (liveTextCleared) { content = ''; nextVerse = ''; }   // khung xem Live phản ánh đúng màn chiếu
     const mediaText = document.getElementById('media-monitor-lyrics-text');
     if (mediaText) {
@@ -6397,7 +6514,7 @@ function updateMediaMonitorOutput(content, nextVerse = '') {
     }
     const onAir = liveSlides && liveSlides[currentLiveIndex];
     const visible = onAir && onAir.media && !liveTextCleared && (onAir.media.kind === 'image' || (ytLive && ytLive.mode === 'file'));
-    paintMediaLayer('media-monitor-virtual-canvas', visible ? onAir.media : null);
+    paintMediaLayer('media-monitor-virtual-canvas', visible ? onAir.media : (liveTextCleared ? null : pptShown));
 
     // Update Next Verse for Monitor (Show chords here too)
     const nextVerseEl = document.getElementById('media-next-verse-text');
@@ -6433,6 +6550,8 @@ function updateMediaMonitorBackground(background) {
 }
 
 function updatePreviewOutput(content) {
+    const pptShown = currentSlides && currentSlides[currentPreviewIndex];
+    if (isPptSlide(pptShown)) content = pptShown.pptx.thumb ? '' : '▶ ' + (pptShown.pptx.title || pptShown.pptx.name);
     const previewText = document.getElementById('preview-lyrics-text');
     if (previewText) {
         const curSlide = currentSlides && currentSlides[currentPreviewIndex];
@@ -6444,7 +6563,7 @@ function updatePreviewOutput(content) {
         applyStyleToElement(previewText, currentPreviewStyle);
     }
     const shown = currentSlides && currentSlides[currentPreviewIndex];
-    paintMediaLayer('preview-virtual-canvas', shown && shown.media);
+    paintMediaLayer('preview-virtual-canvas', (shown && shown.media) || pptThumbMedia(shown));
 
     // Update Next Verse for Preview
     const nextVerseText = getNextPreviewVerseContent();

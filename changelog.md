@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Hình từng slide PowerPoint ở Preview và Live
+
+- Preview và Live hiện **lưới 3 cột hình từng slide** (kiểu tab Slides của Edit Song), một danh sách cuộn dọc: số thứ tự, chữ đầu slide, viền ô đang chọn / đang chiếu (ON AIR). Khung xem trước và Screen Monitor hiện hình slide; giữa hai nút ◀ ▶ có số slide và bước hiệu ứng.
+- Hình do PowerPoint/WPS xuất ra (`Slide.Export`), lưu đệm ở `userData/ppt-thumbs/` (giữ 20 bài, làm lại khi file được sửa). Đang trình chiếu thì app không mở thêm bài khác chỉ để lấy hình.
+- Sửa: mũi tên của ô "Cỡ chữ" (hộp Phụ đề OBS) đè lên chữ.
+- Mới thử với PowerPoint giả lập, **chưa thử xuất hình bằng PowerPoint/WPS thật**.
+
 ## [Chưa phát hành] 2026-12-22 - PowerPoint trong Schedule (bước 3 của plan chiếu file)
 
 - Thêm file PowerPoint vào Schedule (nút **+PPT** ở tiêu đề khung Media, hoặc kéo thả). **GO LIVE** → PowerPoint/WPS trình chiếu lên TV; panel Live liệt kê các slide, bấm để nhảy; ↓/↑/Space/PageDown/PageUp và nút ◀ ▶ là một lần bấm trong PowerPoint (giữ hiệu ứng).
