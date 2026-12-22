@@ -4,6 +4,19 @@
 (function () {
   'use strict';
   var DICT = {
+ "Video YouTube đã tải về máy": "YouTube videos saved on this computer",
+ "Cập nhật công cụ": "Update tools",
+ "Tải bản yt-dlp mới nhất (dùng khi tải video bị lỗi)": "Get the latest yt-dlp (use when downloads fail)",
+ "Tải về máy": "Download",
+ "Đã tải về máy": "Downloaded",
+ "Bấm để huỷ tải": "Click to cancel the download",
+ "Video này đã có trên máy, chiếu không cần mạng": "Already on this computer; plays without internet",
+ "Tải video này về để chiếu khi không có mạng": "Download this video to play it without internet",
+ "Để tải video về máy, app cần tải 2 công cụ miễn phí yt-dlp và ffmpeg từ GitHub (khoảng 230 MB, chỉ tải một lần). Chỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.": "To download videos, the app needs two free tools, yt-dlp and ffmpeg, from GitHub (about 230 MB, once).\n\nOnly download videos you are allowed to use: YouTube's Terms forbid downloading without permission.",
+ "Tải công cụ và video": "Get tools and video",
+ "Đang tải video khác, hãy đợi xong rồi thử lại.": "Another video is downloading; try again when it finishes.",
+ "Video đang chiếu. Hãy dừng chiếu trước khi xoá.": "This video is on screen. Stop it before deleting.",
+ "Chưa có video nào. Dán link YouTube rồi bấm “Tải về máy” ở Screen Monitor.": "No videos yet. Paste a YouTube link, then press “Download” in Screen Monitor.",
  "\"Dark Mode\" ở tab Chung chỉ áp dụng cho kiểu \"Cổ điển\" — các phong cách khác tự quyết định sáng/tối.": "\"Dark mode\" in the General tab only applies to the \"Classic\" style — other styles decide light/dark themselves.",
  "(0 ảnh)": "(0 images)",
  "(nhanh) hoặc": "(quickly) or",
@@ -472,6 +485,26 @@
  "🔄 Tự động quét & Đồng bộ bản cũ": "🔄 Auto-scan & sync old version"
 };
   var RULES = [
+ [
+  "^Đang tải video… (\\d+)%$",
+  "Downloading video… $1%"
+ ],
+ [
+  "^Đang tải công cụ… (\\d+)%$",
+  "Downloading tools… $1%"
+ ],
+ [
+  "^Không tải được video: ([\\s\\S]*) Nếu lỗi lặp lại, mở tab YTB và bấm “Cập nhật công cụ”\\.$",
+  "Could not download the video: $1 If it keeps failing, open the YTB tab and press “Update tools”."
+ ],
+ [
+  "^Không cập nhật được công cụ: ([\\s\\S]*)$",
+  "Could not update the tools: $1"
+ ],
+ [
+  "^Xoá video đã tải khỏi máy\\? ([\\s\\S]*)$",
+  "Delete the downloaded video? $1"
+ ],
  [
   "^Không mở được: (.*)$",
   "Could not start: $1"

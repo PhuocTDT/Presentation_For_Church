@@ -61,6 +61,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   youtubeResolve: (input) => ipcRenderer.invoke('youtube-resolve', input),
   liveSendYoutube: (data) => ipcRenderer.invoke('live-send-youtube', data),
   youtubeReportState: (s) => ipcRenderer.invoke('youtube-state', s),
+  youtubeDownloads: () => ipcRenderer.invoke('youtube-downloads'),
+  youtubeDownload: (req) => ipcRenderer.invoke('youtube-download', req),
+  youtubeDownloadCancel: () => ipcRenderer.invoke('youtube-download-cancel'),
+  youtubeDownloadRemove: (id) => ipcRenderer.invoke('youtube-download-remove', id),
+  onYoutubeDownloadProgress: (callback) => {
+    ipcRenderer.removeAllListeners('youtube-download-progress');
+    ipcRenderer.on('youtube-download-progress', callback);
+  },
   onLiveYoutube: (callback) => {
     ipcRenderer.removeAllListeners('live-youtube');
     ipcRenderer.on('live-youtube', callback);

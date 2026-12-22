@@ -993,6 +993,19 @@
       #ytp-ctrls .yt-seekrow { flex: 0 0 auto; }   /* cột flex: flex-basis 100% sẽ phình theo CHIỀU CAO → đè nút GO LIVE */
       #ytp-ctrls .yt-row { flex-wrap: nowrap; }
       #ytp-poster.is-live #ytp-hint { display: none; }
+      .yt-ctl button#ytp-download { width: 100%; height: 24px; gap: 5px; font-size: 11px; font-weight: 600; }
+      .yt-ctl button#ytp-download.hidden { display: none; }
+      .yt-ctl button#ytp-download:disabled { opacity: .65; cursor: default; }
+      .yt-ctl button#ytp-download .material-symbols-outlined { font-size: 15px; }
+      #ytp-frame-wrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+      .media-tab { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 4px; opacity: .6; }
+      .media-tab[aria-selected="true"] { opacity: 1; background: rgba(255,255,255,.18); }
+      .media-tab.hidden { display: none; }
+      .ytb-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(148,163,184,.35); cursor: default; }
+      .ytb-row .ytb-name { flex: 1; min-width: 0; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ytb-row .ytb-size { font-size: 9px; opacity: .6; white-space: nowrap; }
+      .ytb-btn { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(148,163,184,.5); white-space: nowrap; }
+      .ytb-btn:disabled { opacity: .5; }
       .yt-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
       .yt-row .yt-status { flex: 1 1 60px; }
       .yt-ctl button.ytp-go { width: 100%; height: 28px; gap: 5px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
@@ -2263,7 +2276,10 @@
                 class="panel bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
                 style="flex: 37.5 1 0;">
                 <div class="px-3 py-1 bg-slate-800 dark:bg-black flex items-center justify-between text-white shrink-0 rounded-t-[7px]">
-                    <h3 class="text-[10px] font-bold uppercase tracking-wider opacity-80">Media</h3>
+                    <div class="flex items-center gap-1" role="tablist" aria-label="Media">
+                        <button type="button" role="tab" id="media-tab-media" class="media-tab" aria-selected="true">Media</button>
+                        <button type="button" role="tab" id="media-tab-ytb" class="media-tab hidden" aria-selected="false" title="Video YouTube đã tải về máy">YTB</button>
+                    </div>
                     <div class="flex gap-1.5">
                         <button id="btn-add-youtube" type="button" class="size-5 flex items-center justify-center rounded bg-white/10 hover:bg-white/25" title="Thêm video YouTube vào Schedule">
                             <span class="material-symbols-outlined text-xs">smart_display</span>
@@ -2274,6 +2290,13 @@
                     </div>
                 </div>
                 <div class="flex-1 min-h-0 flex">
+                    <div class="flex-1 overflow-y-auto custom-scrollbar p-2 hidden" id="ytb-library">
+                        <div id="ytb-list" class="flex flex-col gap-1"></div>
+                        <div class="flex items-center justify-between gap-2 mt-2">
+                            <span class="text-[9px] text-slate-400" id="ytb-note"></span>
+                            <button type="button" id="ytb-update" class="ytb-btn" title="Tải bản yt-dlp mới nhất (dùng khi tải video bị lỗi)">Cập nhật công cụ</button>
+                        </div>
+                    </div>
                     <div class="flex-1 overflow-y-auto custom-scrollbar p-2" id="media-library-container">
                         <div class="grid gap-1" style="grid-template-columns: repeat(5, 1fr);">
                             <!-- Data will be injected here -->
@@ -2358,6 +2381,7 @@
                                         <span class="yt-time" id="ytp-time">0:00 / 0:00</span>
                                     </div>
                                 </div>
+                                <button type="button" id="ytp-download" class="hidden"><span class="material-symbols-outlined">download</span><span id="ytp-download-label">Tải về máy</span></button>
                                 <button type="button" id="ytp-golive" class="ytp-go" title="Chiếu trên Screen Live từ vị trí đang xem trước"><span class="material-symbols-outlined">play_arrow</span><span id="ytp-golive-label">GO LIVE · 0:00</span></button>
                             </div>
                             <p class="text-[9px] text-red-500 font-semibold flex items-center gap-1"
@@ -3566,6 +3590,7 @@
     <script src="src/i18n/i18n.js"></script>
     <script src="src/i18n/en.js"></script>
     <script src="src/youtube-util.js"></script>
+     <script src="src/local-player.js"></script>
     <script src="src/editor/color-picker.js"></script>
     <script src="src/editor/color-dialog.js"></script>
     <script src="src/editor/rich-model.js"></script>
@@ -7118,9 +7143,11 @@
         }
 
         function openSongEditor(title, song = null) {
+            if (song && (song.isMediaOnly || song.type === 'youtube')) return;   // lưu trong hộp này sẽ tạo "bài hát" rác trong thư viện
             console.log('Opening Block Editor:', title, song);
             seBibleMode = !!((song && song.type === 'bible') || String(title).includes('Bible'));   // Kinh Thánh: không có định dạng giàu
             seActive = null; seCurBlock = null;
+            document.getElementById('editor-preview-text').dataset.paragraph = seBibleMode ? '1' : '';
             document.getElementById('modal-title').innerText = title;
             document.getElementById('song-title').value = song ? song.title : '';
             const modal = document.getElementById('song-editor-modal');
@@ -8354,7 +8381,7 @@
                         const liveRich = richOut ? RichModel.sanitizeRich(richOut, lyricsRaw) : null;
                         liveSlides = lyricsRaw.split(/\n\s*\n/).filter(s => s.trim() !== "").map((s, i) => {
                             const parsed = stripLabel(s.trim());
-                            return { content: parsed.content, label: parsed.label, rich: liveRich && liveRich.slides[i] ? liveRich.slides[i] : null };
+                            return { content: parsed.content, label: parsed.label, isBible: songData.type === 'bible', rich: liveRich && liveRich.slides[i] ? liveRich.slides[i] : null };
                         });
 
                         // Đồng bộ style live
@@ -8450,9 +8477,10 @@
                 alert(r && r.error === 'not-embeddable' ? 'Video này riêng tư, không tồn tại hoặc chủ video không cho phép nhúng.' : 'Link YouTube không hợp lệ.');
                 return;
             }
-            schedule.push({ id: null, title: r.title || ('YouTube ' + r.id), lyrics: '', scheduleId: Date.now() + Math.random(), type: 'youtube', ytId: r.id, ytMode: 'video', isMediaOnly: true, background: null });
+            const saved = ytDownloads.items.find((x) => x.id === r.id);
+            schedule.push({ id: null, title: r.title || (saved && saved.title) || ('YouTube ' + r.id), lyrics: '', scheduleId: Date.now() + Math.random(), type: 'youtube', ytId: r.id, ytMode: 'video', isMediaOnly: true, background: null });
             renderSchedule();
-            if (!r.online) alert('Không lấy được tên video (đang offline?). Đã thêm với tên mặc định.');
+            if (!r.online && !saved) alert('Không lấy được tên video (đang offline?). Đã thêm với tên mặc định.');
         }
 
         // Chiếu mục YouTube (CHỈ gọi từ nút GO LIVE ở Screen Monitor, hoặc khi đổi chế độ lúc đang chiếu).
@@ -8572,6 +8600,7 @@
         let ytPrev = null;   // { id, title, scheduleId, active, frame, timer, state, cur, dur, muted, err }
         const YTP_ORIGIN = YouTubeUtil.EMBED_ORIGIN;
         function ytpPost(func, args) {
+            if (ytPrev && ytPrev.local) { ytPrev.local.command(func, args); return; }
             if (ytPrev && ytPrev.frame && ytPrev.frame.contentWindow) {
                 ytPrev.frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), YTP_ORIGIN);
             }
@@ -8579,6 +8608,7 @@
         function ytpDestroyFrame() {
             if (!ytPrev) return;
             clearInterval(ytPrev.timer); ytPrev.timer = 0;
+            if (ytPrev.local) { ytPrev.local.destroy(); ytPrev.local = null; ytPrev.frame = null; }
             if (ytPrev.frame) { try { ytPrev.frame.src = 'about:blank'; } catch (e) {} ytPrev.frame.remove(); ytPrev.frame = null; }
             const oldCur = document.getElementById('ytp-curtain'); if (oldCur) oldCur.remove();
             ytPrev.active = false; ytPrev.state = -1; ytPrev.err = 0;
@@ -8627,6 +8657,8 @@
             if (!ytPrev) return;
             startSec = Math.max(0, Math.floor(Number(startSec) || 0));
             ytpDestroyFrame();
+            const localUrl = ytLocalUrl(ytPrev.id);
+            if (localUrl && ytpStartLocal(localUrl, startSec)) return;
             const f = document.createElement('iframe');
             f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
             f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
@@ -8643,7 +8675,148 @@
             ytPrev.timer = setInterval(() => { if (!ytPrev || !ytPrev.frame || ++tries > 20) { if (ytPrev) { clearInterval(ytPrev.timer); ytPrev.timer = 0; } return; } listen(); }, 500);
             renderYtp();
         }
+        // Video đã tải: xem trước (và phát nhạc) bằng file trên máy, không cần mạng.
+        function ytpStartLocal(url, startSec) {
+            const entry = ytPrev;
+            const player = createLocalPlayer(url, {
+                start: startSec, muted: entry.muted,
+                onState: (state, cur, dur, err) => {
+                    if (ytPrev !== entry || entry.local !== player) return;
+                    entry.state = state; entry.err = err;
+                    if (dur > 0) entry.dur = dur;
+                    const seek = document.getElementById('ytp-seek');
+                    if (!seek._drag && (cur > 0 || state === 0)) entry.cur = cur;
+                    ytpAfterUpdate();
+                }
+            });
+            if (!player) return false;
+            const wrap = document.getElementById('ytp-frame-wrap');
+            wrap.classList.remove('interactive'); document.getElementById('ytp-click').classList.remove('on');
+            wrap.appendChild(player.el);
+            const curtain = document.createElement('div'); curtain.id = 'ytp-curtain'; curtain.className = 'on'; wrap.appendChild(curtain);
+            entry.local = player; entry.frame = player.el; entry.active = true; entry.cur = startSec; entry.dur = 0; entry.state = -1; entry.err = 0;
+            renderYtp();
+            return true;
+        }
+
+        // ---- Tải video về máy + tab YTB ----
+        let ytDownloads = { supported: false, toolsReady: false, job: null, items: [] };
+        function ytLocalUrl(id) { const hit = ytDownloads.items.find((x) => x.id === id); return hit ? hit.url : null; }
+
+        async function refreshYtDownloads() {
+            try { ytDownloads = await window.electronAPI.youtubeDownloads(); } catch (e) { return; }
+            renderYtb(); renderYtp();
+        }
+
+        function ytDownloadLabel(job) {
+            const what = job.stage === 'video' ? 'Đang tải video' : 'Đang tải công cụ';
+            return what + '… ' + job.percent + '%';
+        }
+
+        function renderYtDownloadButton() {
+            const btn = document.getElementById('ytp-download');
+            if (!btn) return;
+            btn.classList.toggle('hidden', !ytDownloads.supported || !ytPrev);
+            if (!ytPrev) return;
+            const job = ytDownloads.job;
+            const mine = !!(job && job.id === ytPrev.id);
+            const done = !!ytLocalUrl(ytPrev.id);
+            document.getElementById('ytp-download-label').textContent = mine ? ytDownloadLabel(job) : (done ? 'Đã tải về máy' : 'Tải về máy');
+            btn.disabled = done || !!(job && !mine);
+            btn.title = mine ? 'Bấm để huỷ tải' : (done ? 'Video này đã có trên máy, chiếu không cần mạng' : 'Tải video này về để chiếu khi không có mạng');
+        }
+
+        async function downloadYoutube(id, title) {
+            let installTools = false;
+            if (!ytDownloads.toolsReady) {
+                const ok = await askConfirm('Để tải video về máy, app cần tải 2 công cụ miễn phí yt-dlp và ffmpeg từ GitHub (khoảng 230 MB, chỉ tải một lần).\n\nChỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.', { okText: 'Tải công cụ và video' });
+                if (!ok) return;
+                installTools = true;
+            }
+            let r = null;
+            try { r = await window.electronAPI.youtubeDownload({ id, title, installTools }); } catch (e) { r = { ok: false, error: e.message }; }
+            await refreshYtDownloads();
+            if (r && !r.ok && !r.cancelled) {
+                alert(r.error === 'busy' ? 'Đang tải video khác, hãy đợi xong rồi thử lại.' : 'Không tải được video: ' + r.error + '\n\nNếu lỗi lặp lại, mở tab YTB và bấm “Cập nhật công cụ”.');
+            }
+        }
+
+        function addDownloadedToSchedule(item) {
+            schedule.push({ id: null, title: item.title, lyrics: '', scheduleId: Date.now() + Math.random(), type: 'youtube', ytId: item.id, ytMode: 'video', isMediaOnly: true, background: null });
+            renderSchedule();
+        }
+
+        function renderYtb() {
+            const tab = document.getElementById('media-tab-ytb');
+            const list = document.getElementById('ytb-list');
+            if (!tab || !list) return;
+            tab.classList.toggle('hidden', !ytDownloads.supported);
+            document.getElementById('ytb-update').disabled = !ytDownloads.toolsReady || !!ytDownloads.job;
+            const job = ytDownloads.job;
+            document.getElementById('ytb-note').textContent = job ? ytDownloadLabel(job) : '';
+            list.textContent = '';
+            if (!ytDownloads.items.length) {
+                const empty = document.createElement('p');
+                empty.className = 'text-[10px] italic text-slate-400 text-center py-4';
+                empty.textContent = 'Chưa có video nào. Dán link YouTube rồi bấm “Tải về máy” ở Screen Monitor.';
+                list.appendChild(empty);
+                return;
+            }
+            ytDownloads.items.forEach((item) => {
+                const row = document.createElement('div'); row.className = 'ytb-row';
+                const name = document.createElement('span'); name.className = 'ytb-name'; name.textContent = item.title; name.title = item.title;
+                name.setAttribute('data-no-i18n', '');   // tên video: không dịch
+                const size = document.createElement('span'); size.className = 'ytb-size'; size.textContent = (item.size / 1048576).toFixed(1) + ' MB';
+                const add = document.createElement('button'); add.type = 'button'; add.className = 'ytb-btn'; add.textContent = '+ Schedule'; add.title = 'Thêm vào Schedule';
+                add.addEventListener('click', () => addDownloadedToSchedule(item));
+                const del = document.createElement('button'); del.type = 'button'; del.className = 'ytb-btn'; del.textContent = 'Xoá';
+                del.addEventListener('click', async () => {
+                    if (ytLive && ytLive.id === item.id) { alert('Video đang chiếu. Hãy dừng chiếu trước khi xoá.'); return; }
+                    if (!(await askConfirm('Xoá video đã tải khỏi máy?\n' + item.title, { danger: true, okText: 'Xoá' }))) return;
+                    if (ytPrev && ytPrev.id === item.id) ytpDestroyFrame();
+                    await window.electronAPI.youtubeDownloadRemove(item.id);
+                    await refreshYtDownloads();
+                });
+                row.addEventListener('dblclick', () => addDownloadedToSchedule(item));
+                row.append(name, size, add, del);
+                list.appendChild(row);
+            });
+        }
+
+        function showMediaTab(tab) {
+            const ytb = tab === 'ytb';
+            document.getElementById('ytb-library').classList.toggle('hidden', !ytb);
+            document.getElementById('media-library-container').classList.toggle('hidden', ytb);
+            document.getElementById('media-tab-ytb').setAttribute('aria-selected', String(ytb));
+            document.getElementById('media-tab-media').setAttribute('aria-selected', String(!ytb));
+        }
+
+        function initYoutubeDownloadUi() {
+            const $ = (id) => document.getElementById(id);
+            if (!$('media-tab-ytb') || !window.electronAPI.youtubeDownloads) return;
+            $('media-tab-media').addEventListener('click', () => showMediaTab('media'));
+            $('media-tab-ytb').addEventListener('click', () => { showMediaTab('ytb'); refreshYtDownloads(); });
+            $('ytp-download').addEventListener('click', () => {
+                if (!ytPrev) return;
+                if (ytDownloads.job && ytDownloads.job.id === ytPrev.id) { window.electronAPI.youtubeDownloadCancel(); return; }
+                downloadYoutube(ytPrev.id, ytPrev.title);
+            });
+            $('ytb-update').addEventListener('click', async () => {
+                const r = await window.electronAPI.youtubeDownload({ updateTools: true });
+                await refreshYtDownloads();
+                if (r && !r.ok && !r.cancelled) alert('Không cập nhật được công cụ: ' + r.error);
+            });
+            window.electronAPI.onYoutubeDownloadProgress((_e, job) => {
+                ytDownloads.job = job;
+                renderYtDownloadButton();
+                $('ytb-note').textContent = job ? ytDownloadLabel(job) : '';
+                $('ytb-update').disabled = !ytDownloads.toolsReady || !!job;
+            });
+            refreshYtDownloads();
+        }
+
         function renderYtp() {
+            renderYtDownloadButton();
             const curt = document.getElementById('ytp-curtain');
             if (curt) curt.classList.toggle('on', !ytPrev || ytPrev.err > 0 || !(ytPrev.state === 1 || ytPrev.state === 3));
             const panel = document.getElementById('screen-monitor-panel');
@@ -8786,6 +8959,7 @@
         }
         initYoutubeUi();
         initYoutubePreviewUi();
+        initYoutubeDownloadUi();
 
         function addMediaToSchedule(mediaItem) {
             const background = normalizeSlideBackground(mediaItem);
@@ -8843,7 +9017,8 @@
                 </div>
             `;
                 div.onclick = () => { selectScheduleItem(index); };
-                div.oncontextmenu = (e) => { e.preventDefault(); showContextMenu(e, item); };
+                // Menu Edit/Delete là của THƯ VIỆN: mục ảnh/video/YouTube không phải bài trong thư viện nên không mở.
+                div.oncontextmenu = (e) => { e.preventDefault(); if (!item.isMediaOnly) showContextMenu(e, item); };
 
                 // Drag to reorder
                 div.draggable = true;
@@ -9407,7 +9582,8 @@
                 fontSize: parsePixelValue(style.fontSize, 80),
                 strokeWidth: style.textStrokeWidth, strokeColor: style.textStrokeColor,
                 autoFit: style.autoFitText !== false,
-                maxLines: (hasChords && isNextVerseOn) ? 4 : 5,
+                // Kinh Thánh là đoạn văn tự xuống dòng: giới hạn số dòng sẽ co chữ dù khung còn trống → chỉ co theo khung.
+                maxLines: el.dataset.paragraph === '1' ? Infinity : ((hasChords && isNextVerseOn) ? 4 : 5),
                 reserveNextVerse: isNextVerseOn && !(style.textBox && style.textBox.top != null),
                 safeBottom: NEXT_VERSE_SAFE_BOTTOM
             });
@@ -9514,6 +9690,7 @@
             const mediaText = document.getElementById('media-monitor-lyrics-text');
             if (mediaText) {
                 const liveSlide = liveSlides && liveSlides[currentLiveIndex];
+                mediaText.dataset.paragraph = liveSlide && liveSlide.isBible ? '1' : '';
                 if (!paintRichText(mediaText, content || '', liveSlide && liveSlide.content === content ? liveSlide.rich : null, currentLiveStyle)) {
                     RichRender.clear(mediaText);
                     mediaText.innerHTML = renderChordsHTML(content || '');
@@ -9558,6 +9735,7 @@
             const previewText = document.getElementById('preview-lyrics-text');
             if (previewText) {
                 const curSlide = currentSlides && currentSlides[currentPreviewIndex];
+                previewText.dataset.paragraph = curSlide && curSlide.isBible ? '1' : '';
                 if (!paintRichText(previewText, content, curSlide && curSlide.content === content ? curSlide.rich : null, currentPreviewStyle)) {
                     RichRender.clear(previewText);
                     previewText.innerHTML = renderChordsHTML(content);
@@ -9831,6 +10009,10 @@
             if (typeof data.text === 'string' && data.text && data.rich === undefined) {
                 const cur = liveSlides && liveSlides[currentLiveIndex];
                 if (cur && cur.content === data.text) data = { ...data, rich: cur.rich || null };
+            }
+            if (typeof data.text === 'string' && data.text) {
+                const cur = liveSlides && liveSlides[currentLiveIndex];
+                data = { ...data, paragraph: !!(cur && cur.isBible && cur.content === data.text) };
             }
             const payload = prepareLivePayload(data);
             window.electronAPI.liveSendContent(payload);

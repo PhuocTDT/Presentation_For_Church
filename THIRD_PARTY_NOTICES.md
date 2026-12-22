@@ -59,3 +59,10 @@ Các phông Google được đóng gói không sửa đổi (file `.woff2` lấy
 | xmlbuilder | 10.1.1 | MIT | git://github.com/oozcitak/xmlbuilder-js |
 
 Ghi chú: `jszip` được cấp theo "MIT OR GPL-3.0-or-later"; ứng dụng sử dụng theo giấy phép MIT.
+
+## Công cụ người dùng tự tải (không đóng gói theo ứng dụng)
+
+Chỉ khi người dùng bấm "Tải về máy" cho video YouTube và đồng ý, ứng dụng tải từ bản phát hành chính thức trên GitHub (đối chiếu SHA-256):
+
+- **yt-dlp** — https://github.com/yt-dlp/yt-dlp (mã nguồn Unlicense; bản chạy sẵn gồm thành phần theo giấy phép khác, có cả GPLv3+).
+- **ffmpeg** — bản dựng GPL của https://github.com/yt-dlp/FFmpeg-Builds (Windows, Linux).

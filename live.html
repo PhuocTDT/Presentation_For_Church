@@ -121,6 +121,7 @@
         html.frame-hint #live-close { display: block; }
         /* YouTube nhúng: phủ kín Live (trên chữ + nền). Chỉ tồn tại khi đang chiếu video. */
         #yt-layer { position: fixed; inset: 0; z-index: 50; background: #000; }
+        #yt-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
         #yt-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }   /* chuột không chạm vào trình phát → YouTube không bật thanh tiêu đề/nút khi rê chuột */
         /* Rèm đen: che giao diện của YouTube khi tạm dừng / hết video / lỗi (tên kênh, "More videos", logo, video gợi ý) */
         #yt-curtain { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
@@ -174,6 +175,7 @@
         </div>
     </div>
 
+    <script src="src/local-player.js"></script>
     <script src="src/editor/rich-model.js"></script>
     <script src="src/editor/text-fit.js"></script>
     <script src="src/editor/brush-shapes.js"></script>
@@ -313,7 +315,7 @@
                 fontSize: parsePixelValue(s.fontSize, 80),
                 strokeWidth: s.textStrokeWidth, strokeColor: s.textStrokeColor,
                 autoFit: s.autoFitText !== false,
-                maxLines: 5,   // màn chiếu không hiện hợp âm
+                maxLines: paragraphText ? Infinity : 5,   // Kinh Thánh chỉ co theo khung; bài hát tối đa 5 dòng (màn chiếu không hiện hợp âm)
                 reserveNextVerse: reserveNextVerse && !(s.textBox && s.textBox.top != null),
                 safeBottom: NEXT_VERSE_SAFE_BOTTOM
             });
@@ -417,6 +419,7 @@
 
         // Chữ đang hiện + định dạng giàu (màu/cỡ riêng/nền brush-marker/hoạt ảnh). Cùng bộ render với xem trước ở cửa sổ chính.
         let currentText = '', currentRich = null, renderSeq = 0;
+        let paragraphText = false;   // câu Kinh Thánh: một đoạn văn tự xuống dòng
         function paintText(text, rich, animate) {
             const el = document.getElementById('lyrics-text');
             const parts = rich ? RichModel.sanitizeParts(rich, text) : null;   // dữ liệu qua IPC vẫn được lọc theo danh sách cho phép
@@ -446,6 +449,14 @@
             currentText = text || ''; currentRich = rich || null;
             paintText(currentText, currentRich, !same);   // gửi lại y hệt (đổi nền/kiểu…) thì không phát lại hoạt ảnh vào
         }
+
+        // Font nạp trễ (lần đầu dùng font đó): chữ đã được đo bằng font thay thế → đo lại, nếu không sẽ rớt thêm dòng.
+        if (document.fonts) document.fonts.addEventListener('loadingdone', () => {
+            const el = document.getElementById('lyrics-text');
+            if (!el.textContent) return;
+            fitTextToBox(el, document.getElementById('text-box'), currentStyle);
+            if (el._richHandle) el._richHandle.relayout();
+        });
 
         function clearAll() {
             renderSeq++; currentText = ''; currentRich = null;
@@ -533,6 +544,7 @@
                 const r = !!data.reserveNextVerse;
                 if (r !== reserveNextVerse) { reserveNextVerse = r; reserveChanged = true; }
             }
+            if (data && typeof data.text === 'string') paragraphText = !!data.paragraph;
             if (data && data.style) {
                 applyStyle(data.style);
             }
@@ -580,13 +592,16 @@
         // thông điệp nhận về chỉ tin khi event.source là iframe của mình và origin khớp.
         const YT_ORIGIN = 'https://www.youtube-nocookie.com';
         let ytFrame = null, ytLastReport = 0, ytTimer = 0;
+        let ytLocal = null;   // video đã tải về máy (src/local-player.js), thay cho iframe
         function ytCmd(func, args) {
+            if (ytLocal) { ytLocal.command(func, args); return; }
             if (ytFrame && ytFrame.contentWindow) {
                 ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), YT_ORIGIN);
             }
         }
         function ytStop() {
             clearInterval(ytTimer); ytTimer = 0;
+            if (ytLocal) { ytLocal.destroy(); ytLocal = null; ytFrame = null; }
             if (ytFrame) { try { ytFrame.src = 'about:blank'; } catch (e) {} ytFrame.remove(); ytFrame = null; }
             const layer = document.getElementById('yt-layer');
             const oldCur = document.getElementById('yt-curtain'); if (oldCur) oldCur.remove();
@@ -601,8 +616,19 @@
         function ytReport(state, cur, dur, err) {
             try { window.electronAPI.youtubeReportState({ state: state, cur: cur || 0, dur: dur || 0, err: err || 0 }); } catch (e) {}
         }
-        function ytLoad(id, start) {
+        function ytLoadLocal(file, start) {
+            const layer = document.getElementById('yt-layer');
+            const player = createLocalPlayer(file, { start: start, onState: (state, cur, dur, err) => { ytCurtain(state); ytReport(state, cur, dur, err); } });
+            if (!player) return false;
+            layer.appendChild(player.el);
+            const cur = document.createElement('div'); cur.id = 'yt-curtain'; cur.className = 'on'; layer.appendChild(cur);
+            layer.classList.remove('hidden');
+            ytLocal = player; ytFrame = player.el; ytCaptionsOff = true;
+            return true;
+        }
+        function ytLoad(id, start, file) {
             ytStop(); ytCaptionsOff = false;
+            if (file && ytLoadLocal(file, start)) return;
             // Chỉ nhận ID hợp lệ (main đã kiểm, kiểm lại ở đây vì đây là chỗ dựng URL)
             if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
             const layer = document.getElementById('yt-layer');
@@ -644,7 +670,7 @@
         window.electronAPI.onLiveYoutube((event, m) => {
             if (!m || typeof m !== 'object') return;
             switch (m.action) {
-                case 'load': ytLoad(String(m.id || ''), m.start); break;
+                case 'load': ytLoad(String(m.id || ''), m.start, m.file); break;
                 case 'stop': ytStop(); break;
                 case 'play': ytCmd('playVideo'); break;
                 case 'pause': ytCmd('pauseVideo'); break;

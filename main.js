@@ -81,6 +81,8 @@ function installPermissionPolicy() {
   });
 }
 const YouTubeUtil = require('./src/youtube-util');
+const YtDownload = require('./src/youtube-download');
+let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
 const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
 const { createObsServer } = require('./src/obs/server');
 const YT_EMBED_REFERER = 'https://worship-official.link/';
@@ -1718,6 +1720,7 @@ function cleanupAndExit() {
   try {
     stopBandComm();
   } catch (e) {}
+  try { if (ytJob) ytJob.cancel(); } catch (e) {}
   try {
     if (obsWindow && !obsWindow.isDestroyed()) obsWindow.destroy();
     if (obsServer) obsServer.stop();
@@ -3177,6 +3180,8 @@ app.whenReady().then(() => {
       msg.id = d.id;
       getObsServer().clear();   // đang chiếu video: không để lời bài cũ đè trên sóng
       msg.start = Math.max(0, Math.min(86400, Math.floor(Number(d.start) || 0)));   // giây bắt đầu (đã chọn ở Screen Monitor)
+      const local = YtDownload.downloadedFile(ytDir(), d.id);
+      if (local) msg.file = pathToFileURL(local).toString();   // đã tải: phát file trên máy, không cần mạng (đường dẫn do main tự dựng)
     }
     if (d.action === 'seek') { msg.sec = Math.max(0, Math.min(86400, Number(d.sec) || 0)); }
     if (d.action === 'volume') { msg.vol = Math.max(0, Math.min(100, Math.round(Number(d.vol) || 0))); }
@@ -3184,6 +3189,81 @@ app.whenReady().then(() => {
     liveWindow.webContents.send('live-youtube', msg);
     return true;
   });
+  // ---- Tải video YouTube về máy (src/youtube-download.js). Bản Microsoft Store không có tính năng này. ----
+  const ytDir = () => path.join(getMediaFolderPath(), 'youtube');
+  const ytToolsDir = () => path.join(userDataPath, 'tools');
+  const ytSupported = () => !process.windowsStore && !!YtDownload.SOURCES[process.platform];
+  const ytNotify = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('youtube-download-progress', ytJob ? { id: ytJob.id, percent: ytJob.percent, stage: ytJob.stage } : null);
+    }
+  };
+  const ytProgress = (stage, percent) => {
+    if (!ytJob || (ytJob.stage === stage && ytJob.percent === percent)) return;
+    ytJob.stage = stage; ytJob.percent = percent; ytNotify();
+  };
+  const ytInstallTools = (signal) => YtDownload.installTools({
+    toolsDir: ytToolsDir(), signal, fetchImpl: (url, opts) => net.fetch(url, opts),
+    onProgress: (name, percent) => ytProgress(name, percent)
+  });
+
+  ipcMain.handle('youtube-downloads', () => {
+    const supported = ytSupported();
+    return {
+      supported,
+      toolsReady: supported && YtDownload.toolsReady(ytToolsDir()),
+      job: ytJob ? { id: ytJob.id, percent: ytJob.percent, stage: ytJob.stage } : null,
+      items: supported ? YtDownload.listDownloads(ytDir()).map((x) => ({ id: x.id, title: x.title, size: x.size, url: pathToFileURL(x.file).toString() })) : []
+    };
+  });
+
+  // { id, title, installTools } hoặc { updateTools: true } (chỉ cập nhật yt-dlp). Mỗi lúc một việc.
+  ipcMain.handle('youtube-download', async (_e, d) => {
+    const update = !!(d && d.updateTools);
+    const id = d && d.id;
+    if (!ytSupported()) return { ok: false, error: 'unsupported' };
+    if (!update && !YouTubeUtil.isValidId(id)) return { ok: false, error: 'invalid-id' };
+    if (ytJob) return { ok: false, error: 'busy' };
+    if (!update && YtDownload.downloadedFile(ytDir(), id)) return { ok: true };
+    if (!update && !YtDownload.toolsReady(ytToolsDir()) && !d.installTools) return { ok: false, error: 'tools-missing' };
+    const abort = new AbortController();
+    ytJob = { id: update ? '' : id, percent: 0, stage: update || !YtDownload.toolsReady(ytToolsDir()) ? 'yt-dlp' : 'video', cancel: () => abort.abort() };
+    ytNotify();
+    try {
+      if (update || !YtDownload.toolsReady(ytToolsDir())) await ytInstallTools(abort.signal);
+      if (update) return { ok: true };
+      if (abort.signal.aborted) return { ok: false, cancelled: true };
+      const dir = ytDir();
+      fs.mkdirSync(dir, { recursive: true });
+      ytProgress('video', 0);
+      const tools = YtDownload.toolPaths(ytToolsDir());
+      const run = YtDownload.runDownload({
+        command: tools.ytdlp,
+        args: YtDownload.buildArgs({ id, outDir: dir, ffmpegDir: fs.existsSync(tools.ffmpeg) ? ytToolsDir() : null, jsRuntime: process.execPath }),
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },   // yt-dlp cần trình chạy JavaScript: dùng chính Electron
+        onProgress: (percent) => ytProgress('video', percent)
+      });
+      ytJob.cancel = run.cancel;
+      await run.promise;
+      if (!YtDownload.downloadedFile(dir, id)) return { ok: false, error: 'Không có file mp4 sau khi tải.' };
+      YtDownload.saveTitle(dir, id, d.title);
+      return { ok: true };
+    } catch (e) {
+      console.warn('[YouTube download]', e && e.message);
+      return { ok: false, cancelled: !!(e && (e.cancelled || abort.signal.aborted)), error: String((e && e.message) || e).slice(0, 300) };
+    } finally {
+      ytJob = null;
+      ytNotify();
+    }
+  });
+
+  ipcMain.handle('youtube-download-cancel', () => { if (ytJob) ytJob.cancel(); return true; });
+
+  ipcMain.handle('youtube-download-remove', (_e, id) => {
+    if (ytJob && ytJob.id === id) return false;
+    try { return YtDownload.removeDownload(ytDir(), id); } catch (e) { return false; }
+  });
+
   // Live → Operator: trạng thái trình phát (đang chạy/tạm dừng/hết/lỗi + thời gian). Chỉ nhận số/enum, không nhận chuỗi tự do.
   ipcMain.handle('youtube-state', (_e, s) => {
     if (!s || typeof s !== 'object') return false;

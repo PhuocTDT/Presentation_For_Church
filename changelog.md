@@ -2,6 +2,16 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Tải video YouTube (tab YTB); sửa video lọt vào Library và chữ Kinh Thánh bị co
+
+- **Tải video YouTube về máy:** nút "Tải về máy" ở Screen Monitor (mục video trong Schedule); tab **YTB** cạnh tab Media để xem, thêm vào Schedule, xoá, cập nhật công cụ. Video đã tải được xem trước, chiếu và phát nhạc bằng file trên máy (không cần mạng). Lưu ở `media/youtube/` trong thư mục dữ liệu như trước. Dùng yt-dlp + ffmpeg, app hỏi trước khi tải công cụ (khoảng 230 MB), đối chiếu SHA-256. Không có trong bản Microsoft Store. Trên macOS không tải ffmpeg nên chỉ lấy được file mp4 có sẵn (chất lượng thường thấp).
+- **Video/ảnh trong Schedule lọt vào Library:** chuột phải → Edit → OK lưu thành "bài hát" mới. Nay các mục này không mở menu/hộp sửa của Library. Mục đã lỡ tạo: chuột phải trong Library → Delete.
+- **Kinh Thánh câu dài bị co chữ** để vừa 5 dòng dù khung còn trống: nay chỉ co theo khung.
+- **Live lần đầu dùng một font** đo bằng font thay thế nên chữ rớt thêm dòng so với xem trước: nay đo lại khi font nạp xong.
+- Test mới: `youtube-download` (unit + e2e, yt-dlp giả), `bible-fit.e2e`.
+- **Chưa kiểm được:** tải video thật từ YouTube và cài công cụ thật trên Windows.
+- Triển khai: trang chính sách riêng tư đổi nội dung → cần `npx wrangler deploy` ở `cloud/website/`.
+
 ## [Chưa phát hành] 2026-12-22 - Review bảo mật và lỗi thao tác khó chịu
 
 - **Chạy mã từ nội dung không tin cậy (nặng):** lời/nhãn bài hát (kể cả bài thành viên gửi từ web rồi được duyệt) và đường dẫn nền trong file lịch trình được chèn thẳng vào HTML của cửa sổ điều khiển. Nay escape hết (`test/renderer-xss.e2e.mjs`).
