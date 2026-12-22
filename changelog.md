@@ -2,6 +2,17 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Review bảo mật và lỗi thao tác khó chịu
+
+- **Chạy mã từ nội dung không tin cậy (nặng):** lời/nhãn bài hát (kể cả bài thành viên gửi từ web rồi được duyệt) và đường dẫn nền trong file lịch trình được chèn thẳng vào HTML của cửa sổ điều khiển. Nay escape hết (`test/renderer-xss.e2e.mjs`).
+- **Relay:** khóa operator trên WebSocket được so sánh hằng thời gian.
+- **Identity:** "Quên mật khẩu" giới hạn 3 lần/giờ cho mỗi email (ai biết email cũng làm mật khẩu operator bị đổi); lỗi 500 không trả nội dung lỗi nội bộ.
+- **Nạp media trùng tên** không còn ghi đè file cũ (thêm " (2)", " (3)"…; trùng nội dung thì dùng lại).
+- **Clear không giữ được:** đổi slide/bài/câu là chữ hiện lại. Nay Clear là trạng thái bật/tắt (nút sáng màu cam): Live, khung xem Live và phụ đề OBS chỉ còn nền; tắt bằng bấm Clear lại hoặc Live / Go Live. Esc chỉ bật, không tắt (`test/live-clear.e2e.mjs`).
+- **Phím tắt:** "Tắt màn hình Live" mặc định đổi từ Ctrl+Esc (Windows giữ cho menu Start) sang Ctrl+Shift+L, cài đặt cũ được chuyển theo. Phím tắt đã sửa (bỏ bớt Shift/Alt) không bị bù lại phím mặc định nữa.
+- **Hộp thoại đang mở:** mũi tên, Space, Delete, Esc không còn điều khiển màn Live/Schedule phía sau; Esc đóng Cài đặt, OBS, Phím tắt, mã QR, menu chuột phải (`test/operator-keys.e2e.mjs`).
+- Triển khai: cần `npx wrangler deploy` ở `cloud/worker/` và `cloud/identity/`.
+
 ## [Chưa phát hành] 2026-12-22 - Screen Live tự sang TV, không che màn điều khiển; phụ đề dưới cho OBS
 
 - **Lỗi Screen Live che màn hình máy tính, phải tắt app** — nguyên nhân: (1) rút TV làm cửa sổ toàn màn hình rơi về laptop và cỡ đó bị lưu lại; (2) TV đặt làm màn chính thì app chiếu lên laptop. Nay `src/live-display.js` không bao giờ toàn màn hình trên màn đang điều khiển, chỉ lưu cỡ khi người dùng tự kéo.

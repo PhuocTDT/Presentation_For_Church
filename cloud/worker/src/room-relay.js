@@ -485,7 +485,10 @@ export class RoomRelay {
   // tại verify-fail ngay) — y hệt commServer.rotateSecret() cũ main.js gọi
   // sau các IPC band-accounts-*. ----
   checkAdminSecret(request) {
-    const headerSecret = request.headers.get('X-Admin-Secret') || '';
+    return this.matchesAdminSecret(request.headers.get('X-Admin-Secret') || '');
+  }
+
+  matchesAdminSecret(headerSecret) {
     if (!this.adminSecret || !headerSecret || headerSecret.length !== this.adminSecret.length) return false;
     // So sánh hằng thời gian: không lộ độ dài tiền tố đúng qua thời gian phản hồi.
     let diff = 0;
@@ -1369,7 +1372,7 @@ export class RoomRelay {
   async identifyConnection(url) {
     const adminSecret = url.searchParams.get('adminSecret');
     if (adminSecret) {
-      if (!this.adminSecret || adminSecret !== this.adminSecret) return null;
+      if (!this.matchesAdminSecret(adminSecret)) return null;
       return { clientId: 'operator', name: 'Người chiếu máy', profileId: null, isOperator: true };
     }
     const token = url.searchParams.get('token') || '';

@@ -404,7 +404,7 @@
  "Xóa toàn bộ tin trên màn hình Kênh Band? (chỉ xóa trên máy này)": "Clear all messages on the Band Channel screen? (this computer only)",
  "Xóa toàn bộ ảnh hợp âm": "Delete all chord images",
  "Xóa tất cả": "Delete all",
- "Xóa văn bản (Giữ nền)": "Clear text (keep background)",
+ "Chỉ chiếu nền, ẩn chữ (bấm lại, hoặc bấm Live / Go Live, để hiện chữ)": "Background only, hide text (press again, or Live / Go Live, to show text)",
  "hiện trên màn chiếu.": "shown on the projector.",
  "hoặc nhập": "or enter the",
  "không": "not",

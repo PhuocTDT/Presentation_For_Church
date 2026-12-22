@@ -195,7 +195,7 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 
 ### Gate đăng nhập operator (bắt buộc mọi bản cài)
 
-- Operator đăng nhập Cognito qua Worker `band-identity` (`cloud/identity/`, `identity.worship-official.link`: `/request-access`, `/forgot-password`, `/login`, `/refresh`) trước khi Kênh Band được khởi động (`main.js` kiểm `bandOperatorAuthStore.isLoggedIn()`).
+- Operator đăng nhập Cognito qua Worker `band-identity` (`cloud/identity/`, `identity.worship-official.link`: `/request-access`, `/forgot-password` — tối đa 3 lần/giờ mỗi email, `/login`, `/refresh`) trước khi Kênh Band được khởi động (`main.js` kiểm `bandOperatorAuthStore.isLoggedIn()`).
 - Phiên lưu ở `userData/band-comm-operator.json` (`src/band-comm/operator-auth.js`), chỉ có token, mã hóa bằng `safeStorage`.
 - IPC: `band-operator-auth-status|login|new-password|logout`, `band-operator-request-access`, `band-operator-forgot-password`.
 - UI: `#bandGateModal`; đăng xuất dừng relay client ngay.

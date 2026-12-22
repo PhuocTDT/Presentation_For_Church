@@ -420,6 +420,35 @@ function bootstrapGpuAccelerationPreference() {
 }
 
 // 3. Helper Functions
+// Tên để chép file media vào thư viện: trùng tên VÀ trùng nội dung → dùng lại file cũ; trùng tên khác nội dung →
+// thêm " (2)", " (3)"… Bài hát/lịch trình trỏ tới nền theo TÊN file, ghi đè là đổi nền của chúng và mất file cũ.
+function freeMediaName(dir, sourcePath) {
+  const ext = path.extname(sourcePath);
+  const base = path.basename(sourcePath, ext);
+  const sameContent = (other) => {
+    try {
+      return fs.statSync(other).size === fs.statSync(sourcePath).size && fileSha1(other) === fileSha1(sourcePath);
+    } catch (e) { return false; }
+  };
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? base + ext : `${base} (${n})${ext}`;
+    const dest = path.join(dir, name);
+    if (!fs.existsSync(dest) || sameContent(dest)) return name;
+  }
+}
+
+// Đọc theo khối để video vài GB không phải nạp hết vào RAM.
+function fileSha1(filePath) {
+  const hash = require('crypto').createHash('sha1');
+  const buf = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    let n;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) hash.update(buf.subarray(0, n));
+  } finally { fs.closeSync(fd); }
+  return hash.digest('hex');
+}
+
 function getMediaFolderPath() {
   return (globalSettings && globalSettings.mediaPath) ? globalSettings.mediaPath : defaultMediaFolderPath;
 }
@@ -3044,9 +3073,9 @@ app.whenReady().then(() => {
     const mediaPath = getMediaFolderPath();
     if (!r.canceled && r.filePaths.length > 0) {
       return r.filePaths.map(p => {
-        const name = path.basename(p);
+        const name = freeMediaName(mediaPath, p);   // không ghi đè file khác đã nạp trùng tên
         const dest = path.join(mediaPath, name);
-        fs.copyFileSync(p, dest);
+        if (!fs.existsSync(dest)) fs.copyFileSync(p, dest);
         if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
         return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
       });

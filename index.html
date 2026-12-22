@@ -959,6 +959,7 @@
       .yt-seekrow { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; }
       .yt-ctl input[type=range] { flex: 1 1 auto; min-width: 0; height: 20px; margin: 0; accent-color: #dc2626; cursor: pointer; }
       .yt-ctl .yt-time { font-size: 10px; font-variant-numeric: tabular-nums; opacity: .8; white-space: nowrap; }
+      #btn-clear[aria-pressed="true"] { background: #f59e0b !important; color: #111 !important; }
       .yt-thumb { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #7f1d1d, #dc2626); color: #fff; }
       .yt-thumb .material-symbols-outlined { font-size: 22px; }
       /* --- Screen Monitor ở chế độ YouTube: khung video thu theo chiều cao còn lại, thanh điều khiển nằm dưới --- */
@@ -2135,7 +2136,7 @@
                             onclick="openObsModal()" id="btn-obs" title="Phụ đề dưới cho OBS khi phát trực tiếp">OBS</button>
                         <button
                             class="bg-white/20 hover:bg-white/30 text-white text-[9px] font-bold py-0.5 px-2 rounded transition-colors"
-                            onclick="clearLive()" title="Xóa văn bản (Giữ nền)">Clear</button>
+                            onclick="clearLive()" id="btn-clear" aria-pressed="false" title="Chỉ chiếu nền, ẩn chữ (bấm lại, hoặc bấm Live / Go Live, để hiện chữ)">Clear</button>
                         <button
                             class="bg-red-600 hover:bg-red-500 text-white text-[9px] font-bold py-0.5 px-2 rounded transition-colors"
                             onclick="liveCurrent()">Live</button>
@@ -3597,6 +3598,7 @@
         let currentScheduleIndex = -1;
         let currentSlides = [];
         let currentPreviewIndex = -1;
+        let liveTextCleared = false;   // nút Clear đang bật: Live chỉ còn nền, kể cả khi đổi slide/bài/câu
         let currentLiveScheduleIndex = -1;
         let currentLiveSlideIndex = -1;
         let isLiveWindowOpen = false;
@@ -3653,7 +3655,7 @@
             { key1: PRIMARY_SHORTCUT_KEY, key2: '', key3: 'O', action: 'import-file' },
             { key1: PRIMARY_SHORTCUT_KEY, key2: '', key3: 'S', action: 'save-schedule' },
             { key1: PRIMARY_SHORTCUT_KEY, key2: '', key3: 'L', action: 'toggle-live-window' },
-            { key1: PRIMARY_SHORTCUT_KEY, key2: '', key3: 'Esc', action: 'close-live-window' },
+            { key1: PRIMARY_SHORTCUT_KEY, key2: 'Shift', key3: 'L', action: 'close-live-window' },   // không dùng Ctrl+Esc: Windows giữ cho menu Start
             { key1: PRIMARY_SHORTCUT_KEY, key2: '', key3: 'H', action: 'clear-live' },
             { key1: PRIMARY_SHORTCUT_KEY, key2: 'Shift', key3: 'A', action: 'add-selected-to-schedule' },
             { key1: '', key2: '', key3: 'Delete', action: 'remove-selected-from-schedule' },
@@ -4225,7 +4227,12 @@
             merged.defaultShortcutRows = DEFAULT_SHORTCUT_ROWS.map((row, index) => {
                 const savedRow = defaultRows[index] || {};
                 const legacyCombo = saved && saved.shortcutBindings ? Object.entries(saved.shortcutBindings).find(([action]) => action === row.action)?.[1] : '';
-                const comboSource = savedRow.key1 || savedRow.key2 || savedRow.key3 ? savedRow : (legacyCombo ? { combo: legacyCombo } : {});
+                let hasSaved = !!(savedRow.key1 || savedRow.key2 || savedRow.key3);
+                // Mặc định cũ Ctrl+Esc không bao giờ tới được app trên Windows → đổi sang mặc định mới.
+                if (hasSaved && (savedRow.action || row.action) === 'close-live-window' && !savedRow.key2 && /^esc(ape)?$/i.test(savedRow.key3 || '')) hasSaved = false;
+                // Dòng đã lưu dùng NGUYÊN như đã lưu (bù phím mặc định vào ô trống sẽ làm sống lại phím người dùng đã xoá).
+                if (hasSaved) return { key1: savedRow.key1 || '', key2: savedRow.key2 || '', key3: savedRow.key3 || '', action: savedRow.action || row.action };
+                const comboSource = legacyCombo ? { combo: legacyCombo } : {};
                 return {
                     key1: comboSource.key1 || ((comboSource.combo && String(comboSource.combo).split('+')[0]) || row.key1 || ''),
                     key2: comboSource.key2 || ((comboSource.combo && String(comboSource.combo).split('+')[1]) || row.key2 || ''),
@@ -8946,6 +8953,7 @@
 
                 currentLiveScheduleIndex = indexGoingLive;
                 currentLiveSlideIndex = currentPreviewIndex;
+                markLiveCleared(false);   // bấm GO LIVE là muốn chữ hiện lại
                 goLive(currentSlides[currentPreviewIndex]);
 
                 // Auto-advance to next item in Schedule if available
@@ -8967,12 +8975,29 @@
             }
         }
 
+        // Clear là TRẠNG THÁI bật/tắt. Không gửi background: null nên nền đang chiếu vẫn giữ.
         function clearLive() {
-            stopYoutube(false);
-            updateLiveOutput("");
-            // Send empty text to Screen Live, but do NOT send background: null 
-            // so the current background remains active on screen.
-            sendToLiveWindow({ text: '' });
+            setLiveCleared(!liveTextCleared);
+        }
+
+        function markLiveCleared(on) {
+            liveTextCleared = !!on;
+            const btn = document.getElementById('btn-clear');
+            if (btn) btn.setAttribute('aria-pressed', String(liveTextCleared));
+        }
+
+        function setLiveCleared(on) {
+            markLiveCleared(on);
+            if (liveTextCleared) {
+                stopYoutube(false);
+                updateLiveOutput('');
+                sendToLiveWindow({ text: '' });
+                return;
+            }
+            const slide = liveSlides[currentLiveIndex];
+            if (!slide || ytLive) return;   // đang phát YouTube thì không chèn chữ cũ lên
+            updateLiveOutput(slide.content);
+            sendToLiveWindow({ text: slide.content });
         }
 
         function liveCurrent() {
@@ -8980,6 +9005,7 @@
             if (currentSlides.length > 0 && currentPreviewIndex !== -1) {
                 currentLiveScheduleIndex = currentScheduleIndex;
                 currentLiveSlideIndex = currentPreviewIndex;
+                markLiveCleared(false);
                 goLive(currentSlides[currentPreviewIndex]);
             }
         }
@@ -9484,6 +9510,7 @@
         }
 
         function updateMediaMonitorOutput(content, nextVerse = '') {
+            if (liveTextCleared) { content = ''; nextVerse = ''; }   // khung xem Live phản ánh đúng màn chiếu
             const mediaText = document.getElementById('media-monitor-lyrics-text');
             if (mediaText) {
                 const liveSlide = liveSlides && liveSlides[currentLiveIndex];
@@ -9563,7 +9590,7 @@
         }
 
         function getNextVerseContent() {
-            if (!globalSettings.showNextVerse) return '';
+            if (!globalSettings.showNextVerse || liveTextCleared) return '';
             if (liveSlides && currentLiveIndex >= 0 && currentLiveIndex < liveSlides.length - 1) {
                 const content = liveSlides[currentLiveIndex + 1].content.trim();
                 return content.split('\n')[0];
@@ -9798,6 +9825,8 @@
 
         function sendToLiveWindow(data) {
             if (ytLive && typeof data.text === 'string' && data.text) stopYoutube(false);   // có chữ mới cần chiếu → tắt video/nhạc
+            // Đang Clear: mọi đường gửi chữ đều đi qua đây, nên chặn một chỗ là đủ (cả phụ đề OBS).
+            if (liveTextCleared && typeof data.text === 'string' && data.text) data = { ...data, text: '', rich: null, nextVerse: '' };
             // gửi chữ của đúng slide đang chiếu → kèm định dạng của slide đó (mọi nơi gọi chỉ truyền text)
             if (typeof data.text === 'string' && data.text && data.rich === undefined) {
                 const cur = liveSlides && liveSlides[currentLiveIndex];
@@ -10289,7 +10318,7 @@
             if (!isScheduleDirty()) return Promise.resolve(true);
             return new Promise(function (resolve) {
                 var ov = document.createElement('div');
-                ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+                ov.className = 'ws-dialog-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
                 var box = document.createElement('div');
                 box.style.cssText = 'background:#fff;color:#1e293b;border-radius:12px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:18px 18px 14px;font-size:14px;';
                 var h = document.createElement('div'); h.style.cssText = 'font-weight:700;font-size:15px;margin-bottom:6px;'; h.textContent = 'Lưu Schedule hiện tại?';
@@ -10514,8 +10543,26 @@
         }
 
         // --- Keyboard Support ---
+        // Hộp thoại/menu đang mở: phím không kèm Ctrl/Cmd (mũi tên, Space, Delete, Esc…) KHÔNG được điều khiển màn Live
+        // hay Schedule phía sau. Ghi trạng thái ở pha capture vì có hộp tự đóng bằng Esc trước khi phím tới đây.
+        const OVERLAY_SELECTOR = '#settings-modal, #shortcuts-modal, #obs-modal, #stg-qr-modal, #song-editor-modal, #bandGateModal, #bandPanel.open #bpConn, #context-menu, .ws-dialog-ov';
+        const hasOpenOverlay = () => Array.from(document.querySelectorAll(OVERLAY_SELECTOR)).some((el) => el.getClientRects().length > 0);
+        window.addEventListener('keydown', (e) => { e.overlayWasOpen = hasOpenOverlay(); }, true);
+
+        // Esc đóng hộp trên cùng (các hộp còn lại tự xử lý Esc của mình).
+        function closeTopOverlay() {
+            const shown = (id) => { const el = document.getElementById(id); return !!el && el.getClientRects().length > 0; };
+            if (shown('stg-qr-modal')) closeBandQrModal();
+            else if (shown('context-menu')) hideContextMenu();
+            else if (shown('shortcuts-modal')) closeShortcutsModal();
+            else if (shown('obs-modal')) closeObsModal();
+            else if (shown('settings-modal') && !shown('song-editor-modal')) closeSettings();
+        }
+
         window.addEventListener('keydown', (e) => {
-            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) || document.activeElement.isContentEditable) return;   // đang gõ: Esc không đóng hộp (tránh mất phần đang sửa)
+            if (e.overlayWasOpen && e.key === 'Escape' && !e.defaultPrevented) { closeTopOverlay(); return; }
+            if (e.overlayWasOpen && !(e.ctrlKey || e.metaKey)) return;
             const combo = eventToCombo(e);
             const action = shortcutActionMap[combo];
             if (action) {
@@ -10525,8 +10572,7 @@
             }
 
             const keys = globalSettings.shortcuts || {};
-            const editorModal = document.getElementById('song-editor-modal');
-            if (editorModal && editorModal.style.display === 'flex') return;   // hộp soạn bài đang mở: Esc thoát toàn màn hình xem trước, không xoá màn Live
+            if (e.overlayWasOpen) return;
             if (liveSlides.length > 0) {
                 if (e.key === keys.nextSlide || (keys.nextSlide === 'ArrowRight' && (e.key === 'ArrowDown' || e.key === ' '))) {
                     if (currentLiveIndex < liveSlides.length - 1) goLiveSlide(currentLiveIndex + 1);
@@ -10535,7 +10581,7 @@
                     if (currentLiveIndex > 0) goLiveSlide(currentLiveIndex - 1);
                     e.preventDefault();
                 } else if (e.key === keys.clearScreen) {
-                    clearLive();
+                    setLiveCleared(true);   // Esc chỉ BẬT: bấm Esc vội hai lần không làm chữ hiện lại
                     e.preventDefault();
                 }
             }
@@ -11789,7 +11835,7 @@
         return new Promise(function (resolve) {
           var decisions = {};
           var ov = document.createElement('div');
-          ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+          ov.className = 'ws-dialog-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
           var box = document.createElement('div');
           box.style.cssText = 'background:#fff;color:#1e293b;border-radius:12px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.4);font-size:14px;';
           var head = document.createElement('div');

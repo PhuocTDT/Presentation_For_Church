@@ -647,8 +647,10 @@ export default {
       if (!(await checkRateLimit(env, `fp-ip:${ip}`, 30, 10 * 60 * 1000))) {
         return json({ error: 'Quá nhiều yêu cầu, thử lại sau ít phút' }, 429);
       }
-      if (!(await checkRateLimit(env, `fp-email:${email}`, 20, 10 * 60 * 1000))) {
-        return json({ error: 'Quá nhiều yêu cầu, thử lại sau ít phút' }, 429);
+      // Mỗi lần gọi là mật khẩu hiện tại của operator bị vô hiệu ngay, mà endpoint này không cần đăng nhập —
+      // giữ hạn mức theo email thật thấp để không ai phá liên tục được.
+      if (!(await checkRateLimit(env, `fp-email:${email}`, 3, 60 * 60 * 1000))) {
+        return json({ error: 'Đã cấp lại mật khẩu cho email này nhiều lần. Vui lòng kiểm tra hộp thư hoặc thử lại sau 1 giờ.' }, 429);
       }
 
       try {
@@ -992,7 +994,7 @@ export default {
     return json({ error: 'not found' }, 404);
     } catch (err) {
       console.error('Unhandled worker error:', err);
-      return json({ error: err.message || 'Lỗi hệ thống' }, 500);
+      return json({ error: 'Lỗi hệ thống' }, 500);
     }
   }
 };
