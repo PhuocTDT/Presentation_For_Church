@@ -64,6 +64,12 @@ test('cửa sổ điều khiển chạy đủ khi CSP không còn unsafe-inline'
     assert.ok(await shown('#opgateLoginStep'));
     await app.ev(`document.getElementById('opgateClose').click()`);
 
+    // Nút mở Kênh Band trong Cài đặt: phải mở panel (hoặc cổng đăng nhập trước panel)
+    await app.ev('openSettings(); 1'); await sleep(300);
+    assert.ok(await click('closeSettings-if-window-toggleBandPanel-win')); await sleep(800);
+    assert.ok(await app.ev(`document.getElementById('bandPanel').classList.contains('open') || document.getElementById('bandGateModal').classList.contains('open')`), 'bấm nút phải mở Kênh Band');
+    await app.ev(`document.getElementById('opgateClose').click(); window.toggleBandPanel(false); 1`);
+
     // Bấm mọi nút tĩnh còn lại (bỏ nút mở hộp thoại hệ thống / mạng): không lỗi, không vi phạm CSP
     await app.ev(`(() => { const skip = /Import|Export|Folder|Sync|Reload|Obs|LiveWindow|importCustomFont|import|scan|backup/i; window.confirm = () => false; window.alert = () => {}; window.prompt = () => null;
       for (const el of document.querySelectorAll('[data-on-click]')) { if (!skip.test(el.getAttribute('data-on-click'))) el.click(); } return 1; })()`);

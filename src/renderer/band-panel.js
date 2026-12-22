@@ -74,6 +74,8 @@
   })();
 
   tab.addEventListener('click', openPanel);
+  // Nút "Mở Bảng Điều Khiển Kênh Band" trong Cài đặt
+  window.toggleBandPanel = function (show) { if (show === false) closePanel(); else openPanel(); };
   $('bpClose').addEventListener('click', closePanel);
   api.onTogglePanel(function () { togglePanel(); });
   document.addEventListener('keydown', function (e) {

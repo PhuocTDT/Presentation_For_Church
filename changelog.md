@@ -5,7 +5,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 ## [Chưa phát hành] 2026-12-22 - Cửa sổ điều khiển không còn cho chạy script viết thẳng (CSP)
 
 - **Bảo mật:** `script-src 'self'` (bỏ `'unsafe-inline'`): HTML chèn lọt vào trang không chạy được mã nữa. JavaScript chuyển từ `index.html` sang `src/renderer/`; `onclick=…` thay bằng `data-on-*` + `src/renderer/inline-events.js`, hoặc `addEventListener`. `live.html` chưa đổi.
-- **Sửa lỗi có sẵn:** nút mở Kênh Band trong Cài đặt gọi hàm không tồn tại (`closeSettingsModal`) nên không làm gì.
+- **Sửa lỗi có sẵn:** nút mở Kênh Band trong Cài đặt gọi hai hàm không tồn tại (`closeSettingsModal`, `window.toggleBandPanel`) nên không làm gì.
 - Test mới: `test/operator-csp.e2e.mjs`; `no-remote-assets` chặn việc thêm lại script/handler viết thẳng.
 
 ## [Chưa phát hành] 2026-12-22 - Tài khoản thành viên đăng nhập được
