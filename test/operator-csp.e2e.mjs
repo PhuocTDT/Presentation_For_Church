@@ -31,6 +31,9 @@ test('cửa sổ điều khiển chạy đủ khi CSP không còn unsafe-inline'
     const missing = await app.ev(`${JSON.stringify(names)}.filter((n) => { try { return (0, eval)('typeof ' + n) !== 'function' && typeof window[n] !== 'function'; } catch (e) { return true; } })`);
     assert.deepEqual(missing, []);
 
+    // Gán el.onclick = … trước đây THAY onclick= trong HTML; nay hai cái cùng chạy, nên không được có phần tử dính cả hai.
+    assert.deepEqual(await app.ev(`['click','change','input','keydown','mousedown','mouseup','focus','blur','drop','dragover','dragleave'].flatMap((t) => [...document.querySelectorAll('[data-on-' + t + ']')].filter((el) => el['on' + t]).map((el) => (el.id || el.getAttribute('data-on-' + t)) + ':' + t))`), []);
+
     const click = (key, nth = 0) => app.ev(`(() => { const el = document.querySelectorAll('[data-on-click="${key}"]')[${nth}]; if (!el) return false; el.click(); return true; })()`);
     const shown = (sel) => app.ev(`(() => { const e = document.querySelector('${sel}'); if (!e) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; })()`);
 

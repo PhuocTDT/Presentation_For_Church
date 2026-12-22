@@ -91,3 +91,7 @@ test('mọi data-on-* trong index.html đều có hàm trong inline-events.js', 
   assert.ok(used.length > 100);
   assert.deepEqual(used.filter((k) => !table.includes(`'${k}': function`)), []);
 });
+
+test('CSS/test không còn chọn phần tử theo thuộc tính onclick (đã đổi thành data-on-click)', () => {
+  assert.equal(read('src/css/ui-themes.css').match(/\[on[a-z]+[*^$~|]?=/g), null);
+});

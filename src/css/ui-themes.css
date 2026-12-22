@@ -173,9 +173,9 @@ html[data-ui-skin] #top-row>section:nth-of-type(1)>div:first-child>span{font-siz
 html[data-ui-skin] #top-row>section:nth-of-type(1)>div:first-child>span{position:relative}
 html[data-ui-skin] #top-row>section:nth-of-type(1)>div:first-child>span::before{content:"";position:absolute;left:calc(50% - 1.25px);top:calc(50% - 1.25px);width:2.5px;height:2.5px;border-radius:50%;background:currentColor;box-shadow:-5px 0 0 currentColor,5px 0 0 currentColor}
 /* icon cho "Go Live" (▷) và "Screen Live" (màn hình) như mẫu — dùng font Material Symbols có sẵn trong app */
-html[data-ui-skin] :is(button[onclick="goLiveFromPreview()"],#btn-screen-live){display:inline-flex!important;align-items:center;gap:4px}
-html[data-ui-skin] :is(button[onclick="goLiveFromPreview()"],#btn-screen-live)::before{font-family:'Material Symbols Outlined';font-size:14px;font-weight:400;line-height:1;letter-spacing:normal;text-transform:none;flex:none}
-html[data-ui-skin] button[onclick="goLiveFromPreview()"]::before{content:"play_arrow"}
+html[data-ui-skin] :is(button[data-on-click="goLiveFromPreview"],#btn-screen-live){display:inline-flex!important;align-items:center;gap:4px}
+html[data-ui-skin] :is(button[data-on-click="goLiveFromPreview"],#btn-screen-live)::before{font-family:'Material Symbols Outlined';font-size:14px;font-weight:400;line-height:1;letter-spacing:normal;text-transform:none;flex:none}
+html[data-ui-skin] button[data-on-click="goLiveFromPreview"]::before{content:"play_arrow"}
 html[data-ui-skin] #btn-screen-live::before{content:"desktop_windows"}
 /* header Library theo mẫu: ô tìm kiếm cao 22px (gần hết chiều cao header 24px), chữ 11px, kính lúp rõ; 2 nút icon 20px */
 html[data-ui-skin] #library-search{height:22px!important;font-size:11px!important;padding-left:26px!important;border-radius:var(--u-rbtn)!important}
