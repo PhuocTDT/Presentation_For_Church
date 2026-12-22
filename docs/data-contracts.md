@@ -168,7 +168,7 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 - Relay gửi: `{kind:'envelope', envelope}`, `{kind:'hello', since, ts}` (thành viên), `{kind:'pong'}`.
 - Envelope (cũng là IPC `band-comm-event`): `{ id, ts, type, from:{clientId,name}, to, refId, buttonId, dedupKey, text, meta }`. `type`: `alert` · `text` · `ack` · `resolve` · `presence` · `gallery` · `setlist` · `system`. `dedupKey` (chỉ `alert`) = chữ đã bỏ dấu, thường hóa, gộp khoảng trắng; sidebar gộp cảnh báo trùng theo khóa này. Không có mức độ ưu tiên, không có vai trò band/leader.
 - **Bù tin khi kết nối lại**: `?since=<id tin cuối>` và/hoặc `&sinceTs=<ts>`. Relay giữ tối đa 120 tin (`ring`) và chỉ bù tin trong **90 giây** gần nhất (`REPLAY_MAX_AGE_MS`), nên người vào lại sau lâu không nhận tin cũ. `since` còn trong ring → các tin sau nó; không còn → chỉ tin `ts > sinceTs`; không có cả hai → không bù. Điện thoại chỉ giữ mốc trong bộ nhớ của phiên trang (không `localStorage`). Test: `test/band-replay.test.mjs`, `test/member-replay.e2e.mjs`.
-- `GET /api/room/<CODE>/presence` → `{clients:[{clientId,name}]}` (**không cần token**; không trả `profileId`). `GET /whoami?token=` kiểm token.
+- `GET /api/room/<CODE>/presence?token=` → `{clients:[{clientId,name}]}` (cần token phòng; không trả `profileId`). `GET /whoami?token=` kiểm token.
 
 ### Bộ nút cảnh báo
 
@@ -177,7 +177,7 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 ### Ảnh hợp âm
 
 - Manifest nằm trong Durable Object, bytes ở R2 `band-comm-gallery` khóa `<CODE>/<id>`; đọc ảnh qua `GET /gallery/image/<CODE>/<id>` (công khai theo id ngẫu nhiên). Bucket đặt lifecycle xóa sau 4 ngày (`expire-4d`, cấu hình trên bucket, không nằm trong repo); manifest không tự xóa theo.
-- Thành viên: `GET /gallery?token=`, `POST /gallery/add?token=` `{name,ext,dataB64}` (≤8MB, ≤20 lần/5 phút), `POST /gallery/remove?token=` (chỉ ảnh mình đăng), `POST /gallery/reorder?token=`.
+- Thành viên: `GET /gallery?token=` (operator: header `X-Admin-Secret` thay token; thiếu cả hai → 401), `POST /gallery/add?token=` `{name,ext,dataB64}` (≤8MB, ≤20 lần/5 phút), `POST /gallery/remove?token=` (chỉ ảnh mình đăng), `POST /gallery/reorder?token=`.
 - Manifest trả `{ images:[{id,name,mine}], updatedAt }`; `ownerId` không bao giờ được phát ra ngoài (nó là `profileId`, một bí mật của chủ).
 - Operator (IPC `band-comm-gallery-list|add|remove|remove-many|clear|reorder`): thêm/xóa/sắp xếp mọi ảnh qua `/admin/gallery/*`.
 
@@ -200,11 +200,11 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 | `POST /setlist/ack {roomId,id}` | `X-Admin-Secret` | |
 | `GET /setlist/ack?roomId=&ids=` | không | điện thoại hỏi bài nào đã nhận |
 | `POST /library-sync {roomId, songs}` | `X-Admin-Secret` | desktop đẩy chỉ mục thư viện |
-| `GET /library?roomId=` | **không** | ai biết mã phòng đều đọc được tên + lời toàn thư viện đã đồng bộ |
+| `GET /library?roomId=` | `Authorization: Bearer <token phòng>` | chỉ người đã vào phòng bằng mật khẩu đọc được thư viện |
 | `GET /health` | không | |
 
 - `roomId` = `room.code`.
-- `X-Admin-Secret` được kiểm theo `OPERATOR_AUTH_MODE` (`cloud/worker/wrangler.toml`): đang là `"log"` (thiếu header thì cho qua và ghi log, sai thì từ chối); đích là `"enforce"`.
+- `X-Admin-Secret` được kiểm theo `OPERATOR_AUTH_MODE` (`cloud/worker/wrangler.toml`): là `"enforce"` (thiếu hoặc sai header đều từ chối). Máy operator chạy app cũ hơn 3.1.10 sẽ không đồng bộ được.
 - `relay-client.js` kéo hộp thư khi WebSocket mở/nối lại, thêm một vòng thưa (15 phút khi đang nối, 5 phút khi mất nối, cách nhau tối thiểu 2 phút); khử trùng theo `id` và ack từng bài.
 
 ### Trang `/setlist/` — soạn setlist, tạo bài mới, xem trước slide (sau v3.1.9)

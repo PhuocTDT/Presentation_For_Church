@@ -12,9 +12,9 @@ Chỉ đối chiếu được với repo; **không xem được Partner Center**
 - ⚠️ **Hạn giữ tên app khoảng 03/01/2027** (còn khoảng 12 ngày). Nếu chưa Submit, cần xem ngày chính xác trong Partner Center.
 - **Gói nộp đã cũ:** ghi chú cuối file trỏ tới `3.1.12.appx`, code đang là `3.4.0`. Cần build lại bằng `npm run build:store` từ tag `v3.4.0`.
 - `docs/drafts/` (bản nháp listing, ảnh chụp, logo Store, bảng kê bản quyền) **không có trong repo**; nếu còn thì chỉ nằm trên máy người phát hành.
-- **Chính sách riêng tư chưa nhắc YouTube** (tính năng mới ở 3.4.0: app gọi `youtube.com` và `youtube-nocookie.com`). Nên bổ sung `website/privacy.html` và deploy trước khi nộp.
-- **`GET /library?roomId=` không xác thực:** ai biết mã phòng 6 ký tự đều đọc được tên + lời toàn thư viện đã đồng bộ. Cần quyết định có khóa lại không.
-- `OPERATOR_AUTH_MODE` trong repo vẫn là `"log"` (mục 4.1).
+- Chính sách riêng tư **đã thêm mục YouTube** (2026-12-22); **còn phải deploy website** trước khi nộp.
+- `GET /library`, `/presence`, danh sách ảnh hợp âm **đã yêu cầu token phòng** (2026-12-22); **còn phải deploy `cloud/worker`**.
+- `OPERATOR_AUTH_MODE` trong repo đã là `"enforce"` (mục 4.1), chưa deploy.
 - `sbom/cyclonedx.json` còn ghi version 3.1.11; nên sinh lại khi build gói mới.
 
 ## LỘ TRÌNH XỬ LÝ (cập nhật 2026-10-03, theo thứ tự làm)
@@ -51,7 +51,7 @@ Ký hiệu: 👤 bạn làm · 🤖 tôi làm được ngay · 🤝 cần cả h
 - [ ] 👤 3.3 Sau khi lên Store: theo dõi **Health/crash 72 giờ đầu**; cập nhật hướng dẫn người dùng "Cài từ Store".
 
 ### Bước 4 — Backend và vận hành (làm khi đủ điều kiện)
-- [ ] ⏳ 4.1 **Chuyển `OPERATOR_AUTH_MODE` sang `enforce`** và deploy lại `cloud/worker`. Điều kiện: mọi máy operator đã cài 3.1.10 trở lên. *(tôi làm sau khi bạn xác nhận)*
+- [ ] ⏳ 4.1 **`OPERATOR_AUTH_MODE` = `enforce`**: đã đổi trong repo (2026-12-22), còn deploy lại `cloud/worker`. Điều kiện: mọi máy operator đã cài bản app mới nhất.
 - [ ] ⏳ 4.2 Kiểm thử "token operator A xóa member của operator B → 403" (cần 2 tài khoản operator thật).
 - [ ] 🤝 4.3 `SECURITY.md` công khai (cần email báo lỗi) và quy trình xoay `relayAdminSecret` khi nghi bị lộ.
 

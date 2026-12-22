@@ -2,6 +2,16 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Khóa lại quyền đọc dữ liệu phòng, bổ sung chính sách riêng tư
+
+> Thứ tự triển khai: cài bản app mới cho mọi máy operator **trước**, rồi mới `npx wrangler deploy` trong `cloud/worker/` và deploy `cloud/website/`.
+
+- **`GET /library`** (tên + lời toàn thư viện) nay cần token phòng (`Authorization: Bearer`); trước đây chỉ cần biết mã phòng 6 ký tự. Trang `/setlist/` gửi token.
+- **`/api/room/<CODE>/presence` và `/gallery`** cần token phòng; sidebar operator đọc `/gallery` bằng `X-Admin-Secret` (bản app cũ sẽ thấy danh sách ảnh trống sau khi deploy).
+- **`OPERATOR_AUTH_MODE`**: `log` → `enforce`.
+- **`website/privacy.html`**: thêm mục YouTube (vi/en), ghi rõ ai đọc được thư viện đồng bộ.
+- **`test/rich-model.test.mjs`**: so với `schema.js` trước khi có định dạng giàu (`d361913~1`) thay vì `main`; 162/162 đạt. Thêm ca kiểm quyền đọc trong `test/relay-operator-auth.test.mjs`.
+
 ## [Tài liệu] 2026-12-22 - Đối chiếu tài liệu và tiến độ với code v3.4.0 (không đổi code)
 
 - **`docs/data-contracts.md`**: viết lại phần Kênh Band theo relay hiện tại (bỏ mô tả LAN server, mDNS, Cloudflare Tunnel, `/api/*`); ghi rõ đăng nhập tài khoản cho ban hát hiện không hoạt động và `GET /library` không xác thực; sửa câu mâu thuẫn về CSP `frame-src` của `index.html`.

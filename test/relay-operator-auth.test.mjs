@@ -111,6 +111,30 @@ test('POST /setlist (thành viên ban hát) vẫn không cần secret', async ()
   assert.ok(await env.SETLISTS.get(`sl:${ROOM}:sl-1`));
 });
 
+const join = async (env) => (await (await post(env, `/api/room/${ROOM}/join`, { code: ROOM, password: 'pw12', name: 'Hoa' })).json()).token;
+
+test('GET /library chỉ cho người đã vào phòng (token), không đủ nếu chỉ biết mã phòng', async () => {
+  const env = await makeEnv({ mode: 'enforce' });
+  await post(env, '/library-sync', SONGS, { 'X-Admin-Secret': SECRET });
+  assert.equal((await get(env, '/library?roomId=' + ROOM)).status, 401);
+  assert.equal((await get(env, '/library?roomId=' + ROOM, { Authorization: 'Bearer a.1.b.c.saichuky000000' })).status, 401);
+  const res = await get(env, '/library?roomId=' + ROOM, { Authorization: 'Bearer ' + (await join(env)) });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).songs.length, 1);
+});
+
+test('presence và danh sách ảnh hợp âm cần token phòng', async () => {
+  const env = await makeEnv({ mode: 'enforce' });
+  const token = await join(env);
+  for (const sub of ['presence', 'gallery']) {
+    assert.equal((await get(env, `/api/room/${ROOM}/${sub}`)).status, 401, sub + ' không token');
+    assert.equal((await get(env, `/api/room/${ROOM}/${sub}?token=${encodeURIComponent(token)}`)).status, 200, sub + ' có token');
+  }
+  // sidebar của operator đọc danh sách ảnh bằng khóa operator, không có token phòng
+  assert.equal((await get(env, `/api/room/${ROOM}/gallery`, { 'X-Admin-Secret': SECRET })).status, 200);
+  assert.equal((await get(env, `/api/room/${ROOM}/gallery`, { 'X-Admin-Secret': 'wrong-secret-0123456789abcdef' })).status, 401);
+});
+
 test('log: thiếu secret thì cho qua, nhưng secret SAI vẫn bị từ chối', async () => {
   const env = await makeEnv({ mode: 'log' });
   assert.equal((await post(env, '/library-sync', SONGS)).status, 200, 'app cũ chưa gửi header vẫn chạy');

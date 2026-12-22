@@ -124,7 +124,12 @@
     // Bài do thành viên TẠO TRÊN WEB được lưu vào danh sách chung ngay (chưa cần duyệt) để ai cũng thêm
     // được vào setlist; operator duyệt lúc NẠP setlist. Khi đã duyệt, bài nằm trong thư viện desktop (có
     // webId) -> khử trùng theo webId để không hiện 2 lần.
-    var libP = fetch(API + '/library?roomId=' + encodeURIComponent(id)).then(function (r) { return r.json(); });
+    var libP = fetch(API + '/library?roomId=' + encodeURIComponent(id), {
+      headers: { 'Authorization': 'Bearer ' + (state.token || '') }
+    }).then(function (r) {
+      if (r.status === 401) logout('Phiên đăng nhập đã hết hạn, vui lòng vào lại phòng.');
+      return r.json();
+    });
     var webP = callRoom('/songs/web').then(function (r) { return (r.ok && Array.isArray(r.body.songs)) ? r.body.songs : []; }).catch(function () { return []; });
     return Promise.all([libP, webP]).then(function (res) {
       var j = res[0], web = res[1];

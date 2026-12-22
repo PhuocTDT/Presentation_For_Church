@@ -1554,7 +1554,11 @@ export class RoomRelay {
       if (request.method === 'POST' && p === '/login') return this.handleLogin(request);
       if (request.method === 'POST' && p === '/join-room') return this.handleJoinRoom(request);
       if (request.method === 'POST' && p === '/change-password') return this.handleChangePassword(request, url);
-      if (request.method === 'GET' && p === '/presence') return json({ clients: this.presenceList() });
+      // Tên người đang online và danh sách ảnh hợp âm chỉ dành cho người đã vào phòng.
+      if (request.method === 'GET' && p === '/presence') {
+        const ident = await this.verifyToken(url.searchParams.get('token') || '');
+        return ident ? json({ clients: this.presenceList() }) : json({ error: 'unauthorized' }, 401);
+      }
       if (request.method === 'GET' && p === '/whoami') {
         const ident = await this.verifyToken(url.searchParams.get('token') || '');
         return ident ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
@@ -1563,6 +1567,8 @@ export class RoomRelay {
       if (request.method === 'POST' && p === '/profile') return this.handleProfileSave(request, url);
       if (request.method === 'GET' && p === '/gallery') {
         const ident = await this.verifyToken(url.searchParams.get('token') || '');
+        // Operator (laptop) không "vào phòng" nên không có token: xác thực bằng X-Admin-Secret.
+        if (!ident && !this.checkAdminSecret(request)) return json({ error: 'unauthorized' }, 401);
         return json(await this.galleryManifest(ident ? ident.profileId : null));
       }
       if (request.method === 'POST' && p === '/gallery/add') return this.handleGalleryAdd(request, url);

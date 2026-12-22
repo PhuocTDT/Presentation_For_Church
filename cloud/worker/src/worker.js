@@ -151,6 +151,18 @@ async function requireOperator(env, req, roomId, label) {
   return json({ error: 'Thiếu X-Admin-Secret của operator' }, 401);
 }
 
+// Đọc dữ liệu của phòng (thư viện bài hát có cả lời) phải là người ĐÃ VÀO PHÒNG bằng mật khẩu:
+// trang /setlist/ gửi token phòng trong header Authorization, Worker hỏi Durable Object (/whoami).
+// Mã phòng 6 ký tự nằm trong link/QR nên KHÔNG đủ làm quyền đọc.
+async function isRoomMember(env, req, roomId) {
+  if (!isValidRoomCode(roomId)) return false;
+  const m = /^Bearer ([A-Za-z0-9._-]{16,1024})$/.exec(req.headers.get('Authorization') || '');
+  if (!m) return false;
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
+  const res = await stub.fetch(`https://relay.internal/whoami?roomCode=${encodeURIComponent(roomId)}&token=${encodeURIComponent(m[1])}`);
+  return res.status === 200;
+}
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -358,6 +370,7 @@ export default {
     if (p === '/library' && req.method === 'GET') {
       const roomId = url.searchParams.get('roomId');
       if (!isValidRoomId(roomId)) return json({ error: 'roomId không hợp lệ' }, 400);
+      if (!(await isRoomMember(env, req, roomId))) return json({ error: 'unauthorized' }, 401);
       const raw = await env.SETLISTS.get(`lib:${roomId}`);
       if (!raw) return json({ songs: [], updatedAt: 0 });
       try { return json(JSON.parse(raw)); } catch (e) { return json({ songs: [], updatedAt: 0 }); }

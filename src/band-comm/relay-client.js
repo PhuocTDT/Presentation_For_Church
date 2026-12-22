@@ -375,7 +375,8 @@ function createRelayClient({ store, operatorAuthStore, refreshOperatorSession, o
   }
   async function galleryManifest() {
     try {
-      const res = await fetch(`${roomBaseUrl()}/gallery`, { signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`${roomBaseUrl()}/gallery`, { headers: { 'X-Admin-Secret': cfg().relayAdminSecret }, signal: AbortSignal.timeout(10000) });
+      if (!res.ok) return { images: [], updatedAt: 0 };
       return await res.json();
     } catch (e) { return { images: [], updatedAt: 0 }; }
   }
