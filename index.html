@@ -998,6 +998,14 @@
       .yt-ctl button#ytp-download:disabled { opacity: .65; cursor: default; }
       .yt-ctl button#ytp-download .material-symbols-outlined { font-size: 15px; }
       #ytp-frame-wrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+      #screen-monitor-panel.yt-file .yt-seg, #screen-monitor-panel.yt-file #ytp-click, #screen-monitor-panel.yt-file #ytp-hint { display: none; }
+      #yt-vol { width: 64px; accent-color: #dc2626; }
+      .yt-ctl button.hidden { display: none; }
+      .media-content-layer { position: absolute; inset: 0; z-index: 30; background: #000; }
+      .media-content-layer img, .media-content-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; color: #f87171; font-size: 32px; text-align: center; }
+      .slide-media { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .slide-media-thumb { width: 72px; height: 40px; flex: none; object-fit: contain; background: #000; border-radius: 4px; }
+      .slide-media span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .media-tab { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 4px; opacity: .6; }
       .media-tab[aria-selected="true"] { opacity: 1; background: rgba(255,255,255,.18); }
       .media-tab.hidden { display: none; }
@@ -2163,6 +2171,7 @@
                     <button type="button" id="yt-fwd" title="Tới 10 giây"><span class="material-symbols-outlined">forward_10</span></button>
                     <button type="button" id="yt-mode" title="Chuyển giữa phát video / chỉ phát nhạc"><span class="material-symbols-outlined">videocam</span></button>
                     <button type="button" id="yt-mute" title="Tắt / bật tiếng"><span class="material-symbols-outlined">volume_up</span></button>
+                    <input type="range" id="yt-vol" min="0" max="100" step="5" value="100" title="Âm lượng" aria-label="Âm lượng" />
                     <button type="button" id="yt-stop" title="Dừng video và tắt khỏi Screen Live"><span class="material-symbols-outlined">stop</span></button>
                     <div class="yt-seekrow">
                         <input type="range" id="yt-seek" min="0" max="0" step="1" value="0" aria-label="Tua video" />
@@ -3591,6 +3600,7 @@
     <script src="src/i18n/en.js"></script>
     <script src="src/youtube-util.js"></script>
      <script src="src/local-player.js"></script>
+     <script src="src/schedule-media.js"></script>
     <script src="src/editor/color-picker.js"></script>
     <script src="src/editor/color-dialog.js"></script>
     <script src="src/editor/rich-model.js"></script>
@@ -4426,6 +4436,9 @@
                     ytMode: normalized.ytMode === 'audio' ? 'audio' : 'video',
                     title: String(normalized.title || '').slice(0, 200) || ('YouTube ' + normalized.ytId), lyrics: '', background: null
                 };
+            }
+            if (normalized.type === 'image' || normalized.type === 'video') {   // chiếu file: chỉ giữ tên file hợp lệ
+                return ScheduleMedia.sanitizeItem(normalized);
             }
             normalized.background = normalizeSlideBackground(normalized.background);
             if (normalized.lastBackground) {
@@ -5331,6 +5344,7 @@
             scheduleContainer.addEventListener('drop', (e) => {
                 if (e.target.closest('[data-schedule-item]')) return;
                 e.preventDefault();
+                if (e.dataTransfer.files && e.dataTransfer.files.length) { addDroppedFiles(e.dataTransfer.files, schedule.length); return; }
                 try {
                     const mediaItem = JSON.parse(e.dataTransfer.getData('application/json'));
                     addMediaToSchedule(mediaItem);
@@ -8534,7 +8548,7 @@
             try { updateMediaMonitorBackground(null); } catch (e) {}
             window.electronAPI.liveSendContent({
                 text: String(title || ''), rich: null, style: normalizeSlideStyle(currentLiveStyle || {}),
-                background: null, nextVerse: '', reserveNextVerse: false
+                background: null, nextVerse: '', reserveNextVerse: false, media: null
             });
         }
 
@@ -8558,9 +8572,10 @@
         // clearText=false: nơi gọi sắp gửi nội dung mới lên Live nên khỏi gửi chữ rỗng trước
         function stopYoutube(clearText) {
             if (!ytLive) return;
-            const wasAudio = ytLive.mode === 'audio';
+            const wasAudio = ytLive.mode === 'audio', wasFile = ytLive.mode === 'file';
             ytLive = null;
             try { window.electronAPI.liveSendYoutube({ action: 'stop' }); } catch (e) {}
+            if (wasFile) updateMediaMonitorOutput('');   // gỡ khung video khỏi Screen Monitor
             if (wasAudio) {
                 ytAudioRelease();
                 if (clearText !== false) sendToLiveWindow({ text: '' });   // gỡ tên video khỏi màn chiếu
@@ -8587,6 +8602,10 @@
             document.querySelector('#yt-toggle .material-symbols-outlined').textContent = playing ? 'pause' : 'play_arrow';
             document.querySelector('#yt-mute .material-symbols-outlined').textContent = ytLive.muted ? 'volume_off' : 'volume_up';
             document.querySelector('#yt-mode .material-symbols-outlined').textContent = ytLive.mode === 'audio' ? 'music_note' : 'videocam';
+            document.getElementById('yt-mode').classList.toggle('hidden', ytLive.mode === 'file');
+            document.querySelector('#yt-bar .yt-ic').textContent = ytLive.mode === 'file' ? 'movie' : 'smart_display';
+            const vol = document.getElementById('yt-vol');
+            if (!vol._drag) vol.value = String(ytLive.vol == null ? 100 : ytLive.vol);
             document.getElementById('yt-mode').classList.toggle('on', ytLive.mode === 'audio');
             const seek = document.getElementById('yt-seek');
             seek.max = String(Math.max(0, Math.floor(ytLive.dur))); if (!seek._drag) seek.value = String(Math.floor(ytLive.cur));
@@ -8646,6 +8665,13 @@
             ytPrev = { capOff: false, id: item.ytId, title: item.title, scheduleId: item.scheduleId, active: false, frame: null, timer: 0, state: -1, cur: 0, dur: 0, muted: true, err: 0 };
             renderYtp();
         }
+        function showFileStage(item, url) {
+            if (ytPrev && ytPrev.file && ytPrev.scheduleId === item.scheduleId) { ytPrev.parked = false; renderYtp(); return; }
+            if (ytPrev && ytPrev.audioLive) { ytPrev.parked = true; renderYtp(); return; }
+            ytpDestroyFrame();
+            ytPrev = { file: true, url, capOff: true, id: 'file:' + item.scheduleId, title: item.title, scheduleId: item.scheduleId, active: false, frame: null, timer: 0, state: -1, cur: 0, dur: 0, muted: true, err: 0 };
+            renderYtp();
+        }
         function hideYtStage() {
             if (!ytPrev) return;
             if (ytPrev.audioLive) { ytPrev.parked = true; renderYtp(); return; }   // nhạc vẫn phát ngầm (khung nằm ngoài màn hình)
@@ -8657,7 +8683,7 @@
             if (!ytPrev) return;
             startSec = Math.max(0, Math.floor(Number(startSec) || 0));
             ytpDestroyFrame();
-            const localUrl = ytLocalUrl(ytPrev.id);
+            const localUrl = ytPrev.file ? ytPrev.url : ytLocalUrl(ytPrev.id);
             if (localUrl && ytpStartLocal(localUrl, startSec)) return;
             const f = document.createElement('iframe');
             f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
@@ -8716,8 +8742,8 @@
         function renderYtDownloadButton() {
             const btn = document.getElementById('ytp-download');
             if (!btn) return;
-            btn.classList.toggle('hidden', !ytDownloads.supported || !ytPrev);
-            if (!ytPrev) return;
+            btn.classList.toggle('hidden', !ytDownloads.supported || !ytPrev || !!ytPrev.file);
+            if (!ytPrev || ytPrev.file) return;
             const job = ytDownloads.job;
             const mine = !!(job && job.id === ytPrev.id);
             const done = !!ytLocalUrl(ytPrev.id);
@@ -8826,6 +8852,7 @@
             if (ytPrev.parked) { panel.classList.remove('yt-mode'); stage.classList.remove('hidden'); stage.classList.add('offscreen'); return; }   // nhạc phát ngầm: khung ra ngoài màn hình nhưng KHÔNG bị gỡ
             stage.classList.remove('offscreen');
             panel.classList.add('yt-mode'); stage.classList.remove('hidden');
+            panel.classList.toggle('yt-file', !!ytPrev.file);   // video file: ẩn các nút chỉ dành cho YouTube
             const $ = (id) => document.getElementById(id);
             const isLiveNow = !!(ytLive && ytLive.id === ytPrev.id);
             $('ytp-poster').classList.toggle('hidden', ytPrev.active);
@@ -8899,6 +8926,11 @@
             $('ytp-golive').addEventListener('click', () => {
                 if (!ytPrev) return;
                 const idx = schedule.findIndex(it => it && it.scheduleId === ytPrev.scheduleId);
+                if (idx >= 0 && ytPrev.file) {
+                    if (currentScheduleIndex !== idx) selectScheduleItem(idx);
+                    goLiveFromPreview();
+                    return;
+                }
                 if (idx >= 0) startYoutubeLive(idx);   // mốc bắt đầu tự lấy từ vị trí đang xem trước
             });
             // Phản hồi từ trình phát: chỉ tin khi đúng iframe của mình + đúng origin
@@ -8936,6 +8968,14 @@
                 ytLive.muted = !ytLive.muted;
                 ytLiveCmd({ action: ytLive.muted ? 'mute' : 'unmute' }); renderYtBar();
             });
+            const vol = $('yt-vol');
+            vol.addEventListener('pointerdown', () => { vol._drag = true; });
+            vol.addEventListener('pointerup', () => { vol._drag = false; });
+            vol.addEventListener('input', () => {
+                if (!ytLive) return;
+                ytLive.vol = Number(vol.value) || 0;
+                if (ytLive.mode === 'audio') ytpPost('setVolume', [ytLive.vol]); else ytLiveCmd({ action: 'volume', vol: ytLive.vol });
+            });
             $('yt-stop').addEventListener('click', stopYoutube);
             $('yt-mode').addEventListener('click', () => {
                 if (!ytLive) return;
@@ -8945,7 +8985,7 @@
             seek.addEventListener('pointerdown', () => { seek._drag = true; });
             seek.addEventListener('change', () => { seek._drag = false; if (ytLive) ytLiveCmd({ action: 'seek', sec: Number(seek.value) || 0 }); });
             window.electronAPI.onYoutubeState((_e, s) => {
-                if (!ytLive || ytLive.mode !== 'video' || !s) return;   // chế độ nhạc: trạng thái lấy từ trình phát ở Screen Monitor, bỏ qua báo cáo muộn từ Live
+                if (!ytLive || ytLive.mode === 'audio' || !s) return;   // chế độ nhạc: trạng thái lấy từ trình phát ở Screen Monitor, bỏ qua báo cáo muộn từ Live
                 if (s.err) { ytLive.err = s.err; }
                 else {
                     if (s.state !== -2) { ytLive.state = s.state; ytLive.err = 0; }
@@ -8961,19 +9001,78 @@
         initYoutubePreviewUi();
         initYoutubeDownloadUi();
 
+        // ===================== Mục Schedule "ảnh" / "video" (chiếu file) =====================
+        const newScheduleId = () => Date.now() + Math.random();
+        function mediaUrl(name) {
+            const hit = mediaLibrary.find((m) => m.name === name);
+            return (hit && hit.url) || `app-media://${encodeURIComponent(name)}`;
+        }
         function addMediaToSchedule(mediaItem) {
-            const background = normalizeSlideBackground(mediaItem);
-            schedule.push({
-                id: null,
-                title: mediaItem.name,
-                lyrics: '',
-                scheduleId: Date.now(),
-                background,
-                isMediaOnly: true,
-                appliedTemplateId: null,
-                appliedTemplateName: null
-            });
+            addMediaToScheduleAt(mediaItem, schedule.length);
+        }
+        function insertScheduleItems(items, atIndex) {
+            if (!items.length) return;
+            schedule.splice(atIndex, 0, ...items);
+            if (currentScheduleIndex >= atIndex) currentScheduleIndex += items.length;
+            if (currentLiveScheduleIndex >= atIndex) currentLiveScheduleIndex += items.length;
             renderSchedule();
+        }
+        // File kéo từ ngoài (Explorer/Finder) vào Schedule: chép vào thư mục media rồi thêm mục.
+        async function addDroppedFiles(files, atIndex) {
+            let saved = [];
+            try { saved = await window.electronAPI.importDroppedMedia(Array.from(files))   /* mảng File: FileList không qua được contextBridge */; } catch (e) { console.error('Drop import error:', e); }
+            if (!saved.length) { alert('Chỉ nhận ảnh (jpg, png) và video (mp4, mov, m4v, webm).'); return; }
+            await loadMedia();
+            insertScheduleItems(ScheduleMedia.groupDropped(saved.map((f) => f.name), newScheduleId), Math.min(atIndex, schedule.length));
+        }
+        function addImageToSet(scheduleIndex, name) {
+            const item = schedule[scheduleIndex];
+            if (!item || item.type !== 'image' || item.files.length >= ScheduleMedia.MAX_FILES) return;
+            item.files.push(name);
+            renderSchedule();
+            if (scheduleIndex === currentScheduleIndex) loadToPreview(item);
+        }
+        const isVideoSlide = (slide) => !!(slide && slide.media && slide.media.kind === 'video');
+        // Video cần màn chiếu đang bật: báo và dừng TRƯỚC khi đổi trạng thái Live.
+        function videoBlocked(slide) {
+            if (!isVideoSlide(slide) || isLiveWindowOpen) return false;
+            alert('Hãy bật Screen Live (màn chiếu) trước khi chiếu video.');
+            return true;
+        }
+        function startFileVideo(slide) {
+            const item = schedule[currentLiveScheduleIndex];
+            // bắt đầu từ vị trí đang xem trước ở Screen Monitor (nếu đang xem trước đúng video này)
+            const start = ytPrev && ytPrev.file && ytPrev.active && item && ytPrev.scheduleId === item.scheduleId ? Math.floor(ytPrev.cur) : 0;
+            ytpDestroyFrame();
+            ytLive = { id: 'file:' + (item ? item.scheduleId : ''), title: item ? item.title : slide.media.name, state: -1, cur: start, dur: 0, muted: false, err: 0, mode: 'file' };
+            window.electronAPI.liveSendYoutube({ action: 'load-media', name: slide.media.name, start })
+                .then((ok) => { if (!ok && ytLive && ytLive.mode === 'file') { ytLive.err = 2; renderYtBar(); } });
+            if (liveTextCleared) window.electronAPI.liveSendYoutube({ action: 'hide' });
+            updateMediaMonitorOutput('');
+            renderYtBar();
+        }
+        // Lớp ảnh/video trên các khung ảo (Preview, Screen Monitor): ảnh vừa khung trên nền đen như màn chiếu.
+        function paintMediaLayer(canvasId, media) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            let layer = canvas.querySelector(':scope > .media-content-layer');
+            if (!media) { if (layer) layer.remove(); return; }
+            if (!layer) { layer = document.createElement('div'); layer.className = 'media-content-layer'; canvas.appendChild(layer); }
+            if (layer.dataset.url === media.url) return;
+            layer.dataset.url = media.url;
+            layer.textContent = '';
+            const el = document.createElement(media.kind === 'video' ? 'video' : 'img');
+            if (media.kind === 'video') { el.muted = true; el.preload = 'metadata'; el.src = media.url + '#t=0.5'; }
+            else { el.src = media.url; el.alt = 'Thiếu file: ' + media.name; }
+            layer.appendChild(el);
+        }
+        function mediaThumbHtml(media, cls) {
+            if (media.kind === 'video') return `<video src="${escapeHtml(media.url)}#t=0.5" class="${cls}" muted preload="metadata"></video>`;
+            return `<img src="${escapeHtml(media.url)}" class="${cls}" alt="" />`;
+        }
+        function slideBodyHtml(slide) {
+            if (!slide.media) return escapeHtml(slide.content).replace(/\n/g, '<br/>');
+            return `<div class="slide-media">${mediaThumbHtml(slide.media, 'slide-media-thumb')}<span data-no-i18n>${escapeHtml(slide.media.name)}</span></div>`;
         }
 
         function renderSchedule() {
@@ -8995,6 +9094,8 @@
                 const bg = item.background || (item.style && item.style.background);
                 if (item.type === 'youtube') {
                     thumbHtml = '<div class="yt-thumb"><span class="material-symbols-outlined">smart_display</span></div>';
+                } else if (ScheduleMedia.isItem(item)) {
+                    thumbHtml = mediaThumbHtml({ kind: item.type, url: mediaUrl(item.files[0]) }, 'w-full h-full object-cover');
                 } else if (bg) {
                     const thumbUrl = bg.thumbnail || (bg.mediaType === 'image' ? bg.url : null);
                     if (thumbUrl) {
@@ -9009,6 +9110,7 @@
                 <div class="w-[60px] h-[40px] bg-black rounded flex-shrink-0 overflow-hidden">${thumbHtml}</div>
                 <div class="flex-1 min-w-0">
                     <span class="text-[11px] font-semibold truncate block">${escapeHtml(item.title)}</span>
+                    ${item.type === 'image' && item.files && item.files.length > 1 ? `<span class="text-[9px] opacity-70 block">(${item.files.length} ảnh)</span>` : ''}
                 </div>
                 <div class="flex items-center gap-0.5">
                     <span class="text-xs font-bold opacity-0 group-hover:opacity-100 ${isActive ? 'text-red-200' : 'text-red-500'} hover:scale-110 transition-all cursor-pointer" onclick="event.stopPropagation(); removeFromSchedule(${index})">X</span>
@@ -9070,6 +9172,9 @@
                         let toIndex = e.clientY < midY ? index : index + 1;
                         if (fromIndex === toIndex || fromIndex + 1 === toIndex) return;
                         reorderScheduleItem(fromIndex, toIndex);
+                    } else if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                        const rect = div.getBoundingClientRect();
+                        addDroppedFiles(e.dataTransfer.files, e.clientY < rect.top + rect.height / 2 ? index : index + 1);
                     } else {
                         // Media drop → show menu: add as item or set as background
                         try {
@@ -9123,6 +9228,7 @@
         function goLiveFromPreview() {
             if (isYoutubeItem(schedule[currentScheduleIndex])) { ytHintUseMonitor(); return; }   // YouTube chỉ chiếu từ nút GO LIVE ở Screen Monitor (không tự nhảy sang mục kế)
             if (currentSlides.length > 0 && currentPreviewIndex !== -1) {
+                if (videoBlocked(currentSlides[currentPreviewIndex])) return;
                 // Keep track of which schedule item is going live
                 const indexGoingLive = currentScheduleIndex;
 
@@ -9163,6 +9269,11 @@
 
         function setLiveCleared(on) {
             markLiveCleared(on);
+            if (ytLive && ytLive.mode === 'file') {   // video file: ẩn + tạm dừng (bấm Clear lại thì phát tiếp), không tắt hẳn
+                window.electronAPI.liveSendYoutube({ action: liveTextCleared ? 'hide' : 'show' });
+                updateLiveOutput('');
+                return;
+            }
             if (liveTextCleared) {
                 stopYoutube(false);
                 updateLiveOutput('');
@@ -9178,6 +9289,7 @@
         function liveCurrent() {
             if (isYoutubeItem(schedule[currentScheduleIndex])) { ytHintUseMonitor(); return; }
             if (currentSlides.length > 0 && currentPreviewIndex !== -1) {
+                if (videoBlocked(currentSlides[currentPreviewIndex])) return;
                 currentLiveScheduleIndex = currentScheduleIndex;
                 currentLiveSlideIndex = currentPreviewIndex;
                 markLiveCleared(false);
@@ -9230,7 +9342,7 @@
 
         function loadToPreview(song) {
             console.log('Loading to preview:', song.title, song.style);
-            if (!isYoutubeItem(song)) hideYtStage();   // đổi sang mục khác: tắt xem trước YouTube
+            if (!isYoutubeItem(song) && !(song && song.type === 'video')) hideYtStage();   // đổi sang mục khác: tắt xem trước YouTube/video
 
             if (isYoutubeItem(song)) {   // YouTube: xem trước chỉ là thẻ tên video (iframe chỉ có ở Screen Live)
                 showYtStage(song);
@@ -9239,6 +9351,16 @@
                 renderPreview();
                 updatePreviewOutput('▶ ' + song.title);
                 previewBackground(null);
+                return;
+            }
+
+            if (ScheduleMedia.isItem(song)) {   // chiếu file: mỗi file là một slide
+                currentSlides = ScheduleMedia.slides(song, mediaUrl);
+                currentPreviewIndex = 0;
+                currentPreviewStyle = normalizeSlideStyle({});
+                if (song.type === 'video') showFileStage(song, currentSlides[0].media.url);
+                renderPreview();
+                updatePreviewOutput('');
                 return;
             }
 
@@ -9328,7 +9450,7 @@
                     ${escapeHtml(slideLabel)}
                 </div>
                 <div class="p-2 text-xs ${isActive ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-700 dark:text-slate-300 font-medium'} leading-tight" ${isActive ? 'style="background-color:#b3e4ff"' : ''}>
-                    ${escapeHtml(slide.content).replace(/\n/g, '<br/>')}
+                    ${slideBodyHtml(slide)}
                 </div>
             `;
                 div.onclick = () => { selectSlide(index); };
@@ -9352,6 +9474,7 @@
 
         function goLiveFromSlide(index) {
             if (isYoutubeItem(schedule[currentScheduleIndex])) { ytHintUseMonitor(); return; }
+            if (videoBlocked(currentSlides[index])) return;
             currentLiveScheduleIndex = currentScheduleIndex;
             // Áp dụng style sang live
             currentLiveStyle = normalizeSlideStyle(currentPreviewStyle);
@@ -9374,6 +9497,7 @@
 
         function goLiveSlide(index) {
             if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentScheduleIndex === currentLiveScheduleIndex) { ytHintUseMonitor(); return; }
+            if (videoBlocked(liveSlides[index])) return;
             stopYoutube(false);
             currentLiveIndex = index;
             currentLiveSlideIndex = index;
@@ -9385,7 +9509,8 @@
 
             // Keep the last active background unless the current schedule item has one
             const scheduleItem = schedule[currentLiveScheduleIndex];
-            const background = (scheduleItem && scheduleItem.background)
+            const background = slide.media ? (currentLiveBackground || globalSettings.background || null)   // ảnh/video không đổi nền đang chiếu
+                : (scheduleItem && scheduleItem.background)
                 ? scheduleItem.background
                 : (currentLiveBackground || currentPreviewBackground || null);
 
@@ -9398,6 +9523,7 @@
                 text: slide.content,
                 background: background
             });
+            if (isVideoSlide(slide)) startFileVideo(slide);
 
             renderSchedule();
         }
@@ -9414,7 +9540,8 @@
             renderLiveSlides();
 
             const scheduleItem = schedule[currentLiveScheduleIndex];
-            const background = currentPreviewBackground || (scheduleItem && scheduleItem.background) || currentLiveBackground || null;
+            const background = slide.media ? (currentLiveBackground || globalSettings.background || null)
+                : (currentPreviewBackground || (scheduleItem && scheduleItem.background) || currentLiveBackground || null);
             updateInAppLiveBackground(background);
             currentLiveBackground = normalizeSlideBackground(background);
 
@@ -9422,6 +9549,7 @@
                 text: slide.content,
                 background: background
             });
+            if (isVideoSlide(slide)) startFileVideo(slide);
 
             renderSchedule();
         }
@@ -9442,7 +9570,7 @@
                     ${isActive ? '<span class="text-[7px] bg-white/20 px-1 rounded">ON AIR</span>' : ''}
                 </div>
                 <div class="p-2 text-xs ${isActive ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-700 dark:text-slate-300 font-medium'} leading-tight" ${isActive ? 'style="background-color:#b3e4ff"' : ''}>
-                    ${escapeHtml(slide.content).replace(/\n/g, '<br/>')}
+                    ${slideBodyHtml(slide)}
                 </div>
             `;
                 div.onclick = () => { goLiveSlide(index); };
@@ -9697,6 +9825,9 @@
                 }
                 applyStyleToElement(mediaText, normalizeSlideStyle(currentLiveStyle));
             }
+            const onAir = liveSlides && liveSlides[currentLiveIndex];
+            const visible = onAir && onAir.media && !liveTextCleared && (onAir.media.kind === 'image' || (ytLive && ytLive.mode === 'file'));
+            paintMediaLayer('media-monitor-virtual-canvas', visible ? onAir.media : null);
 
             // Update Next Verse for Monitor (Show chords here too)
             const nextVerseEl = document.getElementById('media-next-verse-text');
@@ -9742,6 +9873,8 @@
                 }
                 applyStyleToElement(previewText, currentPreviewStyle);
             }
+            const shown = currentSlides && currentSlides[currentPreviewIndex];
+            paintMediaLayer('preview-virtual-canvas', shown && shown.media);
 
             // Update Next Verse for Preview
             const nextVerseText = getNextPreviewVerseContent();
@@ -9909,12 +10042,22 @@
                     <span class="text-[10px] font-bold" style="color:#0f766e;">BG</span> Đặt làm background
                 </div>
             `;
+            const target = schedule[scheduleIndex];
+            if (target && target.type === 'image' && ScheduleMedia.kindOf(mediaItem.name) === 'image') {
+                menu.insertAdjacentHTML('afterbegin', `
+                <div class="media-drop-option" data-action="set">
+                    <span class="text-[10px] font-bold" style="color:#7c3aed;">SET</span> Thêm vào bộ ảnh
+                </div>`);
+            }
+            if (target && (target.type === 'image' || target.type === 'video')) menu.querySelector('[data-action="bg"]').remove();
 
             menu.querySelectorAll('.media-drop-option').forEach(opt => {
                 opt.addEventListener('mouseenter', () => opt.style.backgroundColor = '#eff6ff');
                 opt.addEventListener('mouseleave', () => opt.style.backgroundColor = '');
                 opt.addEventListener('click', () => {
-                    if (opt.dataset.action === 'add') {
+                    if (opt.dataset.action === 'set') {
+                        addImageToSet(scheduleIndex, mediaItem.name);
+                    } else if (opt.dataset.action === 'add') {
                         addMediaToScheduleAt(mediaItem, scheduleIndex + 1);
                     } else {
                         assignBackgroundToScheduleItem(scheduleIndex, mediaItem);
@@ -9936,17 +10079,8 @@
         }
 
         function addMediaToScheduleAt(mediaItem, atIndex) {
-            const background = normalizeSlideBackground(mediaItem);
-            const item = {
-                id: null,
-                title: mediaItem.name,
-                lyrics: '',
-                scheduleId: Date.now(),
-                background: background,
-                isMediaOnly: true
-            };
-            schedule.splice(atIndex, 0, item);
-            renderSchedule();
+            const item = ScheduleMedia.createItem([mediaItem && mediaItem.name], newScheduleId());
+            if (item) insertScheduleItems([item], atIndex);
         }
 
         function assignBackgroundToScheduleItem(scheduleIndex, mediaItem) {
@@ -10013,6 +10147,11 @@
             if (typeof data.text === 'string' && data.text) {
                 const cur = liveSlides && liveSlides[currentLiveIndex];
                 data = { ...data, paragraph: !!(cur && cur.isBible && cur.content === data.text) };
+            }
+            // Gói đổi nội dung cũng quyết định lớp ảnh: chỉ slide ảnh đang chiếu (và không Clear) mới có; còn lại thì gỡ.
+            if (typeof data.text === 'string') {
+                const cur = liveSlides && liveSlides[currentLiveIndex];
+                data = { ...data, media: !data.text && !liveTextCleared && cur && cur.media && cur.media.kind === 'image' ? cur.media : null };
             }
             const payload = prepareLivePayload(data);
             window.electronAPI.liveSendContent(payload);

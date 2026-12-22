@@ -3071,19 +3071,33 @@ app.whenReady().then(() => {
     return safeWriteSync(filePath, payload.data);
   });
 
+  // Chép 1 file vào thư mục media (dùng cho Import Media và kéo thả file vào Schedule).
+  const importMediaFile = (p) => {
+    const mediaPath = getMediaFolderPath();
+    fs.mkdirSync(mediaPath, { recursive: true });
+    const name = freeMediaName(mediaPath, p);   // không ghi đè file khác đã nạp trùng tên
+    const dest = path.join(mediaPath, name);
+    if (!fs.existsSync(dest)) fs.copyFileSync(p, dest);
+    if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
+    return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
+  };
+
   ipcMain.handle('import-media', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'], filters: [{ name: 'Media Files', extensions: ['jpg', 'jpeg', 'png', 'mp4', 'mov', 'm4v', 'webm'] }] });
-    const mediaPath = getMediaFolderPath();
-    if (!r.canceled && r.filePaths.length > 0) {
-      return r.filePaths.map(p => {
-        const name = freeMediaName(mediaPath, p);   // không ghi đè file khác đã nạp trùng tên
-        const dest = path.join(mediaPath, name);
-        if (!fs.existsSync(dest)) fs.copyFileSync(p, dest);
-        if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
-        return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
-      });
-    }
+    if (!r.canceled && r.filePaths.length > 0) return r.filePaths.map(importMediaFile);
     return null;
+  });
+
+  // Đường dẫn do preload lấy từ File người dùng thật sự thả vào (webUtils); vẫn chỉ nhận đúng loại media, file thường.
+  ipcMain.handle('import-dropped-media', (_e, paths) => {
+    const out = [];
+    for (const p of (Array.isArray(paths) ? paths : []).slice(0, 200)) {
+      try {
+        if (typeof p !== 'string' || !path.isAbsolute(p) || !isSupportedMedia(p) || !fs.statSync(p).isFile()) continue;
+        out.push(importMediaFile(p));
+      } catch (e) { console.warn('[Media] Không chép được file thả vào:', e.message); }
+    }
+    return out;
   });
 
   ipcMain.handle('load-media', () => {
@@ -3151,7 +3165,13 @@ app.whenReady().then(() => {
 
   // ---- YouTube nhúng trên Screen Live ----
   // Renderer KHÔNG tự dựng URL: chỉ gửi ID/lệnh, main kiểm lại (allowlist lệnh + ID 11 ký tự) rồi mới chuyển cho Live.
-  const YT_ACTIONS = new Set(['load', 'play', 'pause', 'stop', 'mute', 'unmute', 'seek', 'volume']);
+  // 'load-media' = video trong thư mục media (mục Schedule "video"), dùng chung trình phát/điều khiển với YouTube đã tải.
+  const YT_ACTIONS = new Set(['load', 'load-media', 'play', 'pause', 'stop', 'mute', 'unmute', 'seek', 'volume', 'hide', 'show']);
+  const mediaVideoFile = (name) => {
+    if (typeof name !== 'string' || name !== path.basename(name) || !isVideo(name)) return null;
+    const full = path.join(getMediaFolderPath(), name);
+    try { return fs.statSync(full).isFile() ? full : null; } catch (e) { return null; }
+  };
   ipcMain.handle('youtube-resolve', async (_e, input) => {
     const id = YouTubeUtil.parseYouTubeId(input);
     if (!id) return { ok: false, error: 'invalid-link' };
@@ -3182,6 +3202,14 @@ app.whenReady().then(() => {
       msg.start = Math.max(0, Math.min(86400, Math.floor(Number(d.start) || 0)));   // giây bắt đầu (đã chọn ở Screen Monitor)
       const local = YtDownload.downloadedFile(ytDir(), d.id);
       if (local) msg.file = pathToFileURL(local).toString();   // đã tải: phát file trên máy, không cần mạng (đường dẫn do main tự dựng)
+    }
+    if (d.action === 'load-media') {
+      const file = mediaVideoFile(d.name);
+      if (!file) return false;
+      getObsServer().clear();
+      msg.action = 'load'; msg.plain = true;   // video của người dùng: tạm dừng thì giữ khung hình, không phủ rèm đen
+      msg.start = Math.max(0, Math.min(86400, Math.floor(Number(d.start) || 0)));
+      msg.file = pathToFileURL(file).toString();
     }
     if (d.action === 'seek') { msg.sec = Math.max(0, Math.min(86400, Number(d.sec) || 0)); }
     if (d.action === 'volume') { msg.vol = Math.max(0, Math.min(100, Math.round(Number(d.vol) || 0))); }

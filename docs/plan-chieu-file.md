@@ -19,6 +19,8 @@ Trình soạn slide hiện tại chỉ sửa chữ + nền + hoạt ảnh theo t
 ## Các bước (duyệt được từng bước)
 
 ### Bước 1 — Ảnh và video
+
+**Đã duyệt và làm xong (2026-12-22).** Xem `docs/data-contracts.md` mục Schedule. Khác plan ở một điểm: phát/dừng/tua/âm lượng nằm ở thanh trên khung LIVE (như YouTube), Screen Monitor để xem trước.
 - Mục Schedule mới: `image` (một ảnh hoặc một bộ ảnh, mỗi ảnh là một slide) và `video`.
 - Kéo thả file vào Schedule; file được chép vào thư mục media hiện tại (không đổi nơi lưu).
 - Ảnh: vừa khung, nền đen, mũi tên chuyển ảnh. Video: phát/dừng/tua/âm lượng ở Screen Monitor (dùng lại thanh điều khiển YouTube).

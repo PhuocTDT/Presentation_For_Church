@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   youtubeResolve: (input) => ipcRenderer.invoke('youtube-resolve', input),
   liveSendYoutube: (data) => ipcRenderer.invoke('live-send-youtube', data),
   youtubeReportState: (s) => ipcRenderer.invoke('youtube-state', s),
+  // Nhận chính đối tượng File được thả vào: đường dẫn do Electron cấp, trang không tự đặt được.
+  importDroppedMedia: (files) => ipcRenderer.invoke('import-dropped-media', Array.from(files || []).map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
   youtubeDownloads: () => ipcRenderer.invoke('youtube-downloads'),
   youtubeDownload: (req) => ipcRenderer.invoke('youtube-download', req),
   youtubeDownloadCancel: () => ipcRenderer.invoke('youtube-download-cancel'),

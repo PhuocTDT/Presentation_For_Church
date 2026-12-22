@@ -4,6 +4,10 @@
 (function () {
   'use strict';
   var DICT = {
+ "Thêm vào bộ ảnh": "Add to image set",
+ "Âm lượng": "Volume",
+ "Hãy bật Screen Live (màn chiếu) trước khi chiếu video.": "Turn on Screen Live before showing a video.",
+ "Chỉ nhận ảnh (jpg, png) và video (mp4, mov, m4v, webm).": "Only images (jpg, png) and videos (mp4, mov, m4v, webm) are accepted.",
  "Video YouTube đã tải về máy": "YouTube videos saved on this computer",
  "Cập nhật công cụ": "Update tools",
  "Tải bản yt-dlp mới nhất (dùng khi tải video bị lỗi)": "Get the latest yt-dlp (use when downloads fail)",
@@ -485,6 +489,10 @@
  "🔄 Tự động quét & Đồng bộ bản cũ": "🔄 Auto-scan & sync old version"
 };
   var RULES = [
+ [
+  "^Ảnh (\\d+)/(\\d+)$",
+  "Image $1/$2"
+ ],
  [
   "^Đang tải video… (\\d+)%$",
   "Downloading video… $1%"

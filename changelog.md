@@ -2,6 +2,15 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Chiếu ảnh và video trong Schedule (bước 1 của plan chiếu file)
+
+- **Thêm vào Schedule:** kéo file từ máy (Explorer/Finder) thẳng vào Schedule, hoặc kéo từ tab Media. File được chép vào thư mục media hiện tại. Nhiều ảnh thả cùng lúc thành một bộ (mỗi ảnh một slide, mũi tên chuyển); kéo thêm ảnh lên mục → "Thêm vào bộ ảnh".
+- **Ảnh:** vừa khung, nền đen. **Video:** GO LIVE như bài hát, phát có tiếng; phát/dừng/tua/âm lượng ở thanh trên khung LIVE; xem trước (tắt tiếng) ở Screen Monitor. Cần Screen Live đang bật.
+- **Clear:** chỉ còn nền (video tạm dừng, bấm Clear lại thì phát tiếp). Sang mục khác rồi GO LIVE thì gỡ ảnh/video. OBS không hiện chữ.
+- **Đổi hành vi:** trước đây kéo media vào Schedule tạo mục "chỉ nền" (ảnh bị cắt, video lặp không tiếng). Muốn đặt nền thì chọn "Đặt làm background". Lịch trình cũ vẫn mở như trước.
+- Chưa làm: PowerPoint (bước 2–4, chưa duyệt).
+- Test mới: `schedule-media` (unit + e2e, cần ffmpeg). Đã chạy trên Linux, chưa thử trên Windows.
+
 ## [Chưa phát hành] 2026-12-22 - Tải video YouTube (tab YTB); sửa video lọt vào Library và chữ Kinh Thánh bị co
 
 - **Tải video YouTube về máy:** nút "Tải về máy" ở Screen Monitor (mục video trong Schedule); tab **YTB** cạnh tab Media để xem, thêm vào Schedule, xoá, cập nhật công cụ. Video đã tải được xem trước, chiếu và phát nhạc bằng file trên máy (không cần mạng). Lưu ở `media/youtube/` trong thư mục dữ liệu như trước. Dùng yt-dlp + ffmpeg, app hỏi trước khi tải công cụ (khoảng 230 MB), đối chiếu SHA-256. Không có trong bản Microsoft Store. Trên macOS không tải ffmpeg nên chỉ lấy được file mp4 có sẵn (chất lượng thường thấp).
