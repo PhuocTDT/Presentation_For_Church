@@ -185,6 +185,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       getStatus: () => ipcRenderer.invoke('band-operator-auth-status'),
       requestAccess: (payload) => ipcRenderer.invoke('band-operator-request-access', payload),
       forgotPassword: (payload) => ipcRenderer.invoke('band-operator-forgot-password', payload),
+      resetPassword: (payload) => ipcRenderer.invoke('band-operator-reset-password', payload),
       login: (payload) => ipcRenderer.invoke('band-operator-auth-login', payload),
       setNewPassword: (payload) => ipcRenderer.invoke('band-operator-auth-new-password', payload),
       logout: () => ipcRenderer.invoke('band-operator-auth-logout')

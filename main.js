@@ -3551,6 +3551,25 @@ app.whenReady().then(() => {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return { error: j.error || 'Không gửi được, thử lại sau.' };
+      return { ok: true, codeSent: j.codeSent === true };   // máy chủ bản cũ gửi mật khẩu tạm, không có bước nhập mã
+    } catch (err) {
+      return { error: 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.' };
+    }
+  });
+
+  // Bước 2 của "Quên mật khẩu": đổi mật khẩu bằng mã nhận qua email.
+  ipcMain.handle('band-operator-reset-password', async (e, { email, code, newPassword } = {}) => {
+    const emailNorm = String(email || '').trim().toLowerCase();
+    if (!emailNorm || !code) return { error: 'Nhập email và mã trong thư.' };
+    if (typeof newPassword !== 'string' || newPassword.length < 8) return { error: 'Mật khẩu mới tối thiểu 8 ký tự.' };
+    try {
+      const r = await fetch(`${IDENTITY_API_BASE}/reset-password`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailNorm, code: String(code).trim(), newPassword }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return { error: j.error || 'Không đổi được mật khẩu, thử lại sau.' };
       return { ok: true };
     } catch (err) {
       return { error: 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.' };

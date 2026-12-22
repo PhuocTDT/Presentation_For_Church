@@ -4,6 +4,14 @@
 (function () {
   'use strict';
   var DICT = {
+ "Tôi đã có mã": "I have a code",
+ "Nhập mã 8 số trong email và mật khẩu mới (tối thiểu 8 ký tự, có chữ hoa, chữ thường và số).": "Enter the 8-digit code from the email and a new password (at least 8 characters with upper case, lower case and a number).",
+ "Mã trong email": "Code from the email",
+ "Đổi mật khẩu & Đăng nhập": "Change password & sign in",
+ "Quay lại": "Back",
+ "Mã đã được gửi tới email (kiểm tra cả Spam), hiệu lực 15 phút.": "A code was sent to your email (check Spam too); it is valid for 15 minutes.",
+ "Nhập email và mã trong thư.": "Enter your email and the code from the message.",
+ "Không đổi được mật khẩu, thử lại sau.": "Could not change the password, try again later.",
  "Thêm vào bộ ảnh": "Add to image set",
  "Âm lượng": "Volume",
  "Hãy bật Screen Live (màn chiếu) trước khi chiếu video.": "Turn on Screen Live before showing a video.",

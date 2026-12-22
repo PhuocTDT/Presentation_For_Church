@@ -1906,9 +1906,19 @@
           <button class="opgate-btn primary" id="opgateLoginBtn" type="button">Đăng nhập</button>
           <div class="opgate-links">
             <button class="opgate-linklike" id="opgateForgotBtn" type="button">Quên mật khẩu?</button>
+            <button class="opgate-linklike" id="opgateHaveCodeBtn" type="button">Tôi đã có mã</button>
             <button class="opgate-linklike" id="opgateRegisterBtn" type="button">Chưa có tài khoản?</button>
           </div>
           <div class="opgate-status" id="opgateLoginStatus"></div>
+        </div>
+
+        <div class="opgate-step opgate-hidden" id="opgateResetStep">
+          <p class="opgate-desc">Nhập mã 8 số trong email và mật khẩu mới (tối thiểu 8 ký tự, có chữ hoa, chữ thường và số).</p>
+          <input type="text" id="opgateResetCode" placeholder="Mã trong email" inputmode="numeric" maxlength="12" autocomplete="one-time-code">
+          <input type="password" id="opgateResetPassword" placeholder="Mật khẩu mới" autocomplete="new-password">
+          <button class="opgate-btn primary" id="opgateResetBtn" type="button">Đổi mật khẩu &amp; Đăng nhập</button>
+          <div class="opgate-links"><button class="opgate-linklike" id="opgateResetBackBtn" type="button">Quay lại</button></div>
+          <div class="opgate-status" id="opgateResetStatus"></div>
         </div>
 
         <div class="opgate-step opgate-hidden" id="opgateNewPasswordStep">
@@ -11090,7 +11100,15 @@
         el.textContent = text || '';
         el.className = 'opgate-status' + (kind ? ' ' + kind : '');
       }
+      function showResetStep() {
+        $('opgateLoginStep').classList.add('opgate-hidden');
+        $('opgateResetStep').classList.remove('opgate-hidden');
+        $('opgateResetCode').value = ''; $('opgateResetPassword').value = '';
+        $('opgateResetCode').focus();
+      }
       function resetSteps() {
+        $('opgateResetStep').classList.add('opgate-hidden');
+        setStatus('opgateResetStatus', '');
         $('opgateNewPasswordStep').classList.add('opgate-hidden');
         $('opgateLoginStep').classList.remove('opgate-hidden');
         setStatus('opgateLoginStatus', ''); setStatus('opgateNewPasswordStatus', '');
@@ -11157,12 +11175,38 @@
         api.forgotPassword({ email: email }).then(function (r) {
           btn.disabled = false;
           if (r && r.error) { setStatus('opgateLoginStatus', r.error, 'err'); return; }
+          if (r && r.codeSent) { showResetStep(); setStatus('opgateResetStatus', 'Mã đã được gửi tới email (kiểm tra cả Spam), hiệu lực 15 phút.', 'ok'); return; }
           setStatus('opgateLoginStatus', 'Nếu email có tài khoản, mật khẩu tạm mới đã được gửi tới hộp thư (kiểm tra cả Spam).', 'ok');
         }).catch(function () {
           btn.disabled = false;
           setStatus('opgateLoginStatus', 'Không kết nối được, thử lại sau.', 'err');
         });
       });
+
+      $('opgateHaveCodeBtn').addEventListener('click', function () {
+        if (!$('opgateLoginEmail').value.trim()) { setStatus('opgateLoginStatus', 'Nhập email trước đã.', 'err'); return; }
+        setStatus('opgateLoginStatus', '');
+        showResetStep();
+      });
+      $('opgateResetBackBtn').addEventListener('click', resetSteps);
+      function doReset() {
+        var email = $('opgateLoginEmail').value.trim();
+        var newPassword = $('opgateResetPassword').value;
+        var btn = $('opgateResetBtn');
+        btn.disabled = true; setStatus('opgateResetStatus', '');
+        api.resetPassword({ email: email, code: $('opgateResetCode').value, newPassword: newPassword }).then(function (r) {
+          btn.disabled = false;
+          if (r && r.error) { setStatus('opgateResetStatus', r.error, 'err'); return; }
+          resetSteps();
+          $('opgateLoginPassword').value = newPassword;
+          doLogin();
+        }).catch(function () {
+          btn.disabled = false;
+          setStatus('opgateResetStatus', 'Không kết nối được máy chủ đăng nhập.', 'err');
+        });
+      }
+      $('opgateResetBtn').addEventListener('click', doReset);
+      $('opgateResetPassword').addEventListener('keydown', function (e) { if (e.key === 'Enter') doReset(); });
 
       function doNewPassword() {
         var newPassword = $('opgateNewPassword').value;

@@ -264,6 +264,47 @@ async function cognitoCall(env, action, body) {
   return data;
 }
 
+const RESET_TTL_MS = 15 * 60 * 1000;
+const RESET_MAX_TRIES = 5;
+
+function randomResetCode() {
+  return String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, '0');
+}
+
+async function resetCodeHash(email, code) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${email}:${code}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sendResetCodeEmail(env, to, code) {
+  if (!env.RESEND_API_KEY) {
+    console.error('RESEND_API_KEY chưa cấu hình — không gửi được mã đặt lại mật khẩu');
+    return false;
+  }
+  const how = 'Nhập mã này trong app, hoặc tại worship-official.link → Đăng nhập → "Tôi đã có mã".';
+  const ignore = 'Nếu bạn không yêu cầu, hãy bỏ qua email này: mật khẩu hiện tại vẫn giữ nguyên.';
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: env.MAIL_FROM,
+        to: [to],
+        subject: 'Mã đặt lại mật khẩu Kênh Band',
+        html: `<p>Mã đặt lại mật khẩu của bạn (hiệu lực 15 phút):</p>` +
+          `<p><code style="font-size:22px;letter-spacing:3px;background:#f1f5f9;padding:6px 10px;border-radius:4px;">${code}</code></p>` +
+          `<p>${how}</p><p style="color:#888;font-size:12px">${ignore}</p>`,
+        text: `Mã đặt lại mật khẩu của bạn (hiệu lực 15 phút): ${code}\n\n${how}\n\n${ignore}`
+      })
+    });
+    if (!res.ok) console.error('Resend gửi mail thất bại', res.status, await res.text().catch(() => ''));
+    return res.ok;
+  } catch (e) {
+    console.error('Resend gửi mail lỗi', e && e.message);
+    return false;
+  }
+}
+
 async function sendAccessEmail(env, to, tempPassword, meta = {}) {
   if (!env.RESEND_API_KEY) {
     console.error('RESEND_API_KEY chưa cấu hình — bỏ qua gửi mail (dev only)');
@@ -638,7 +679,8 @@ export default {
       });
     }
 
-    // ---- POST /forgot-password { email } ----
+    // ---- POST /forgot-password { email } : gửi MÃ xác nhận. Mật khẩu hiện tại KHÔNG đổi cho tới khi /reset-password
+    // nhận đúng mã — trước đây chỉ cần biết email là làm mật khẩu operator bị vô hiệu.
     if (p === '/forgot-password' && req.method === 'POST') {
       let body;
       try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
@@ -647,34 +689,67 @@ export default {
       if (!(await checkRateLimit(env, `fp-ip:${ip}`, 30, 10 * 60 * 1000))) {
         return json({ error: 'Quá nhiều yêu cầu, thử lại sau ít phút' }, 429);
       }
-      // Mỗi lần gọi là mật khẩu hiện tại của operator bị vô hiệu ngay, mà endpoint này không cần đăng nhập —
-      // giữ hạn mức theo email thật thấp để không ai phá liên tục được.
       if (!(await checkRateLimit(env, `fp-email:${email}`, 3, 60 * 60 * 1000))) {
-        return json({ error: 'Đã cấp lại mật khẩu cho email này nhiều lần. Vui lòng kiểm tra hộp thư hoặc thử lại sau 1 giờ.' }, 429);
+        return json({ error: 'Đã gửi mã cho email này nhiều lần. Vui lòng kiểm tra hộp thư hoặc thử lại sau 1 giờ.' }, 429);
       }
 
       try {
-        const tempPassword = randomTempPassword();
-        await cognitoCall(env, 'AdminSetUserPassword', {
-          UserPoolId: env.COGNITO_USER_POOL_ID,
-          Username: email,
-          Password: tempPassword,
-          Permanent: false
-        });
-        const opRaw = await env.IDENTITY_RL.get(`op:${email}`);
-        const opProfile = opRaw ? JSON.parse(opRaw) : {};
-        await sendAccessEmail(env, email, tempPassword, opProfile);
+        await cognitoCall(env, 'AdminGetUser', { UserPoolId: env.COGNITO_USER_POOL_ID, Username: email });
       } catch (e) {
         if (e.cognitoType === 'UserNotFoundException') {
           return json({ ok: false, error: 'Không tìm thấy tài khoản với email này trên hệ thống.' }, 404);
         }
-        console.error('AdminSetUserPassword lỗi', e.cognitoType || e.message);
-        return json({ ok: false, error: 'Không thể cấp lại mật khẩu lúc này. Vui lòng thử lại sau.' }, 500);
+        console.error('AdminGetUser lỗi', e.cognitoType || e.message);
+        return json({ ok: false, error: 'Không thể gửi mã lúc này. Vui lòng thử lại sau.' }, 500);
+      }
+      const code = randomResetCode();
+      await env.IDENTITY_RL.put(`pwreset:${email}`, JSON.stringify({ hash: await resetCodeHash(email, code), exp: Date.now() + RESET_TTL_MS, tries: 0 }),
+        { expirationTtl: Math.ceil(RESET_TTL_MS / 1000) });
+      if (!(await sendResetCodeEmail(env, email, code))) {
+        return json({ ok: false, error: 'Không gửi được email. Vui lòng thử lại sau.' }, 502);
       }
       return json({
         ok: true,
-        message: 'Mật khẩu tạm mới đã được gửi tới email của bạn. Vui lòng kiểm tra hộp thư (cả mục Thư rác / Spam) để đăng nhập.'
+        codeSent: true,
+        message: 'Mã xác nhận đã được gửi tới email của bạn (kiểm tra cả mục Thư rác / Spam). Mã có hiệu lực 15 phút.'
       });
+    }
+
+    // ---- POST /reset-password { email, code, newPassword } ----
+    if (p === '/reset-password' && req.method === 'POST') {
+      let body;
+      try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+      const email = normalizeEmail(body && body.email);
+      if (!isValidEmail(email)) return json({ error: 'Email không hợp lệ' }, 400);
+      if (!(await checkRateLimit(env, `rp-ip:${ip}`, 30, 10 * 60 * 1000))) {
+        return json({ error: 'Quá nhiều yêu cầu, thử lại sau ít phút' }, 429);
+      }
+      const code = String((body && body.code) || '').replace(/\s+/g, '');
+      const newPassword = String((body && body.newPassword) || '');
+      if (newPassword.length < 8) return json({ error: 'Mật khẩu mới quá ngắn (tối thiểu 8 ký tự)' }, 400);
+
+      const key = `pwreset:${email}`;
+      const raw = await env.IDENTITY_RL.get(key);
+      const rec = raw ? JSON.parse(raw) : null;
+      const expired = 'Mã không đúng hoặc đã hết hạn. Hãy bấm "Quên mật khẩu" để nhận mã mới.';
+      if (!rec || rec.exp < Date.now() || rec.tries >= RESET_MAX_TRIES) return json({ error: expired }, 400);
+      if (!timingSafeEqualHex(rec.hash, await resetCodeHash(email, code))) {
+        rec.tries += 1;
+        if (rec.tries >= RESET_MAX_TRIES) await env.IDENTITY_RL.delete(key);
+        else await env.IDENTITY_RL.put(key, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.ceil((rec.exp - Date.now()) / 1000)) });
+        return json({ error: expired }, 400);
+      }
+      try {
+        await cognitoCall(env, 'AdminSetUserPassword', { UserPoolId: env.COGNITO_USER_POOL_ID, Username: email, Password: newPassword, Permanent: true });
+      } catch (e) {
+        if (e.cognitoType === 'InvalidPasswordException') {   // giữ mã để người dùng chọn mật khẩu khác
+          return json({ error: 'Mật khẩu mới chưa đủ mạnh — cần ít nhất 1 chữ hoa, 1 chữ thường, 1 số, tối thiểu 8 ký tự.' }, 400);
+        }
+        console.error('AdminSetUserPassword lỗi', e.cognitoType || e.message);
+        return json({ error: 'Không thể đổi mật khẩu lúc này. Vui lòng thử lại sau.' }, 500);
+      }
+      await env.IDENTITY_RL.delete(key);
+      return json({ ok: true, message: 'Đổi mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.' });
     }
 
     // ---- POST /operator/login & /login: Đăng nhập / Đổi pass lần đầu ----

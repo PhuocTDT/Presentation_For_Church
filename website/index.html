@@ -1235,6 +1235,7 @@
 
                   <div class="portal-login-links">
                     <button type="button" class="portal-link-btn" id="btnForgotPass">Quên mật khẩu?</button>
+                    <button type="button" class="portal-link-btn" id="btnHaveResetCode">Tôi đã có mã</button>
                     <button type="button" class="portal-link-btn" id="btnSwitchToRegister">Chưa có tài khoản? Đăng
                       ký</button>
                   </div>
@@ -1458,6 +1459,32 @@
                       <path d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
                   </button>
+                </form>
+              </div>
+
+              <!-- ĐẶT LẠI MẬT KHẨU BẰNG MÃ NHẬN QUA EMAIL -->
+              <div class="portal-view portal-hidden" id="portalViewReset">
+                <div class="account-card-header">
+                  <div class="account-card-title-group">
+                    <h4>Đặt Lại Mật Khẩu</h4>
+                    <span class="account-input-hint">Nhập mã 8 số trong email (hiệu lực 15 phút) và mật khẩu mới.</span>
+                  </div>
+                </div>
+                <form class="account-request-form" id="portalResetForm">
+                  <div class="account-input-group">
+                    <label for="resetEmail" class="account-label">Email</label>
+                    <div class="account-input-wrapper"><input type="email" id="resetEmail" required autocomplete="email"></div>
+                  </div>
+                  <div class="account-input-group">
+                    <label for="resetCode" class="account-label">Mã xác nhận</label>
+                    <div class="account-input-wrapper"><input type="text" id="resetCode" required inputmode="numeric" maxlength="12" autocomplete="one-time-code"></div>
+                  </div>
+                  <div class="account-input-group">
+                    <label for="resetPasswordInput" class="account-label">Mật khẩu mới</label>
+                    <div class="account-input-wrapper"><input type="password" id="resetPasswordInput" required minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự (hoa, thường, số)"></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary account-submit-btn" id="btnResetSubmit"><span>Đổi Mật Khẩu</span></button>
+                  <div class="portal-login-links"><button type="button" class="portal-link-btn" id="btnResetBack">Quay lại đăng nhập</button></div>
                 </form>
               </div>
 

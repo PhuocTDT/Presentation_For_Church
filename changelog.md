@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - "Quên mật khẩu" dùng mã xác nhận
+
+- **Trước:** ai biết email cũng làm mật khẩu operator bị đổi (tối đa 3 lần/giờ). **Nay:** chỉ gửi mã 8 số (hiệu lực 15 phút, sai 5 lần thì hủy); mật khẩu cũ giữ nguyên tới khi nhập đúng mã. App và trang web có ô nhập mã ("Tôi đã có mã").
+- App bản cũ bấm "Quên mật khẩu" vẫn nhận email mã; nhập mã trên trang web. App mới gặp Worker cũ vẫn chạy như cũ.
+- Triển khai: `npx wrangler deploy` ở `cloud/identity/` **và** `cloud/website/` cùng lúc (trang web cũ không có ô nhập mã). Test: `test/identity-reset.test.mjs`.
+
 ## [Chưa phát hành] 2026-12-22 - Khóa operator không còn nằm trên URL; số phiên bản ở chân cửa sổ
 
 - **Kênh Band:** app gửi khóa operator bằng header khi mở WebSocket. Relay bản mới báo `wsHeaderAuth`; gặp relay bản cũ, app vẫn dùng cách cũ, nên không phụ thuộc thứ tự cập nhật. Relay vẫn nhận query cho app chưa cập nhật (bỏ khi mọi máy đã lên bản mới).
