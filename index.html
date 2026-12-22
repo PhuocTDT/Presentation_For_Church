@@ -8817,10 +8817,10 @@
                 } else if (bg) {
                     const thumbUrl = bg.thumbnail || (bg.mediaType === 'image' ? bg.url : null);
                     if (thumbUrl) {
-                        thumbHtml = `<img src="${thumbUrl}" class="w-full h-full object-cover" />`;
+                        thumbHtml = `<img src="${escapeHtml(thumbUrl)}" class="w-full h-full object-cover" />`;
                     } else if (bg.mediaType === 'video') {
                         // Nếu không có thumbnail, dùng video tag tĩnh
-                        thumbHtml = `<video src="${bg.url}" class="w-full h-full object-cover" muted preload="metadata"></video>`;
+                        thumbHtml = `<video src="${escapeHtml(bg.url)}" class="w-full h-full object-cover" muted preload="metadata"></video>`;
                     }
                 }
 
@@ -9124,10 +9124,10 @@
                 const slideLabel = slide.label || `Slide ${index + 1}`;
                 div.innerHTML = `
                 <div class="${isActive ? 'bg-indigo-600' : 'bg-slate-500'} text-white px-2 py-0.5 text-[9px] font-bold uppercase transition-colors" ${labelColor ? `style="background-color:${labelColor}"` : ''}>
-                    ${slideLabel}
+                    ${escapeHtml(slideLabel)}
                 </div>
                 <div class="p-2 text-xs ${isActive ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-700 dark:text-slate-300 font-medium'} leading-tight" ${isActive ? 'style="background-color:#b3e4ff"' : ''}>
-                    ${slide.content.replace(/\n/g, '<br/>')}
+                    ${escapeHtml(slide.content).replace(/\n/g, '<br/>')}
                 </div>
             `;
                 div.onclick = () => { selectSlide(index); };
@@ -9237,11 +9237,11 @@
                 div.className = `rounded-md overflow-hidden bg-white dark:bg-slate-900 shadow-sm cursor-pointer`;
                 div.innerHTML = `
                 <div class="${isActive ? 'bg-indigo-600' : 'bg-slate-500'} text-white px-2 py-0.5 text-[9px] font-bold uppercase flex justify-between transition-colors" ${labelColor ? `style="background-color:${labelColor}"` : ''}>
-                    <span>${slideLabel}</span>
+                    <span>${escapeHtml(slideLabel)}</span>
                     ${isActive ? '<span class="text-[7px] bg-white/20 px-1 rounded">ON AIR</span>' : ''}
                 </div>
                 <div class="p-2 text-xs ${isActive ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-700 dark:text-slate-300 font-medium'} leading-tight" ${isActive ? 'style="background-color:#b3e4ff"' : ''}>
-                    ${slide.content.replace(/\n/g, '<br/>')}
+                    ${escapeHtml(slide.content).replace(/\n/g, '<br/>')}
                 </div>
             `;
                 div.onclick = () => { goLiveSlide(index); };
@@ -11401,9 +11401,9 @@
         box.classList.remove('bp-hidden');
         box.innerHTML =
           '<b>Kênh KHÔNG khởi chạy được</b>' +
-          (err.code ? 'Mã lỗi: <code>' + err.code + '</code><br>' : '') +
+          (err.code ? 'Mã lỗi: <code>' + escapeHtml(err.code) + '</code><br>' : '') +
           (err.hint ? err.hint : '') +
-          '<pre>' + (err.message || '') + (err.port ? '  (cổng ' + err.port + ')' : '') + '</pre>' +
+          '<pre>' + escapeHtml(err.message || '') + (err.port ? '  (cổng ' + escapeHtml(err.port) + ')' : '') + '</pre>' +
           '<div class="whoami" id="bpWhoami"></div>' +
           '<button class="retry" type="button" data-act="retry">Thử lại</button>' +
           '<button class="retry alt" type="button" data-act="logout">Đăng xuất / đổi tài khoản</button>';
