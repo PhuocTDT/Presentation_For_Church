@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Khóa operator không còn nằm trên URL; số phiên bản ở chân cửa sổ
+
+- **Kênh Band:** app gửi khóa operator bằng header khi mở WebSocket. Relay bản mới báo `wsHeaderAuth`; gặp relay bản cũ, app vẫn dùng cách cũ, nên không phụ thuộc thứ tự cập nhật. Relay vẫn nhận query cho app chưa cập nhật (bỏ khi mọi máy đã lên bản mới).
+- **Chân cửa sổ** hiện đúng phiên bản app (trước ghi cứng "v1.0.5").
+- Triển khai: cần `npx wrangler deploy` ở `cloud/worker/`.
+
 ## [Chưa phát hành] 2026-12-22 - Chiếu ảnh và video trong Schedule (bước 1 của plan chiếu file)
 
 - **Thêm vào Schedule:** kéo file từ máy (Explorer/Finder) thẳng vào Schedule, hoặc kéo từ tab Media. File được chép vào thư mục media hiện tại. Nhiều ảnh thả cùng lúc thành một bộ (mỗi ảnh một slide, mũi tên chuyển); kéo thêm ảnh lên mục → "Thêm vào bộ ảnh".

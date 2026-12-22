@@ -362,7 +362,8 @@ export class RoomRelay {
     };
     await this.ctx.storage.put('config', this.config);
     if (passwordChanged) await this.rotateSecret();
-    return json({ ok: true, config: this.config });
+    // wsHeaderAuth: báo app gửi khóa operator bằng header khi mở WebSocket (không nằm trên URL nữa).
+    return json({ ok: true, config: this.config, wsHeaderAuth: true });
   }
 
   // Cognito ID token hợp lệ VÀ email khớp chủ phòng đã đăng ký ở identity. Thiếu bản ghi
@@ -1369,8 +1370,9 @@ export class RoomRelay {
   // y hệt hằng số `OPERATOR` ở server.js cũ (LAN) — giữ nguyên để phía
   // client (comm/mobile/app.js, main.js's onEvent taskbar-flash filter)
   // không phải đổi gì thêm khi rewire.
-  async identifyConnection(url) {
-    const adminSecret = url.searchParams.get('adminSecret');
+  async identifyConnection(url, request) {
+    // Header X-Admin-Secret (app mới). Query `adminSecret` chỉ còn cho app cũ chưa cập nhật.
+    const adminSecret = (request && request.headers.get('X-Admin-Secret')) || url.searchParams.get('adminSecret');
     if (adminSecret) {
       if (!this.matchesAdminSecret(adminSecret)) return null;
       return { clientId: 'operator', name: 'Người chiếu máy', profileId: null, isOperator: true };
@@ -1381,7 +1383,7 @@ export class RoomRelay {
   }
 
   async handleWebSocketUpgrade(request, url) {
-    const ident = await this.identifyConnection(url);
+    const ident = await this.identifyConnection(url, request);
     if (!ident) return json({ error: 'unauthorized' }, 401);
 
     const pair = new WebSocketPair();

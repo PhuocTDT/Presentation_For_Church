@@ -181,7 +181,7 @@ Không đi qua `src/schema.js`; `src/band-comm/store.js` tự bổ sung field th
 
 ### WebSocket `/api/room/<CODE>/ws`
 
-- Thành viên: `?token=…`; operator: `?adminSecret=…` (danh tính cố định `clientId:'operator'`, `name:'Người chiếu máy'`).
+- Thành viên: `?token=…`; operator: header `X-Admin-Secret` (app mới dùng khi `/admin/config` trả `wsHeaderAuth: true`; `?adminSecret=…` chỉ còn cho app cũ) (danh tính cố định `clientId:'operator'`, `name:'Người chiếu máy'`).
 - Client gửi: `{kind:'ping'}`; `{kind:'message', text, buttonId?}` (thành viên, ≤500 ký tự, bỏ bấm trùng trong 5 giây). Chỉ operator: `{kind:'text', text, to?}`, `{kind:'ack', clientIds, label}`, `{kind:'resolve', label, dedupKey}`.
 - Relay gửi: `{kind:'envelope', envelope}`, `{kind:'hello', since, ts}` (thành viên), `{kind:'pong'}`.
 - Envelope (cũng là IPC `band-comm-event`): `{ id, ts, type, from:{clientId,name}, to, refId, buttonId, dedupKey, text, meta }`. `type`: `alert` · `text` · `ack` · `resolve` · `presence` · `gallery` · `setlist` · `system`. `dedupKey` (chỉ `alert`) = chữ đã bỏ dấu, thường hóa, gộp khoảng trắng; sidebar gộp cảnh báo trùng theo khóa này. Không có mức độ ưu tiên, không có vai trò band/leader.

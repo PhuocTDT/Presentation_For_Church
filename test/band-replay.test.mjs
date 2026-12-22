@@ -154,3 +154,50 @@ test('client: presence/gallery/setlist KHÔNG làm đổi cursor; reconnect gử
   assert.equal(u.searchParams.get('sinceTs'), '111');
   assert.equal(new URL(urls[0]).searchParams.has('since'), false, 'lần đầu không có since');
 });
+
+// ---------- khóa operator: đi bằng header, không nằm trên URL ----------
+const upgrade = async (relay, query, headers) => {
+  const url = new URL('https://x/api/room/ABC/ws' + query);
+  return (await relay.handleWebSocketUpgrade(new Request(url, { headers }), url)).status;
+};
+
+test('server: nhận khóa operator qua header X-Admin-Secret (app cũ vẫn dùng query được)', async () => {
+  const store = new Map([['adminSecret', 's3cret'], ['config', { code: 'ABC', name: 'Test' }]]);
+  const ctx = { storage: { get: async (k) => store.get(k), put: async () => {} }, blockConcurrencyWhile: (fn) => fn(), acceptWebSocket() {}, getWebSockets: () => [] };
+  const relay = new RoomRelay(ctx, {});
+  await relay.ready;
+  assert.equal(await upgrade(relay, '', { 'X-Admin-Secret': 's3cret' }), 101);
+  assert.equal(await upgrade(relay, '', { 'X-Admin-Secret': 'sai' }), 401);
+  assert.equal(await upgrade(relay, '', {}), 401);
+  assert.equal(await upgrade(relay, '?adminSecret=s3cret', {}), 101);
+});
+
+async function operatorSocket(configReply) {
+  const { createRelayClient } = createRequire(import.meta.url)('../src/band-comm/relay-client.js');
+  const seen = [];
+  const realWS = globalThis.WebSocket, realFetch = globalThis.fetch;
+  globalThis.WebSocket = class {
+    constructor(url, init) { seen.push({ url, init }); this.on = {}; setImmediate(() => this.on.open && this.on.open()); }
+    addEventListener(name, fn) { this.on[name] = fn; }
+    close() {} send() {}
+  };
+  globalThis.fetch = async () => new RealResponse(JSON.stringify(configReply), { status: 200 });
+  const client = createRelayClient({
+    store: { load: () => ({ room: { code: 'ABC123', name: 'T', password: 'pw12' }, relayAdminSecret: 'k'.repeat(32) }), save: (c) => c },
+    onEvent() {}, onPresence() {}
+  });
+  try { await client.start(); return seen[0]; }
+  finally { client.stop(); globalThis.WebSocket = realWS; globalThis.fetch = realFetch; }
+}
+
+test('app: relay mới → khóa nằm trong header, URL sạch', async () => {
+  const { url, init } = await operatorSocket({ ok: true, wsHeaderAuth: true });
+  assert.ok(!url.includes('adminSecret') && !url.includes('kkkk'), url);
+  assert.equal(init.headers['X-Admin-Secret'], 'k'.repeat(32));
+});
+
+test('app: relay bản cũ (chưa deploy) → vẫn nối được bằng query', async () => {
+  const { url, init } = await operatorSocket({ ok: true });
+  assert.ok(url.includes('?adminSecret=' + 'k'.repeat(32)), url);
+  assert.equal(init, undefined);
+});
