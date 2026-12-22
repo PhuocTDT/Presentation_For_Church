@@ -3326,10 +3326,13 @@ function selectItemInLibrary(item) {
 // --- Context Menu ---
 let contextMenuItem = null;
 
-function showContextMenu(e, item) {
+// fromSchedule: menu mở trên mục Schedule thì chỉ được gỡ khỏi Schedule, không bao giờ xoá bài trong Library.
+function showContextMenu(e, item, fromSchedule = false) {
     contextMenuItem = item;
     selectItemInLibrary(item);
     const menu = document.getElementById('context-menu');
+    document.getElementById('ctx-delete-song').classList.toggle('hidden', fromSchedule);
+    document.getElementById('ctx-remove-schedule').classList.toggle('hidden', !fromSchedule);
     menu.style.left = e.clientX + 'px';
     menu.style.top = e.clientY + 'px';
     menu.classList.remove('hidden');
@@ -3347,6 +3350,12 @@ function contextMenuEditSong() {
         const title = item.type === 'bible' ? 'Edit Bible' : 'Edit Song';
         openSongEditor(title, item);
     }
+}
+
+function contextMenuRemoveFromSchedule() {
+    const index = schedule.indexOf(contextMenuItem);   // tìm lại lúc bấm: thứ tự có thể đã đổi
+    hideContextMenu();
+    if (index >= 0) removeFromSchedule(index);
 }
 
 async function contextMenuDeleteSong() {
@@ -5535,7 +5544,7 @@ function renderSchedule() {
         div.onclick = () => { selectScheduleItem(index); };
         div.querySelector('[data-act="remove"]').addEventListener('click', (e) => { e.stopPropagation(); removeFromSchedule(index); });
         // Menu Edit/Delete là của THƯ VIỆN: mục ảnh/video/YouTube không phải bài trong thư viện nên không mở.
-        div.oncontextmenu = (e) => { e.preventDefault(); if (!item.isMediaOnly) showContextMenu(e, item); };
+        div.oncontextmenu = (e) => { e.preventDefault(); if (!item.isMediaOnly) showContextMenu(e, item, true); };
 
         // Drag to reorder
         div.draggable = true;
@@ -5629,6 +5638,9 @@ function selectScheduleItem(index) {
 
 function removeFromSchedule(index) {
     schedule.splice(index, 1);
+    // Nhãn LIVE đi theo đúng mục đang chiếu; gỡ chính mục đó thì không mục nào còn LIVE.
+    if (currentLiveScheduleIndex === index) currentLiveScheduleIndex = -1;
+    else if (currentLiveScheduleIndex > index) currentLiveScheduleIndex--;
     if (currentScheduleIndex === index) {
         hideYtStage();
         currentScheduleIndex = -1;

@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Menu chuột phải trong Schedule không còn xoá bài khỏi Library
+
+- Trước đây chuột phải một bài trong Schedule → **Delete** xoá bài đó khỏi **Library**. Giờ menu mở từ Schedule có **Xóa khỏi Schedule** (chỉ gỡ mục, Library giữ nguyên); menu mở từ Library vẫn có Delete.
+- Gỡ một mục nằm trên mục đang chiếu không còn làm nhãn LIVE nhảy sang mục khác (nút X, phím Delete và menu).
+- Test: `test/schedule-menu.e2e.mjs`.
+
 ## [Chưa phát hành] 2026-12-22 - Cửa sổ điều khiển không còn cho chạy script viết thẳng (CSP)
 
 - **Bảo mật:** `script-src 'self'` (bỏ `'unsafe-inline'`): HTML chèn lọt vào trang không chạy được mã nữa. JavaScript chuyển từ `index.html` sang `src/renderer/`; `onclick=…` thay bằng `data-on-*` + `src/renderer/inline-events.js`, hoặc `addEventListener`. `live.html` chưa đổi.

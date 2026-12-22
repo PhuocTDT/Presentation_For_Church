@@ -23,6 +23,7 @@
         'closeStyleTemplateManager': function (event) { closeStyleTemplateManager(); },
         'contextMenuDeleteSong': function (event) { contextMenuDeleteSong(); },
         'contextMenuEditSong': function (event) { contextMenuEditSong(); },
+        'contextMenuRemoveFromSchedule': function (event) { contextMenuRemoveFromSchedule(); },
         'copyBandSettingLink-bpComposerLink-this': function (event) { copyBandSettingLink('bpComposerLink', this); },
         'copyBandSettingLink-stgBandComposerLink-this': function (event) { copyBandSettingLink('stgBandComposerLink', this); },
         'copyBandSettingLink-stgBandMobileLink-this': function (event) { copyBandSettingLink('stgBandMobileLink', this); },
