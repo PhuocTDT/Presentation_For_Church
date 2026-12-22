@@ -3,7 +3,8 @@
 Chuẩn bị
 - Máy Windows có cài Microsoft PowerPoint.
 - Nối TV/máy chiếu, chọn chế độ "Extend" (phím Windows + P).
-- Một file PowerPoint có hiệu ứng bấm từng dòng và phông chữ hay dùng.
+- Một file PowerPoint: dùng bai-mau.pptx có sẵn trong thư mục (5 slide, slide 2 và 3 bấm 3 lần),
+  và nên thử thêm một bài thật của nhà thờ để kiểm phông chữ hay dùng.
 
 Chạy
 1. Giải nén cả thư mục ra Desktop.

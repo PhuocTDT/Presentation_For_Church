@@ -6,6 +6,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 - `scripts/ppt-trial/`: bấm đúp `CHAY-THU.bat` trên máy Windows có PowerPoint. Thử điều khiển qua COM, đưa trình chiếu sang TV, giữ hiệu ứng/phông; ghi kết quả ra `ket-qua-thu-powerpoint.txt`.
 - `scripts/ppt-trial.zip`: bản nén của thư mục trên để tải một lần (xoá sau khi thử xong).
+- `scripts/ppt-trial/bai-mau.pptx`: bài mẫu 5 slide (hiện từng dòng, mờ dần, vài phông chữ).
 - Mở chỉ đọc, tắt macro, chỉ tắt PowerPoint nếu chính script mở nó. Không nằm trong bản đóng gói, không sửa app.
 - Đã kiểm cú pháp và chạy với PowerPoint **giả lập** (PowerShell 7 trên Linux). **Chưa chạy trên Windows với PowerPoint thật.**
 
