@@ -36,6 +36,7 @@ module.exports = {
     'templates/**/*', // file mẫu + hướng dẫn nhập dữ liệu (không có nội dung bản quyền)
     'package.json'
   ],
+  asarUnpack: ['src/ppt/*.ps1'], // PowerShell (tiến trình ngoài) không đọc được file trong app.asar
   // Electron fuses (B-16): khóa các đường lạm dụng binary đã đóng gói. Cùng giá trị với package.json.
   electronFuses: {
     runAsNode: false, // chặn ELECTRON_RUN_AS_NODE biến app thành Node shell

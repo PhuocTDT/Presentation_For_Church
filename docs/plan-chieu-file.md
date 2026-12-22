@@ -40,6 +40,9 @@ Môi trường của mình là Linux, không có PowerPoint, nên bước này c
 Máy nhà thờ đang mở file bằng **WPS Office**: slide hiện trên TV khoảng nửa giây rồi mất. Bản thử đã thêm bước ghi trạng thái cửa sổ để tìm nguyên nhân; bước 3 phải chạy được với cả WPS lẫn PowerPoint.
 
 ### Bước 3 — Mục Schedule `pptx`
+
+**Đã duyệt và làm xong phần code (2026-12-22)**, xem `docs/data-contracts.md` mục Schedule. Mới thử với PowerPoint/WPS **giả lập**; còn chờ chạy thử trên máy nhà thờ: WPS có giữ cửa sổ trên TV, chuyển bước, Clear, chuyển sang bài hát rồi quay lại, nút Sửa, và bản cài đặt (`npm run build:win`).
+
 - Chiếu: app gọi PowerPoint chạy slideshow trên màn chiếu, Next/Previous từ app; chuyển sang mục khác thì tự đóng slideshow và trả lại màn Live.
 - Nút "Sửa trong PowerPoint".
 - Font: PowerPoint dùng font cài trên máy. Muốn mang sang máy khác thì bật "Embed fonts" khi lưu file.

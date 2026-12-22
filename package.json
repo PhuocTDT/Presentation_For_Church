@@ -32,6 +32,9 @@
       "THIRD_PARTY_NOTICES.md",
       "licenses/**/*"
     ],
+    "asarUnpack": [
+      "src/ppt/*.ps1"
+    ],
     "fileAssociations": [
       {
         "ext": "bcsch",

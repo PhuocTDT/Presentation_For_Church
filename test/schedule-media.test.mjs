@@ -29,3 +29,14 @@ test('thả nhiều file: ảnh gom một bộ, mỗi video một mục, mỗi �
   const slides = M.slides(items[0], (name) => 'file:///m/' + name);
   assert.deepEqual(slides.map((s) => [s.label, s.content, s.media.url]), [['Ảnh 1/2', '', 'file:///m/1.jpg'], ['Ảnh 2/2', '', 'file:///m/2.png']]);
 });
+
+test('mục PowerPoint: một file, không nhận file có macro', () => {
+  assert.equal(M.kindOf('Bài giảng.PPTX'), 'pptx');
+  assert.equal(M.kindOf('cũ.ppt'), 'pptx');
+  assert.equal(M.kindOf('co-macro.pptm'), null);
+  const item = M.sanitizeItem({ type: 'pptx', scheduleId: 1, files: ['../a.pptx', 'a.pptx', 'b.pptx'], title: 'T' });
+  assert.deepEqual([item.type, item.files, item.isMediaOnly], ['pptx', ['a.pptx'], true]);
+  assert.equal(M.sanitizeItem({ type: 'pptx', files: ['a.jpg'] }), null);
+  assert.deepEqual(M.groupDropped(['a.pptx', 'x.png'], () => 2).map((i) => i.type), ['pptx', 'image']);
+  assert.deepEqual(M.slides(item, () => 'u'), [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: 'a.pptx' } }]);
+});

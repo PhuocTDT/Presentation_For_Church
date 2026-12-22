@@ -2,6 +2,15 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - PowerPoint trong Schedule (bước 3 của plan chiếu file)
+
+- Thêm file PowerPoint vào Schedule (nút **+PPT** ở tiêu đề khung Media, hoặc kéo thả). **GO LIVE** → PowerPoint/WPS trình chiếu lên TV; panel Live liệt kê các slide, bấm để nhảy; ↓/↑/Space/PageDown/PageUp và nút ◀ ▶ là một lần bấm trong PowerPoint (giữ hiệu ứng).
+- Clear hiện lại nền của Screen Live, bỏ Clear thì trình chiếu hiện lại đúng chỗ. Chuyển sang mục khác, tắt Screen Live hoặc thoát app thì đóng trình chiếu.
+- Nút bút chì trên mục Schedule mở file bằng PowerPoint/WPS để sửa. Trình chiếu dùng bản sao tạm nên không đụng cửa sổ đang sửa.
+- Chỉ Windows, cần PowerPoint hoặc WPS và hai màn hình. Không nhận `.pptm`; mở chỉ đọc, tắt macro nếu chương trình cho phép. Phụ đề OBS không lấy chữ từ file PowerPoint.
+- Code: `src/ppt/` (tiến trình PowerShell + giao thức), IPC `ppt-*`, `asarUnpack` cho `.ps1`. Test: `test/ppt-host.test.mjs`, `test/pptx.e2e.mjs`, thêm ca trong `test/schedule-media.test.mjs`.
+- Đã chạy với PowerPoint **giả lập** (PowerShell 7 trên Linux, app Electron thật). **Chưa chạy trên Windows với PowerPoint/WPS thật.**
+
 ## [Chưa phát hành] 2026-12-22 - Bản thử điều khiển PowerPoint (bước 2 của plan chiếu file)
 
 - `scripts/ppt-trial/`: bấm đúp `CHAY-THU.bat` trên máy Windows có PowerPoint. Thử điều khiển qua COM, đưa trình chiếu sang TV, giữ hiệu ứng/phông; ghi kết quả ra `ket-qua-thu-powerpoint.txt`.

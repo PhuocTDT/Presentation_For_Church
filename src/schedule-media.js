@@ -2,6 +2,7 @@
  * Mục chỉ lưu TÊN FILE trong thư mục media (không lưu đường dẫn/URL), nên file lịch trình từ máy khác không trỏ được ra ngoài.
  *   { type:'image', files:['a.jpg','b.png'], title, isMediaOnly:true, ... }   mỗi ảnh là một slide
  *   { type:'video', files:['c.mp4'], ... }
+ *   { type:'pptx',  files:['d.pptx'], ... }               PowerPoint/WPS trình chiếu (src/ppt/)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -11,6 +12,8 @@
 
   var IMAGE = /\.(jpe?g|png)$/i;
   var VIDEO = /\.(mp4|mov|m4v|webm)$/i;
+  var PPTX = /\.(pptx?|ppsx?)$/i;   // không nhận .pptm (có macro)
+  var TYPES = ['image', 'video', 'pptx'];
   var MAX_FILES = 200;
 
   function safeName(name) {
@@ -20,17 +23,17 @@
 
   function kindOf(name) {
     if (!safeName(name)) return null;
-    return IMAGE.test(name) ? 'image' : (VIDEO.test(name) ? 'video' : null);
+    return IMAGE.test(name) ? 'image' : (VIDEO.test(name) ? 'video' : (PPTX.test(name) ? 'pptx' : null));
   }
 
   function isItem(item) {
-    return !!(item && (item.type === 'image' || item.type === 'video') && Array.isArray(item.files) && item.files.length);
+    return !!(item && TYPES.indexOf(item.type) !== -1 && Array.isArray(item.files) && item.files.length);
   }
 
   // Dựng lại mục từ dữ liệu không tin cậy: chỉ giữ đúng các trường cần, bỏ tên file sai loại/có đường dẫn.
   function sanitizeItem(raw) {
-    if (!raw || (raw.type !== 'image' && raw.type !== 'video') || !Array.isArray(raw.files)) return null;
-    var files = raw.files.filter(function (f) { return kindOf(f) === raw.type; }).slice(0, raw.type === 'video' ? 1 : MAX_FILES);
+    if (!raw || TYPES.indexOf(raw.type) === -1 || !Array.isArray(raw.files)) return null;
+    var files = raw.files.filter(function (f) { return kindOf(f) === raw.type; }).slice(0, raw.type === 'image' ? MAX_FILES : 1);
     if (!files.length) return null;
     return {
       id: null, scheduleId: raw.scheduleId, type: raw.type, files: files, isMediaOnly: true,
@@ -49,7 +52,7 @@
     var items = [], images = null;
     (names || []).forEach(function (name) {
       var kind = kindOf(name);
-      if (kind === 'video') items.push(createItem([name], nextId()));
+      if (kind === 'video' || kind === 'pptx') items.push(createItem([name], nextId()));
       else if (kind === 'image') {
         if (images) images.files.push(name);
         else { images = createItem([name], nextId()); items.push(images); }
@@ -60,6 +63,8 @@
 
   // Slide của mục. urlOf(name) trả URL file trên máy này.
   function slides(item, urlOf) {
+    // PowerPoint: số slide chỉ biết sau khi chương trình mở file, trước đó là một thẻ đại diện
+    if (item.type === 'pptx') return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: item.files[0] } }];
     return item.files.map(function (name, i) {
       return {
         content: '', isBible: false,

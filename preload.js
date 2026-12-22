@@ -60,6 +60,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   liveSendClear: () => ipcRenderer.invoke('live-send-clear'),
   youtubeResolve: (input) => ipcRenderer.invoke('youtube-resolve', input),
   liveSendYoutube: (data) => ipcRenderer.invoke('live-send-youtube', data),
+  pptImport: () => ipcRenderer.invoke('ppt-import'),
+  pptOpen: (data) => ipcRenderer.invoke('ppt-open', data),
+  pptCommand: (data) => ipcRenderer.invoke('ppt-command', data),
+  pptEdit: (name) => ipcRenderer.invoke('ppt-edit', name),
+  onPptEvent: (callback) => {
+    ipcRenderer.removeAllListeners('ppt-event');
+    ipcRenderer.on('ppt-event', callback);
+  },
   youtubeReportState: (s) => ipcRenderer.invoke('youtube-state', s),
   // Nhận chính đối tượng File được thả vào: đường dẫn do Electron cấp, trang không tự đặt được.
   importDroppedMedia: (files) => ipcRenderer.invoke('import-dropped-media', Array.from(files || []).map((f) => webUtils.getPathForFile(f)).filter(Boolean)),

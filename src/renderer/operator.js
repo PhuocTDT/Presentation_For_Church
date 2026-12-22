@@ -826,7 +826,7 @@ function normalizeScheduleItem(item) {
             title: String(normalized.title || '').slice(0, 200) || ('YouTube ' + normalized.ytId), lyrics: '', background: null
         };
     }
-    if (normalized.type === 'image' || normalized.type === 'video') {   // chiếu file: chỉ giữ tên file hợp lệ
+    if (normalized.type === 'image' || normalized.type === 'video' || normalized.type === 'pptx') {   // chiếu file: chỉ giữ tên file hợp lệ
         return ScheduleMedia.sanitizeItem(normalized);
     }
     normalized.background = normalizeSlideBackground(normalized.background);
@@ -4933,6 +4933,7 @@ async function startYoutubeLive(index, startSec) {
     // mốc bắt đầu: mặc định lấy đúng vị trí đã kéo tới ở Screen Monitor (nếu đang xem trước chính video này)
     if (startSec === undefined) startSec = sameSession ? Math.floor(ytPrev.cur) : 0;
     startSec = Math.max(0, Math.floor(Number(startSec) || 0));
+    stopPptxLive();
     currentLiveScheduleIndex = index;
     liveSlides = []; currentLiveIndex = -1; currentLiveSlideIndex = -1; renderLiveSlides();   // bỏ thẻ slide cũ (tránh bấm nhầm bật lại bài trước)
     if (mode === 'video') {
@@ -5444,7 +5445,7 @@ function insertScheduleItems(items, atIndex) {
 async function addDroppedFiles(files, atIndex) {
     let saved = [];
     try { saved = await window.electronAPI.importDroppedMedia(Array.from(files))   /* mảng File: FileList không qua được contextBridge */; } catch (e) { console.error('Drop import error:', e); }
-    if (!saved.length) { alert('Chỉ nhận ảnh (jpg, png) và video (mp4, mov, m4v, webm).'); return; }
+    if (!saved.length) { alert('Chỉ nhận ảnh (jpg, png), video (mp4, mov, m4v, webm) và PowerPoint (pptx, ppt, ppsx, pps).'); return; }
     await loadMedia();
     insertScheduleItems(ScheduleMedia.groupDropped(saved.map((f) => f.name), newScheduleId), Math.min(atIndex, schedule.length));
 }
@@ -5456,10 +5457,11 @@ function addImageToSet(scheduleIndex, name) {
     if (scheduleIndex === currentScheduleIndex) loadToPreview(item);
 }
 const isVideoSlide = (slide) => !!(slide && slide.media && slide.media.kind === 'video');
-// Video cần màn chiếu đang bật: báo và dừng TRƯỚC khi đổi trạng thái Live.
+const isPptSlide = (slide) => !!(slide && slide.pptx);
+// Video/PowerPoint cần màn chiếu đang bật: báo và dừng TRƯỚC khi đổi trạng thái Live.
 function videoBlocked(slide) {
-    if (!isVideoSlide(slide) || isLiveWindowOpen) return false;
-    alert('Hãy bật Screen Live (màn chiếu) trước khi chiếu video.');
+    if (!(isVideoSlide(slide) || isPptSlide(slide)) || isLiveWindowOpen) return false;
+    alert(isPptSlide(slide) ? 'Hãy bật Screen Live (màn chiếu) trước khi chiếu PowerPoint.' : 'Hãy bật Screen Live (màn chiếu) trước khi chiếu video.');
     return true;
 }
 function startFileVideo(slide) {
@@ -5494,8 +5496,133 @@ function mediaThumbHtml(media, cls) {
     return `<img src="${escapeHtml(media.url)}" class="${cls}" alt="" />`;
 }
 function slideBodyHtml(slide) {
+    if (slide.pptx && slide.pptx.opening) return '<div>Đang mở…</div>';
+    if (slide.pptx) return `<div data-no-i18n>${escapeHtml(slide.pptx.title || slide.pptx.name)}</div>`;
     if (!slide.media) return escapeHtml(slide.content).replace(/\n/g, '<br/>');
     return `<div class="slide-media">${mediaThumbHtml(slide.media, 'slide-media-thumb')}<span data-no-i18n>${escapeHtml(slide.media.name)}</span></div>`;
+}
+
+// ===================== Mục Schedule PowerPoint / WPS =====================
+// Chương trình PowerPoint/WPS vẽ trình chiếu lên TV (src/ppt/); ở đây chỉ ra lệnh và hiện danh sách slide ở panel Live.
+let pptLive = null;   // { name, count, slide, click, clicks } khi đang trình chiếu (count = 0: đang mở)
+const PPT_ERR_TEXT = {
+    'unsupported': 'Chiếu PowerPoint chỉ chạy trên Windows.',
+    'missing-file': 'Không thấy file PowerPoint trong thư mục media. Hãy thêm file lại.',
+    'no-live': 'Hãy bật Screen Live (màn chiếu) trước khi chiếu PowerPoint.',
+    'one-screen': 'Cần nối TV/máy chiếu và chọn chế độ "Extend" để chiếu PowerPoint.',
+    'no-powerpoint': 'Máy này chưa cài Microsoft PowerPoint hoặc WPS Office (hoặc không điều khiển được).',
+    'open-failed': 'Không mở được file PowerPoint này.',
+    'show-failed': 'Không bắt đầu được trình chiếu.',
+    'host-failed': 'Không chạy được trình điều khiển PowerPoint (PowerShell).',
+    'command-failed': 'PowerPoint không nhận lệnh. Thử lại.'
+};
+const pptSlides = (name, titles, count) => Array.from({ length: count }, (_, i) => (
+    { content: '', isBible: false, label: 'Slide ' + (i + 1), pptx: { name, title: titles[i] || '' } }));
+function pptCommand(action, slide) { window.electronAPI.pptCommand({ action, slide }); }
+function pptMonitorText() {
+    if (!pptLive.count) return '▶ PowerPoint…';
+    const step = pptLive.clicks ? ` (${pptLive.click}/${pptLive.clicks})` : '';
+    return `▶ PowerPoint ${pptLive.slide}/${pptLive.count}${step}`;
+}
+function clearPptPanel() {
+    pptLive = null;
+    liveSlides = []; currentLiveIndex = -1; currentLiveSlideIndex = -1;
+    renderLiveSlides();
+}
+function stopPptxLive() {
+    if (!pptLive) return;
+    pptLive = null;
+    pptCommand('close');
+    updateMediaMonitorOutput('');
+}
+async function startPptxLive(name, slideNo) {
+    if (pptLive && pptLive.name === name && pptLive.count) {   // đang chiếu đúng file này: chỉ nhảy slide
+        liveSlides = pptSlides(name, pptLive.titles, pptLive.count);
+        currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, pptLive.count) - 1;
+        renderLiveSlides();
+        pptCommand(liveTextCleared ? 'hide' : 'show');
+        pptCommand('goto', slideNo);
+        return;
+    }
+    const session = { name, count: 0, slide: slideNo, click: 0, clicks: 0, titles: [] };
+    pptLive = session;
+    liveSlides = [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, title: '', opening: true } }];
+    currentLiveIndex = currentLiveSlideIndex = 0;
+    sendToLiveWindow({ text: '' });   // dọn chữ cũ; nền đang chiếu giữ nguyên
+    updateLiveOutput('');
+    renderLiveSlides();
+    renderSchedule();
+    let r = null;
+    try { r = await window.electronAPI.pptOpen({ name, slide: slideNo, hidden: liveTextCleared }); } catch (e) { console.error('pptOpen:', e); }
+    if (pptLive !== session || (r && r.ok)) return;
+    clearPptPanel();
+    currentLiveScheduleIndex = -1;
+    renderSchedule();
+    updateMediaMonitorOutput('');
+    alert(PPT_ERR_TEXT[r && r.error] || PPT_ERR_TEXT['host-failed']);
+}
+function onPptEvent(_e, ev) {
+    if (!pptLive || !ev) return;
+    if (ev.ev === 'opened') {
+        pptLive.count = ev.count;
+        pptLive.titles = ev.titles;
+        liveSlides = pptSlides(pptLive.name, ev.titles, ev.count);
+        currentLiveIndex = currentLiveSlideIndex = Math.max(0, Math.min(ev.count, pptLive.slide) - 1);
+        if (!ev.window) showLiveNotice('Không tìm được cửa sổ trình chiếu. Nếu chưa thấy trên TV, hãy kéo nó sang bằng tay.');
+        else if (!ev.macrosOff) showLiveNotice('Chương trình trình chiếu không cho app tắt macro. Chỉ chiếu file bạn tin tưởng.');
+    } else if (ev.ev === 'pos') {
+        if (!pptLive.count) return;
+        pptLive.slide = ev.slide; pptLive.click = ev.click; pptLive.clicks = ev.clicks;
+        const index = Math.max(0, Math.min(pptLive.count, ev.slide) - 1);
+        if (index !== currentLiveIndex) _liveShouldScroll = true;
+        currentLiveIndex = currentLiveSlideIndex = index;
+    } else if (ev.ev === 'closed') {
+        if (ev.reason === 'command') return;   // do chính app đóng (đã xử lý lúc ra lệnh)
+        clearPptPanel();                       // người dùng thoát trình chiếu (Esc, hết bài, tắt WPS)
+        currentLiveScheduleIndex = -1;
+        renderSchedule();
+        updateMediaMonitorOutput('');
+        return;
+    } else if (ev.ev === 'error') {
+        if (ev.code !== 'command-failed') { clearPptPanel(); currentLiveScheduleIndex = -1; renderSchedule(); updateMediaMonitorOutput(''); }
+        console.warn('[PowerPoint]', ev.code, ev.detail);
+        showLiveNotice(PPT_ERR_TEXT[ev.code] || PPT_ERR_TEXT['command-failed']);
+        return;
+    } else return;
+    renderLiveSlides();
+    updateMediaMonitorOutput('');
+}
+window.electronAPI.onPptEvent(onPptEvent);
+
+// Nút lùi/tiến một lần bấm (hiệu ứng) cho người dùng chuột; phím: ↓ / Space / PageDown, ↑ / PageUp.
+function pptStepBar() {
+    const bar = document.createElement('div');
+    bar.className = 'flex gap-1';
+    for (const [action, icon, label] of [['prev', 'chevron_left', 'Lùi một bước'], ['next', 'chevron_right', 'Tiến một bước']]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.ppt = action;
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+        btn.className = 'flex-1 flex items-center justify-center rounded-md bg-indigo-600 hover:bg-indigo-700 text-white py-1';
+        btn.innerHTML = `<span class="material-symbols-outlined text-base">${icon}</span>`;
+        btn.addEventListener('click', () => pptCommand(action));
+        bar.appendChild(btn);
+    }
+    return bar;
+}
+
+async function addPptxToSchedule() {
+    let saved = [];
+    try { saved = await window.electronAPI.pptImport(); } catch (e) { console.error('pptImport:', e); }
+    if (saved.length) insertScheduleItems(ScheduleMedia.groupDropped(saved.map((f) => f.name), newScheduleId), schedule.length);
+}
+document.getElementById('btn-add-pptx').addEventListener('click', addPptxToSchedule);
+async function editPptx(item) {
+    if (pptLive && pptLive.name === item.files[0]) { showLiveNotice('File này đang chiếu. Chuyển sang mục khác rồi hãy sửa.'); return; }
+    let ok = false;
+    try { ok = await window.electronAPI.pptEdit(item.files[0]); } catch (e) { console.error('pptEdit:', e); }
+    showLiveNotice(ok ? 'Đã mở file để sửa. Lưu lại rồi bấm GO LIVE để chiếu bản mới.' : 'Không mở được file để sửa.');
 }
 
 function renderSchedule() {
@@ -5517,6 +5644,8 @@ function renderSchedule() {
         const bg = item.background || (item.style && item.style.background);
         if (item.type === 'youtube') {
             thumbHtml = '<div class="yt-thumb"><span class="material-symbols-outlined">smart_display</span></div>';
+        } else if (item.type === 'pptx') {
+            thumbHtml = '<div class="yt-thumb ppt-thumb">PPT</div>';
         } else if (ScheduleMedia.isItem(item)) {
             thumbHtml = mediaThumbHtml({ kind: item.type, url: mediaUrl(item.files[0]) }, 'w-full h-full object-cover');
         } else if (bg) {
@@ -5536,6 +5665,7 @@ function renderSchedule() {
             ${item.type === 'image' && item.files && item.files.length > 1 ? `<span class="text-[9px] opacity-70 block">(${item.files.length} ảnh)</span>` : ''}
         </div>
         <div class="flex items-center gap-0.5">
+            ${item.type === 'pptx' ? '<button type="button" class="opacity-0 group-hover:opacity-100 focus:opacity-100 flex" data-act="edit-ppt" title="Mở bằng PowerPoint/WPS để sửa"><span class="material-symbols-outlined text-sm">edit</span></button>' : ''}
             <span class="text-xs font-bold opacity-0 group-hover:opacity-100 ${isActive ? 'text-red-200' : 'text-red-500'} hover:scale-110 transition-all cursor-pointer" data-act="remove">X</span>
             ${isLive ? '<span class="text-xs text-red-400 font-bold">LIVE</span>' : ''}
             ${isActive ? '<span class="text-xs font-bold">ON</span>' : ''}
@@ -5543,6 +5673,8 @@ function renderSchedule() {
     `;
         div.onclick = () => { selectScheduleItem(index); };
         div.querySelector('[data-act="remove"]').addEventListener('click', (e) => { e.stopPropagation(); removeFromSchedule(index); });
+        const editBtn = div.querySelector('[data-act="edit-ppt"]');
+        if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); editPptx(item); });
         // Menu Edit/Delete là của THƯ VIỆN: mục ảnh/video/YouTube không phải bài trong thư viện nên không mở.
         div.oncontextmenu = (e) => { e.preventDefault(); if (!item.isMediaOnly) showContextMenu(e, item, true); };
 
@@ -5696,6 +5828,11 @@ function markLiveCleared(on) {
 
 function setLiveCleared(on) {
     markLiveCleared(on);
+    if (pptLive) {   // Clear: Screen Live (chỉ nền) nổi lên trên trình chiếu; bỏ Clear thì trình chiếu hiện lại đúng chỗ
+        pptCommand(liveTextCleared ? 'hide' : 'show');
+        updateLiveOutput('');
+        return;
+    }
     if (ytLive && ytLive.mode === 'file') {   // video file: ẩn + tạm dừng (bấm Clear lại thì phát tiếp), không tắt hẳn
         window.electronAPI.liveSendYoutube({ action: liveTextCleared ? 'hide' : 'show' });
         updateLiveOutput('');
@@ -5787,7 +5924,7 @@ function loadToPreview(song) {
         currentPreviewStyle = normalizeSlideStyle({});
         if (song.type === 'video') showFileStage(song, currentSlides[0].media.url);
         renderPreview();
-        updatePreviewOutput('');
+        updatePreviewOutput(song.type === 'pptx' ? '▶ ' + song.title : '');
         return;
     }
 
@@ -5926,6 +6063,8 @@ function goLiveSlide(index) {
     if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentScheduleIndex === currentLiveScheduleIndex) { ytHintUseMonitor(); return; }
     if (videoBlocked(liveSlides[index])) return;
     stopYoutube(false);
+    if (isPptSlide(liveSlides[index])) { startPptxLive(liveSlides[index].pptx.name, index + 1); return; }
+    stopPptxLive();
     currentLiveIndex = index;
     currentLiveSlideIndex = index;
     const slide = liveSlides[index];
@@ -5959,6 +6098,8 @@ function goLive(slide) {
     // Called from goLiveFromPreview / liveCurrent (single slide)
     if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentLiveScheduleIndex === currentScheduleIndex) { ytHintUseMonitor(); return; }
     stopYoutube(false);
+    if (isPptSlide(slide)) { startPptxLive(slide.pptx.name, 1); return; }
+    stopPptxLive();
     currentLiveStyle = normalizeSlideStyle(currentPreviewStyle); // Đồng bộ style sang live
     liveSlides = [...currentSlides];
     currentLiveIndex = currentPreviewIndex;
@@ -5985,6 +6126,7 @@ function renderLiveSlides() {
     const container = document.getElementById('live-slides-container');
     if (!container) return;
     container.innerHTML = '';
+    if (pptLive && pptLive.count) container.appendChild(pptStepBar());
     liveSlides.forEach((slide, index) => {
         const div = document.createElement('div');
         const isActive = index === currentLiveIndex;
@@ -6241,6 +6383,7 @@ function toggleMonitor(name) {
 }
 
 function updateMediaMonitorOutput(content, nextVerse = '') {
+    if (pptLive) { content = pptMonitorText(); nextVerse = ''; }
     if (liveTextCleared) { content = ''; nextVerse = ''; }   // khung xem Live phản ánh đúng màn chiếu
     const mediaText = document.getElementById('media-monitor-lyrics-text');
     if (mediaText) {
@@ -6477,7 +6620,7 @@ function showMediaDropMenu(x, y, scheduleIndex, mediaItem) {
             <span class="text-[10px] font-bold" style="color:#7c3aed;">SET</span> Thêm vào bộ ảnh
         </div>`);
     }
-    if (target && (target.type === 'image' || target.type === 'video')) menu.querySelector('[data-action="bg"]').remove();
+    if (target && ScheduleMedia.isItem(target)) menu.querySelector('[data-action="bg"]').remove();
 
     menu.querySelectorAll('.media-drop-option').forEach(opt => {
         opt.addEventListener('mouseenter', () => opt.style.backgroundColor = '#eff6ff');
@@ -6565,6 +6708,7 @@ function updateInAppLiveBackground(background) {
 
 function sendToLiveWindow(data) {
     if (ytLive && typeof data.text === 'string' && data.text) stopYoutube(false);   // có chữ mới cần chiếu → tắt video/nhạc
+    if (pptLive && !liveTextCleared && typeof data.text === 'string' && data.text) stopPptxLive();
     // Đang Clear: mọi đường gửi chữ đều đi qua đây, nên chặn một chỗ là đủ (cả phụ đề OBS).
     if (liveTextCleared && typeof data.text === 'string' && data.text) data = { ...data, text: '', rich: null, nextVerse: '' };
     // gửi chữ của đúng slide đang chiếu → kèm định dạng của slide đó (mọi nơi gọi chỉ truyền text)
@@ -7177,7 +7321,7 @@ async function openSchedule() {
 
 // --- Live Window State ---
 window.electronAPI.onLiveWindowOpened(() => { isLiveWindowOpen = true; });
-window.electronAPI.onLiveWindowClosed(() => { isLiveWindowOpen = false; stopYoutube(false); renderYtBar(); });   // preload gỡ listener cũ khi đăng ký lại → chỉ đăng ký MỘT chỗ
+window.electronAPI.onLiveWindowClosed(() => { isLiveWindowOpen = false; stopYoutube(false); if (pptLive) { stopPptxLive(); clearPptPanel(); } renderYtBar(); });   // preload gỡ listener cũ khi đăng ký lại → chỉ đăng ký MỘT chỗ
 
 function showLiveNotice(message) {
     document.getElementById('live-notice')?.remove();
@@ -7323,6 +7467,11 @@ window.addEventListener('keydown', (e) => {
 
     const keys = globalSettings.shortcuts || {};
     if (e.overlayWasOpen) return;
+    if (pptLive) {   // tiến/lùi = một lần bấm trong PowerPoint (hiệu ứng từng dòng), không phải nhảy cả slide
+        const next = e.key === keys.nextSlide || e.key === 'PageDown' || (keys.nextSlide === 'ArrowRight' && (e.key === 'ArrowDown' || e.key === ' '));
+        const prev = e.key === keys.prevSlide || e.key === 'PageUp' || (keys.prevSlide === 'ArrowLeft' && e.key === 'ArrowUp');
+        if (next || prev) { pptCommand(next ? 'next' : 'prev'); e.preventDefault(); return; }
+    }
     if (liveSlides.length > 0) {
         if (e.key === keys.nextSlide || (keys.nextSlide === 'ArrowRight' && (e.key === 'ArrowDown' || e.key === ' '))) {
             if (currentLiveIndex < liveSlides.length - 1) goLiveSlide(currentLiveIndex + 1);
