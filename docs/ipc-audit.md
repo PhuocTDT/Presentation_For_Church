@@ -1,6 +1,6 @@
 # Audit IPC (main process)
 
-Ngày lập: 2026-10-03. Cập nhật: 2026-12-22. Phạm vi: 88 `ipcMain.handle` trong `main.js` (sau khi gỡ 4 handler chết ở mục 3). Mục đích: ghi rõ mỗi handler cho renderer đụng tới tài nguyên nào, tin tham số nào, và đã/chưa được bảo vệ ra sao. Đây là một phần của B-03/B-16 trong `docs/microsoft-store-readiness.md`.
+Ngày lập: 2026-10-03. Cập nhật: 2026-12-22. Phạm vi: 92 `ipcMain.handle` trong `main.js` (sau khi gỡ 4 handler chết ở mục 3). Mục đích: ghi rõ mỗi handler cho renderer đụng tới tài nguyên nào, tin tham số nào, và đã/chưa được bảo vệ ra sao. Đây là một phần của B-03/B-16 trong `docs/microsoft-store-readiness.md`.
 
 **Mức đọc code:** 🔍 = đã đọc thân handler; 📝 = chỉ phân loại theo tên/chữ ký (cần đọc thêm trước khi coi là "đã audit xong"). Bảng này **chưa phải audit đầy đủ**: khoảng 40% handler ở mức 📝.
 
@@ -76,7 +76,10 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `save-schedule-to-path` | `{filePath, data}` | **ghi file** | Đuôi `.bcsch` **và** phải nằm trong `approvedSchedulePaths` (mới) | Vừa | 🔍 | Trước đây ghi được mọi đường dẫn `.bcsch`. |
 | `import-media` | — | dialog → copy vào thư mục media | Dialog của main, lọc đuôi | Thấp | 📝 | |
 | `load-media` | — | liệt kê thư mục media | Gốc = `mediaPath` (đã khóa bằng `approvedMediaFolders`) | Thấp | 📝 | |
-| `open-live-window`, `close-live-window` | `bounds` | cửa sổ | `sanitizeLiveWindowBounds` | Thấp | 🔍 | |
+| `open-live-window`, `close-live-window` | `anchorRect` | cửa sổ | ép số + `sanitizeLiveWindowBounds`, kẹp trong nửa vùng làm việc | Thấp | 🔍 | |
+| `list-displays` | — | thông tin màn hình | Không nhận tham số | Thấp | 🔍 | |
+| `obs-get-status`, `obs-set` | `{enabled,band,size}` | **mở cổng 127.0.0.1** | Chỉ nhận boolean và `s|m|l` | Vừa | 🔍 | Máy chủ xem `src/obs/server.js`; mặc định tắt. |
+| `obs-open-window` | — | cửa sổ tải URL cục bộ | Không preload, sandbox | Thấp | 🔍 | |
 | `live-send-content`, `live-send-background`, `live-send-clear` | `d` | chuyển tiếp sang live window | Không kiểm tra nội dung; live.html phải escape khi render | Vừa | 🔍 | Live window có `app-media://`; nội dung từ `.bcsch` không tin cậy → đã có chặn path traversal ở protocol. |
 | `youtube-resolve` | `link` | gọi mạng (oEmbed `youtube.com`) | `parseYouTubeId` (allowlist host, ID 11 ký tự), timeout 6s, giới hạn 64KB, lọc tiêu đề | Vừa | 🔍 | |
 | `live-send-youtube` | `{action,id,start,sec,vol}` | chuyển tiếp sang live window | Allowlist `action`, `isValidId`, ép kiểu và kẹp khoảng số | Thấp | 🔍 | |

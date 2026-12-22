@@ -216,6 +216,27 @@
  "Lỗi khi đổi thư mục:": "Error changing folder:",
  "Lỗi không xác định": "Unknown error",
  "Lỗi:": "Error:",
+ "Màn hình chiếu": "Projection screen",
+ "Screen Live tự chuyển sang TV khi bạn cắm vào (Windows phải ở chế độ Extend).": "Screen Live moves to the TV when you plug it in (Windows must be in Extend mode).",
+ "Tự động (ưu tiên TV / máy chiếu)": "Automatic (prefer TV / projector)",
+ "Màn đã chọn (đang không kết nối)": "Selected screen (not connected)",
+ "Chưa thấy TV/màn phụ: Screen Live đang hiện khung nhỏ. Cắm HDMI rồi nhấn Win+P chọn \"Extend\", màn chiếu sẽ tự chuyển sang TV.": "No TV or second screen found: Screen Live is shown as a small window. Plug in HDMI, press Win+P and pick \"Extend\"; the projection will move to the TV by itself.",
+ "Bấm để đóng": "Click to close",
+ "Phụ đề dưới cho OBS khi phát trực tiếp": "Lower-third captions for OBS live streaming",
+ "Phụ đề dưới cho OBS": "Lower-third captions for OBS",
+ "Lời bài hát và câu Kinh Thánh hiện ở đáy màn hình, luôn cùng nội dung với Screen Live. Không che hình của camera.": "Lyrics and Bible verses appear at the bottom of the frame, always matching Screen Live, without covering the camera picture.",
+ "Bật phụ đề dưới": "Enable lower-third captions",
+ "Sao chép": "Copy",
+ "Trong OBS: Sources → + → Browser → dán địa chỉ trên, Width 1920, Height 1080. Nền trong suốt sẵn.": "In OBS: Sources → + → Browser → paste the address above, Width 1920, Height 1080. The background is already transparent.",
+ "Cỡ chữ": "Text size",
+ "Nhỏ": "Small",
+ "Vừa": "Medium",
+ "Lớn": "Large",
+ "Nền mờ sau chữ": "Shaded box behind text",
+ "Mở cửa sổ nền xanh": "Open green-screen window",
+ "OBS đang kết nối.": "OBS is connected.",
+ "Chưa có OBS nào kết nối.": "OBS is not connected yet.",
+ "Đã sao chép địa chỉ phụ đề.": "Caption address copied.",
  "Monitor khi không có màn hình phụ": "Monitor without a second display",
  "Màu chữ": "Text color",
  "Màu chữ mặc định": "Default text color",
@@ -451,6 +472,18 @@
  "🔄 Tự động quét & Đồng bộ bản cũ": "🔄 Auto-scan & sync old version"
 };
   var RULES = [
+ [
+  "^Không mở được: (.*)$",
+  "Could not start: $1"
+ ],
+ [
+  "^Màn (\\d+): (.*)màn ngoài(.*)$",
+  "Screen $1: $2external$3"
+ ],
+ [
+  "^Màn (\\d+): (.*)$",
+  "Screen $1: $2"
+ ],
  [
   "^(\\d+) thành viên đang online$",
   "$1 members online"

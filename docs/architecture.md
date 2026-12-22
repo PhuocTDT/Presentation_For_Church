@@ -54,6 +54,10 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 
 Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Monitor**. `index.html` dựng iframe xem trước; `live.html` phát video (hoặc chỉ hiện tên ở chế độ "Chỉ phát nhạc"). Lệnh đi qua IPC `live-send-youtube`; main lấy tên video qua oEmbed và gán `Referer` cho `youtube-nocookie.com`. Đây là phần duy nhất của màn chiếu cần Internet. Chi tiết: `docs/data-contracts.md` mục Schedule.
 
+### Màn chiếu và phụ đề OBS
+
+Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển khi cắm/rút TV. Cùng gói nội dung gửi cho Screen Live được đẩy vào máy chủ phụ đề cục bộ `src/obs/server.js` để OBS dùng làm Browser Source. Chi tiết: `docs/data-contracts.md`.
+
 ## Mô hình bảo mật (tóm tắt)
 
 - **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (không nạp script/phông/ảnh từ ngoài; `frame-src` chỉ `youtube-nocookie.com`); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
@@ -74,6 +78,8 @@ Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Mon
 | `src/editor/` | Định dạng giàu cho bài hát, render dùng chung Preview = Projector |
 | `src/i18n/` | Dịch giao diện operator (Việt → Anh) |
 | `src/youtube-util.js` | Parse link/ID YouTube, dựng URL nhúng |
+| `src/live-display.js` | Chọn màn chiếu, cỡ cửa sổ Live khi chỉ có một màn hình |
+| `src/obs/` | Phụ đề dưới cho OBS (máy chủ cục bộ + trang hiển thị) |
 | `src/library-sync.js` | Gộp thư viện từ bản cài cũ / thư mục dữ liệu cũ |
 | `src/band-comm/relay-client.js` | Client WebSocket operator + đồng bộ thư viện/ảnh nền lên cloud + kéo bài mới chờ duyệt |
 | `src/band-comm/store.js` | Đọc/ghi `band-comm.json`, hồ sơ nút, `cloudRoomId`, `relayAdminSecret` (mã hóa) |

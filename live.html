@@ -115,6 +115,10 @@
         .hidden { display: none !important; }
         /* Viền nhận diện khi Screen Live đè lên màn hình điều khiển (main bật class này; tắt khi đã sang màn hình riêng) */
         html.frame-hint body::after { content: ""; position: fixed; inset: 0; border: 4px solid #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.55); pointer-events: none; z-index: 2147483647; }
+        /* Cửa sổ nhỏ trên máy (không có TV): nút tắt Screen Live */
+        #live-close { display: none; position: fixed; top: 8px; right: 8px; z-index: 2147483647; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(15,23,42,.75); color: #fff; font: 700 13px/26px sans-serif; cursor: pointer; opacity: .6; -webkit-app-region: no-drag; }
+        #live-close:hover { opacity: 1; background: #dc2626; }
+        html.frame-hint #live-close { display: block; }
         /* YouTube nhúng: phủ kín Live (trên chữ + nền). Chỉ tồn tại khi đang chiếu video. */
         #yt-layer { position: fixed; inset: 0; z-index: 50; background: #000; }
         #yt-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }   /* chuột không chạm vào trình phát → YouTube không bật thanh tiêu đề/nút khi rê chuột */
@@ -146,6 +150,7 @@
     <title>Screen Live</title>
 </head>
 <body>
+    <button id="live-close" type="button" title="Tắt Screen Live (Esc)" aria-label="Tắt Screen Live">✕</button>
     <div id="yt-layer" class="hidden"></div>
     <!-- Background layers (double-buffer for crossfade) -->
     <div class="buffer-a layer" id="buffer-a">
@@ -561,6 +566,8 @@
         });
 
         window.electronAPI.onLiveFrameHint((event, on) => { document.documentElement.classList.toggle('frame-hint', !!on); });
+
+        document.getElementById('live-close').addEventListener('click', () => window.electronAPI.closeLiveWindow());
 
         window.electronAPI.onLiveClear(() => {
             console.log('[Live] Clear');

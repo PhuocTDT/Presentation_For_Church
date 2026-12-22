@@ -68,7 +68,19 @@ Settings hiện lưu trong `settings.json`. Các field quan trọng gồm:
 - `autoFitText` (`true`/`false`); tự động giảm cỡ chữ khi lyric/câu Kinh Thánh dài để không tràn khung chiếu
 - `mediaPath`
 - `allowSingleDisplayLiveWindow` (`true`/`false`); cho phép mở `Screen Live` khi không có màn hình phụ và hiển thị đè lên monitor trong app
-- `liveWindowBounds` (`x`, `y`, `width`, `height`) hoặc `null`; dùng để ghi nhớ vị trí cửa sổ Live khi chỉ có một màn hình
+- `liveDisplay` (`{ id, key }` hoặc `null` = tự động): màn hình chiếu người dùng chọn; `key` = `label|rộngxcao|internal` để nhận lại khi Windows đổi `id`
+- `liveWindowUserBounds` (`x`, `y`, `width`, `height`) hoặc `null`; **do main quản lý** (renderer gửi lên bị bỏ qua), chỉ ghi khi người dùng tự kéo cửa sổ Live nhỏ. Khóa cũ `liveWindowBounds` bị xóa khi nạp
+- `obsOutput` (`{ enabled, band, size: 's'|'m'|'l' }`); **do main quản lý**, đổi qua IPC `obs-set`
+
+## Màn chiếu (Screen Live) và phụ đề dưới cho OBS
+
+- Chọn màn (`src/live-display.js`): màn người dùng chọn → màn ngoài (TV/máy chiếu) → màn không chứa cửa sổ điều khiển. Nếu cửa sổ điều khiển đang nằm trên màn chiếu thì nó được dời sang màn còn lại. Không bao giờ toàn màn hình trên màn đang điều khiển.
+- Một màn hình: cửa sổ nhỏ bằng khung Screen Monitor (`open-live-window` nhận khung đó theo tọa độ trong trang), không quá nửa vùng làm việc; có nút ✕ và phím Esc. Cắm TV vào thì tự chuyển sang toàn màn hình trên TV. Windows ở chế độ Duplicate chỉ báo một màn hình.
+- Sau mỗi lần cắm/rút, main đồng bộ ngay, đồng bộ lại sau 2,5s và kiểm tra cửa sổ đã đúng màn (thử lại tối đa 2 lần).
+- IPC: `list-displays` → `[{id,key,label,width,height,internal,primary,operator}]`.
+- **Phụ đề dưới (OBS)** — `src/obs/`: máy chủ HTTP chỉ nghe `127.0.0.1`, cổng 17321 (bận thì 17322–17326), mặc định **tắt**. `GET /` trang phụ đề (thêm `?chroma=1` để nền xanh), `GET /events` (SSE `{text,fontFamily,band,size}`), `/fonts.css`, `/fonts/*`. Chỉ GET, kiểm `Host`, không CORS.
+- Nội dung = đúng gói main chuyển cho Screen Live (`live-send-content`/`live-send-clear`), kể cả khi Screen Live đang tắt; chiếu video YouTube thì phụ đề bị xóa. Không mang nền, câu kế tiếp hay định dạng theo vùng chữ.
+- IPC: `obs-get-status`, `obs-set {enabled?,band?,size?}` → `{enabled,band,size,running,url,clients,windowOpen,error}`, `obs-open-window`.
 - `shortcuts`
 - `defaultShortcutRows`:
   - mỗi row gồm `key1`, `key2`, `key3`, `action`

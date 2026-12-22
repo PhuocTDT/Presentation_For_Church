@@ -2,6 +2,15 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-22 - Screen Live tự sang TV, không che màn điều khiển; phụ đề dưới cho OBS
+
+- **Lỗi Screen Live che màn hình máy tính, phải tắt app** — nguyên nhân: (1) rút TV làm cửa sổ toàn màn hình rơi về laptop và cỡ đó bị lưu lại; (2) TV đặt làm màn chính thì app chiếu lên laptop. Nay `src/live-display.js` không bao giờ toàn màn hình trên màn đang điều khiển, chỉ lưu cỡ khi người dùng tự kéo.
+- **Lỗi lâu lâu không đẩy sang TV** — sự kiện cắm màn đến lúc đang áp dụng dở bị bỏ qua; nay hẹn lại, đồng bộ lần hai sau 2,5s và kiểm tra lại.
+- Một màn hình: khung nhỏ bằng Screen Monitor, có nút ✕ và Esc. Cài đặt → "Màn hình chiếu" để chọn tay.
+- **Phụ đề dưới cho OBS** (nút **OBS** ở khung Live, mặc định tắt): trang cục bộ `http://127.0.0.1:17321/` làm Browser Source, đồng bộ bài hát và Kinh Thánh; có cửa sổ nền xanh cho Window Capture.
+- Test mới: `live-display`, `obs-output` (unit + e2e), `live-window.e2e`. Sửa bộ khung e2e trên Linux (tắt cả cây tiến trình, gỡ symlink).
+- **Chưa kiểm được:** cắm/rút TV thật trên Windows.
+
 ## [Chưa phát hành] 2026-12-22 - Khóa lại quyền đọc dữ liệu phòng, bổ sung chính sách riêng tư
 
 > Thứ tự triển khai: cài bản app mới cho mọi máy operator **trước**, rồi mới `npx wrangler deploy` trong `cloud/worker/` và deploy `cloud/website/`.

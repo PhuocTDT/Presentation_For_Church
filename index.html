@@ -2132,6 +2132,9 @@
                         </button>
                         <button
                             class="bg-white/20 hover:bg-white/30 text-white text-[9px] font-bold py-0.5 px-2 rounded transition-colors"
+                            onclick="openObsModal()" id="btn-obs" title="Phụ đề dưới cho OBS khi phát trực tiếp">OBS</button>
+                        <button
+                            class="bg-white/20 hover:bg-white/30 text-white text-[9px] font-bold py-0.5 px-2 rounded transition-colors"
                             onclick="clearLive()" title="Xóa văn bản (Giữ nền)">Clear</button>
                         <button
                             class="bg-red-600 hover:bg-red-500 text-white text-[9px] font-bold py-0.5 px-2 rounded transition-colors"
@@ -3136,6 +3139,15 @@
                     </select>
                   </div>
                 </div>
+                <div class="stg-row" data-search="màn hình chiếu tv máy chiếu display">
+                  <div class="stg-row-text">
+                    <div class="stg-label">Màn hình chiếu</div>
+                    <div class="stg-help">Screen Live tự chuyển sang TV khi bạn cắm vào (Windows phải ở chế độ Extend).</div>
+                  </div>
+                  <div class="stg-row-control">
+                    <select id="settings-live-display" class="stg-input"></select>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -3484,6 +3496,40 @@
       </div>
     </div>
 
+    <div class="modal-overlay" id="obs-modal" style="display:none;">
+        <div class="win-modal-container" style="width: 560px; height: auto; max-height: 85vh;">
+            <div class="bg-white px-2 py-1 flex items-center justify-between border-b border-win-border shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">subtitles</span>
+                    <span class="text-[11px] font-semibold">Phụ đề dưới cho OBS</span>
+                </div>
+                <button type="button" class="w-6 h-5 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors"
+                    onclick="closeObsModal()" title="Đóng"><span class="material-symbols-outlined text-xs">close</span></button>
+            </div>
+            <div class="p-4 bg-white space-y-3 overflow-y-auto custom-scrollbar text-[12px]">
+                <div class="text-slate-500">Lời bài hát và câu Kinh Thánh hiện ở đáy màn hình, luôn cùng nội dung với Screen Live. Không che hình của camera.</div>
+                <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="obs-enabled" onchange="setObs({ enabled: this.checked })"> Bật phụ đề dưới</label>
+                <div id="obs-body" class="space-y-3">
+                    <div class="flex gap-2">
+                        <input id="obs-url" class="flex-1 border border-win-border rounded px-2 py-1 bg-slate-50" readonly>
+                        <button type="button" class="px-3 py-1 rounded border border-win-border bg-slate-50" onclick="copyObsUrl()" id="obs-copy">Sao chép</button>
+                    </div>
+                    <div class="text-[11px] text-slate-500">Trong OBS: Sources → + → Browser → dán địa chỉ trên, Width 1920, Height 1080. Nền trong suốt sẵn.</div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="flex items-center gap-1">Cỡ chữ
+                            <select id="obs-size" class="border border-win-border rounded px-1 py-0.5" onchange="setObs({ size: this.value })">
+                                <option value="s">Nhỏ</option><option value="m">Vừa</option><option value="l">Lớn</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1"><input type="checkbox" id="obs-band" onchange="setObs({ band: this.checked })"> Nền mờ sau chữ</label>
+                        <button type="button" class="ml-auto px-3 py-1 rounded border border-win-border bg-slate-50" onclick="openObsWindow()">Mở cửa sổ nền xanh</button>
+                    </div>
+                    <div id="obs-state" class="text-[11px] text-slate-500" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="shortcuts-modal" style="display:none;">
         <div class="win-modal-container" style="width: 760px; height: auto; max-height: 85vh;">
             <div class="bg-white px-2 py-1 flex items-center justify-between border-b border-win-border shrink-0">
@@ -3662,7 +3708,7 @@
                 allowSingleDisplayLiveWindow: true,
                 showNextVerse: true,
                 autoFitText: true,
-                liveWindowBounds: null,
+                liveDisplay: null,
                 shortcuts: {
                     nextSlide: 'ArrowRight',
                     prevSlide: 'ArrowLeft',
@@ -4157,20 +4203,6 @@
         function mergeGlobalSettings(saved = {}) {
             const defaults = createDefaultGlobalSettings();
             const merged = { ...defaults, ...(saved || {}) };
-            if (saved && saved.liveWindowBounds && typeof saved.liveWindowBounds === 'object') {
-                const b = saved.liveWindowBounds;
-                const bounds = {
-                    x: Number(b.x),
-                    y: Number(b.y),
-                    width: Number(b.width),
-                    height: Number(b.height)
-                };
-                merged.liveWindowBounds = Number.isFinite(bounds.x) && Number.isFinite(bounds.y) &&
-                    Number.isFinite(bounds.width) && Number.isFinite(bounds.height) &&
-                    bounds.width >= 240 && bounds.height >= 135
-                    ? bounds
-                    : null;
-            }
             if (saved && saved.fontFamily && !saved.fontFamilySong) {
                 merged.fontFamilySong = saved.fontFamily;
             }
@@ -5798,6 +5830,7 @@
 
                 const singleDispEl = document.getElementById('settings-allow-single-display-live');
                 if (singleDispEl) singleDispEl.value = globalSettings.allowSingleDisplayLiveWindow === false ? 'off' : 'on';
+                fillLiveDisplayOptions().catch(() => {});
 
                 const nextVerseEl = document.getElementById('settings-show-next-verse');
                 if (nextVerseEl) nextVerseEl.value = globalSettings.showNextVerse === false ? 'off' : 'on';
@@ -5945,6 +5978,11 @@
             
             globalSettings.gpuAcceleration = document.getElementById('settings-gpu-acceleration').checked;
             globalSettings.allowSingleDisplayLiveWindow = document.getElementById('settings-allow-single-display-live').value === 'on';
+            const liveDispEl = document.getElementById('settings-live-display');
+            if (liveDispEl && liveDispEl.options.length) {
+                const picked = liveDispEl.selectedOptions[0];
+                globalSettings.liveDisplay = picked && picked.value ? { id: Number(picked.value), key: picked.dataset.key || '' } : null;
+            }
             globalSettings.showNextVerse = document.getElementById('settings-show-next-verse').value === 'on';
             globalSettings.autoFitText = document.getElementById('settings-auto-fit-text').checked;
             globalSettings.mediaPath = document.getElementById('settings-media-path').value;
@@ -10362,29 +10400,89 @@
         window.electronAPI.onLiveWindowOpened(() => { isLiveWindowOpen = true; });
         window.electronAPI.onLiveWindowClosed(() => { isLiveWindowOpen = false; stopYoutube(false); renderYtBar(); });   // preload gỡ listener cũ khi đăng ký lại → chỉ đăng ký MỘT chỗ
 
+        function showLiveNotice(message) {
+            document.getElementById('live-notice')?.remove();
+            const box = document.createElement('div');
+            box.id = 'live-notice';
+            box.setAttribute('role', 'status');
+            box.style.cssText = 'position:fixed;left:24px;bottom:24px;max-width:420px;z-index:99999;background:#0f172a;color:#e2e8f0;border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:10px 16px;font-size:13px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer';
+            box.textContent = message;
+            box.title = 'Bấm để đóng';
+            box.addEventListener('click', () => box.remove());
+            document.body.appendChild(box);
+            setTimeout(() => box.remove(), 9000);
+        }
+
+        // Danh sách màn hình trong Cài đặt → Chung → "Màn hình chiếu".
+        async function fillLiveDisplayOptions() {
+            const select = document.getElementById('settings-live-display');
+            if (!select) return;
+            const displays = await window.electronAPI.listDisplays();
+            const saved = globalSettings.liveDisplay;
+            const options = [new Option('Tự động (ưu tiên TV / máy chiếu)', '')];
+            displays.forEach((d, i) => {
+                const kind = d.internal ? 'laptop' : 'màn ngoài';
+                const opt = new Option(`Màn ${i + 1}: ${d.label ? d.label + ' · ' : ''}${d.width}×${d.height} (${kind}${d.operator ? ', đang điều khiển' : ''})`, String(d.id));
+                opt.dataset.key = d.key;
+                options.push(opt);
+            });
+            const match = saved && (displays.find((d) => d.id === saved.id) || displays.find((d) => d.key === saved.key));
+            if (saved && !match) {
+                const opt = new Option('Màn đã chọn (đang không kết nối)', String(saved.id));
+                opt.dataset.key = saved.key;
+                options.push(opt);
+            }
+            select.replaceChildren(...options);
+            select.value = saved ? String(match ? match.id : saved.id) : '';
+        }
+
+        let obsPollTimer = null;
+        function renderObs(status) {
+            if (!status) return;
+            document.getElementById('obs-enabled').checked = status.enabled;
+            document.getElementById('obs-body').style.display = status.enabled ? '' : 'none';
+            document.getElementById('obs-url').value = status.url;
+            document.getElementById('obs-size').value = status.size;
+            document.getElementById('obs-band').checked = status.band;
+            document.getElementById('obs-state').textContent = status.error
+                ? 'Không mở được: ' + status.error
+                : status.clients > 0 ? 'OBS đang kết nối.' : 'Chưa có OBS nào kết nối.';
+            document.getElementById('btn-obs').classList.toggle('ring-1', status.enabled);
+            document.getElementById('btn-obs').classList.toggle('ring-emerald-300', status.enabled);
+        }
+        async function refreshObs() { renderObs(await window.electronAPI.obsGetStatus()); }
+        async function setObs(patch) { renderObs(await window.electronAPI.obsSet(patch)); }
+        async function openObsWindow() { renderObs(await window.electronAPI.obsOpenWindow()); }
+        async function copyObsUrl() {
+            await navigator.clipboard.writeText(document.getElementById('obs-url').value);
+            showLiveNotice('Đã sao chép địa chỉ phụ đề.');
+        }
+        function openObsModal() {
+            document.getElementById('obs-modal').style.display = 'flex';
+            refreshObs();
+            clearInterval(obsPollTimer);
+            obsPollTimer = setInterval(refreshObs, 2000);   // thấy ngay khi OBS kết nối
+        }
+        function closeObsModal() {
+            clearInterval(obsPollTimer);
+            document.getElementById('obs-modal').style.display = 'none';
+        }
+        refreshObs().catch(() => {});
+
         async function toggleLiveWindow() {
             if (isLiveWindowOpen) {
                 await window.electronAPI.closeLiveWindow();
                 isLiveWindowOpen = false;
             } else {
-                // On a single display, place the Screen Live window over the monitor surface.
+                // Một màn hình: cửa sổ Live nhỏ đúng bằng khung Screen Monitor (tọa độ trong trang, main đổi ra màn hình).
                 const container = document.getElementById('media-monitor-output-box')
                     || document.getElementById('live-slides-container');
-                let bounds = globalSettings.liveWindowBounds || null;
-                if (!bounds && container) {
-                    const rect = container.getBoundingClientRect();
-                    // Convert DOM coordinates to Screen coordinates
-                    // Screen X = Window Screen X + DOM X
-                    // Screen Y = Window Screen Y + DOM Y (including title bar approx)
-                    bounds = {
-                        x: Math.round(window.screenX + rect.left),
-                        y: Math.round(window.screenY + rect.top + (window.outerHeight - window.innerHeight)),
-                        width: Math.round(rect.width),
-                        height: Math.round(rect.height)
-                    };
-                }
+                const rect = container ? container.getBoundingClientRect() : null;
+                const anchor = rect && rect.width > 0 && rect.height > 0
+                    ? { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
+                    : null;
 
-                const openResult = await window.electronAPI.openLiveWindow(bounds);
+                const openResult = await window.electronAPI.openLiveWindow(anchor);
                 if (openResult && openResult.opened === false) {
                     if (openResult.reason === 'external-required') {
                         alert('Kết nối với màn hình chiếu để xem.');
@@ -10394,6 +10492,9 @@
                     return;
                 }
                 isLiveWindowOpen = true;
+                if (openResult && openResult.windowed) {
+                    showLiveNotice('Chưa thấy TV/màn phụ: Screen Live đang hiện khung nhỏ. Cắm HDMI rồi nhấn Win+P chọn "Extend", màn chiếu sẽ tự chuyển sang TV.');
+                }
                 // Send current live content immediately after opening
                 setTimeout(() => {
                     if (liveSlides.length > 0 && currentLiveIndex >= 0) {

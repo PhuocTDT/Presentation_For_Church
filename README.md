@@ -9,7 +9,8 @@
 - Tra cứu Kinh Thánh Tiếng Việt, import thêm bản dịch XML
 - Quản lý media (ảnh, video) làm background
 - Lịch trình thờ phượng (Schedule) với drag & drop, lưu/mở file `.bcsch`
-- Trình chiếu trực tiếp qua cửa sổ Live (HDMI/VGA), Style Templates + custom font
+- Trình chiếu trực tiếp qua cửa sổ Live (HDMI/VGA), tự chuyển sang TV khi cắm vào; một màn hình thì hiện khung nhỏ. Style Templates + custom font
+- Phụ đề dưới cho OBS khi phát trực tiếp (nút **OBS** ở khung Live): Browser Source nền trong suốt, cùng nội dung với màn chiếu
 - Tùy chỉnh font, màu sắc, kích thước, khung chữ, tự động fit text khi tràn khung
 - Video YouTube trong Schedule (thử nghiệm, cần Internet): xem trước ở Screen Monitor rồi chiếu từ mốc bất kỳ, hoặc chỉ phát nhạc
 - Chọn giao diện (8 kiểu), ngôn ngữ Việt/Anh
