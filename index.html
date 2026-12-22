@@ -2410,9 +2410,7 @@
             <span>1920x1080</span>
             <span id="cpu-usage-display">CPU: 0%</span>
         </div>
-        <div class="text-[9px] font-medium text-slate-500 dark:text-slate-400">
-            v1.0.5
-        </div>
+        <div id="app-version-footer" class="text-[9px] font-medium text-slate-500 dark:text-slate-400" data-no-i18n></div>
     </footer>
 
     <!-- Right-click Context Menu -->
@@ -5311,6 +5309,8 @@
                 window.electronAPI.getAppVersion().then(ver => {
                     const el = document.getElementById('stg-sidebar-app-version');
                     if (el && ver) el.textContent = `Presentation For Church v${ver}`;
+                    const foot = document.getElementById('app-version-footer');
+                    if (foot && ver) foot.textContent = `v${ver}`;
                 }).catch(() => {});
             }
             document.querySelectorAll('#style-template-manager-modal input, #style-template-manager-modal select').forEach(el => {
