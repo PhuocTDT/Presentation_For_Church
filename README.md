@@ -1,30 +1,32 @@
 # Presentation For Church
 
-Ứng dụng Electron trình chiếu cho nhà thờ — quản lý bài hát, Kinh Thánh (Tiếng Việt), media, lịch trình thờ phượng, và kênh giao tiếp LAN thời gian thực cho ban nhạc.
+Ứng dụng Electron trình chiếu cho nhà thờ — quản lý bài hát, Kinh Thánh (Tiếng Việt), media, lịch trình thờ phượng, và kênh liên lạc thời gian thực cho ban nhạc (qua Internet).
 
 ## Tính năng
 
 **Trình chiếu**
-- Quản lý thư viện bài hát (thêm, sửa, xóa), soạn giao diện kiểu Windows cổ điển (`edit-song.html`)
+- Quản lý thư viện bài hát (thêm, sửa, xóa); hộp Edit Song hỗ trợ định dạng theo vùng chữ (màu, cỡ, font, viền, bóng), nền vệt cọ/marker và hoạt ảnh
 - Tra cứu Kinh Thánh Tiếng Việt, import thêm bản dịch XML
 - Quản lý media (ảnh, video) làm background
 - Lịch trình thờ phượng (Schedule) với drag & drop, lưu/mở file `.bcsch`
 - Trình chiếu trực tiếp qua cửa sổ Live (HDMI/VGA), Style Templates + custom font
 - Tùy chỉnh font, màu sắc, kích thước, khung chữ, tự động fit text khi tràn khung
+- Video YouTube trong Schedule (thử nghiệm, cần Internet): xem trước ở Screen Monitor rồi chiếu từ mốc bất kỳ, hoặc chỉ phát nhạc
+- Chọn giao diện (8 kiểu), ngôn ngữ Việt/Anh
 
-**Kênh Band (giao tiếp LAN thời gian thực)**
+**Kênh Band (liên lạc thời gian thực)**
 
-Sidebar `#bandPanel` bên trong `index.html` (menu **Channel** hoặc `Ctrl+Shift+B`), kết nối điện thoại của ban nhạc/trưởng nhóm thờ phượng với máy vận hành, không cần internet:
+Sidebar `#bandPanel` bên trong `index.html` (menu **Channel** hoặc `Ctrl+Shift+B`), kết nối điện thoại của ban nhạc/trưởng nhóm thờ phượng với máy vận hành. Kênh Band cần Internet; phần trình chiếu chạy offline:
 
-- Mỗi người tự tạo bộ nút cảnh báo riêng trên điện thoại (không có bộ nút mặc định, không có mức độ ưu tiên) — bấm 1 chạm để báo, ví dụ "guitar nhỏ quá", "mic rè", "đổi bài", "chữ khó đọc vì nền"
+- Mỗi người có bộ nút cảnh báo riêng trên điện thoại (có sẵn vài nút mặc định, sửa/xóa được; không có mức độ ưu tiên) — bấm 1 chạm để báo, ví dụ "guitar nhỏ quá", "mic rè", "đổi bài", "chữ khó đọc vì nền"
 - Operator thấy cảnh báo dồn về feed, bấm vào tin nhắn là xác nhận đã tiếp nhận (không cần nút riêng); operator cũng gõ trả lời tự do
 - Toast đẩy về điện thoại, tự ẩn sau 2–3s, không có khung chat che màn hình
-- Thư viện ảnh hợp âm: điện thoại được cấp quyền "phụ trách ảnh" upload, cả nhóm xem theo yêu cầu (vuốt ngang + dot pager), operator cũng quản lý được từ sidebar
-- Soạn setlist ngay trên điện thoại, gửi về operator để nạp vào Schedule; nếu máy vận hành đang tắt, tin nhắn setlist được giữ tạm trên một relay cloud (Cloudflare Worker) rồi đồng bộ lại khi máy mở lên
+- Thư viện ảnh hợp âm: thành viên nào cũng thêm được ảnh (chỉ tự xóa ảnh mình đăng), cả nhóm xem theo yêu cầu (vuốt ngang + dot pager), operator cũng quản lý được từ sidebar
+- Soạn setlist và bài hát mới ở trang `/setlist/` (xem trước slide, lịch sử đã gửi), gửi về operator để nạp vào Schedule; nếu máy vận hành đang tắt, tin nhắn setlist được giữ tạm trên một relay cloud (Cloudflare Worker) rồi đồng bộ lại khi máy mở lên
 - Không có server nào chạy trên máy operator: cả máy operator lẫn điện thoại đều kết nối ra relay trên Cloudflare (`channel.worship-official.link`), nên ban hát vào được từ bất kỳ mạng nào (Wi-Fi hay 4G). Operator đăng nhập tài khoản trước khi dùng Kênh Band; mã QR được tạo ngay trên máy.
 - Phần mềm **không kèm sẵn** bài hát, Kinh Thánh hay ảnh/video nền: người dùng tự nhập theo `templates/import/HUONG-DAN-NHAP-DU-LIEU.md` (menu File → Tải file mẫu định dạng nhập dữ liệu).
 
-Chi tiết kiến trúc và giao thức: xem `docs/architecture.md`, `docs/data-contracts.md`, `band-comm-plan.md`.
+Chi tiết kiến trúc và giao thức: xem `docs/architecture.md`, `docs/data-contracts.md`.
 
 ## Git Clone Project
 ```bash
@@ -76,5 +78,5 @@ Các tài liệu vận hành và quy ước phát triển nằm trong `docs/`:
 - `docs/feature-workflow.md` - quy trình thêm tính năng
 - `docs/ui-guidelines.md` - chuẩn giao diện
 - `docs/data-contracts.md` - chuẩn dữ liệu và migration
-- `band-comm-plan.md` - kế hoạch/spec đầy đủ của Kênh Band
+- `band-comm-plan.md` - kế hoạch gốc của Kênh Band (lịch sử, kiến trúc LAN cũ)
 - `changelog.md` - lịch sử thay đổi

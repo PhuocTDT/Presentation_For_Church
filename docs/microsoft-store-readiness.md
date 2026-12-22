@@ -8,6 +8,8 @@ Ngày lập: 2026-10-02. Các thông tin về chính sách/giá của Microsoft 
 
 ## 0. Kết luận nhanh
 
+> **Cập nhật 2026-12-22:** đoạn dưới và bảng B1 là đánh giá gốc ngày 2026-10-02 (v3.1.8). Sau đó: B-01, B-02, B-03, B-05, B-07 đã xử lý; B-08 đã bỏ nội dung đóng gói (còn giấy phép hình vệt cọ); B-14 đã có trang chính sách riêng tư; B-04, B-18 đã mã hóa bằng `safeStorage`; B-17, B-19 đã sửa và deploy (B-17 còn ở chế độ `log`). Tiến độ từng mục: `docs/microsoft-store-checklist.md`.
+
 **Trạng thái hiện tại: NO-GO.** Có 3 nhóm blocker phải xong trước khi nộp:
 
 1. **Pháp lý/IP (B-08):** app đóng gói sẵn 5 bản Bible (gồm NIV, Bản Dịch Mới, Bản Phổ Thông), `songs.json` và bộ font CMG Sans. Chưa có bằng chứng giấy phép phân phối. Đây là lý do từ chối phổ biến nhất của Store (chính sách sở hữu trí tuệ).

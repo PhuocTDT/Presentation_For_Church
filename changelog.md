@@ -2,6 +2,15 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Tài liệu] 2026-12-22 - Đối chiếu tài liệu và tiến độ với code v3.4.0 (không đổi code)
+
+- **`docs/data-contracts.md`**: viết lại phần Kênh Band theo relay hiện tại (bỏ mô tả LAN server, mDNS, Cloudflare Tunnel, `/api/*`); ghi rõ đăng nhập tài khoản cho ban hát hiện không hoạt động và `GET /library` không xác thực; sửa câu mâu thuẫn về CSP `frame-src` của `index.html`.
+- **`docs/architecture.md`, `README.md`, `CLAUDE.md`**: bổ sung trình soạn định dạng giàu, i18n, skin, YouTube; bỏ nhắc `edit-song.html`, "LAN", "không có test".
+- **`docs/ipc-audit.md`**: 88 handler, thêm 5 handler còn thiếu.
+- **`docs/microsoft-store-checklist.md`, `docs/microsoft-store-readiness.md`**: thêm phần đối chiếu 2026-12-22, tick các mục đã có bằng chứng.
+- **`cloud/identity-plan.md`, `swot_architecture_analysis.md`, `optimizer.md`**: thêm ghi chú trạng thái.
+- Phát hiện, chưa sửa: `test/rich-model.test.mjs` có 1 ca trượt (159/160 đạt) vì đọc `main:src/schema.js` làm chuẩn so sánh, nay file đó đã `require('./editor/rich-model')`.
+
 ## [3.4.0] - YouTube nhúng: xem trước ở Screen Monitor, chiếu từ mốc bất kỳ, chế độ chỉ phát nhạc; viền nhận diện cho Screen Live
 
 > Chỉ cần bản app mới (không đổi Worker). Cần Internet khi chiếu video; app vẫn chạy offline bình thường khi không dùng.

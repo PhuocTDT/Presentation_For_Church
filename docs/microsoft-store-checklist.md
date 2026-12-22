@@ -5,6 +5,18 @@ Quy ước: 🔴 chặn nộp · 🟡 nên làm trước khi nộp · ⚪ làm �
 
 ---
 
+## ĐỐI CHIẾU VỚI REPO — 2026-12-22 (app v3.4.0)
+
+Chỉ đối chiếu được với repo; **không xem được Partner Center**, nên trạng thái ở đó vẫn là ghi nhận ngày 2026-10-03.
+
+- ⚠️ **Hạn giữ tên app khoảng 03/01/2027** (còn khoảng 12 ngày). Nếu chưa Submit, cần xem ngày chính xác trong Partner Center.
+- **Gói nộp đã cũ:** ghi chú cuối file trỏ tới `3.1.12.appx`, code đang là `3.4.0`. Cần build lại bằng `npm run build:store` từ tag `v3.4.0`.
+- `docs/drafts/` (bản nháp listing, ảnh chụp, logo Store, bảng kê bản quyền) **không có trong repo**; nếu còn thì chỉ nằm trên máy người phát hành.
+- **Chính sách riêng tư chưa nhắc YouTube** (tính năng mới ở 3.4.0: app gọi `youtube.com` và `youtube-nocookie.com`). Nên bổ sung `website/privacy.html` và deploy trước khi nộp.
+- **`GET /library?roomId=` không xác thực:** ai biết mã phòng 6 ký tự đều đọc được tên + lời toàn thư viện đã đồng bộ. Cần quyết định có khóa lại không.
+- `OPERATOR_AUTH_MODE` trong repo vẫn là `"log"` (mục 4.1).
+- `sbom/cyclonedx.json` còn ghi version 3.1.11; nên sinh lại khi build gói mới.
+
 ## LỘ TRÌNH XỬ LÝ (cập nhật 2026-10-03, theo thứ tự làm)
 
 **Trạng thái Partner Center:** Product submission "In draft" — Packages ✅ Validated/Complete (`Presentation For Church 3.1.10.appx`); Pricing and availability, Properties, Age ratings, Store listings: Not started; Submission options: Incomplete. Tên app giữ **3 tháng** (khoảng đến 03/01/2027, xem ngày chính xác trong Partner Center).
@@ -14,8 +26,7 @@ Ký hiệu: 👤 bạn làm · 🤖 tôi làm được ngay · 🤝 cần cả h
 - [ ] 👤 1.1 **Pricing and availability:** Free, chọn thị trường (Việt Nam trước nếu muốn), Public, hiển thị trên Store. *(5 phút)*
 - [x] 🤝 1.2 **Chính sách riêng tư (URL công khai)** — chặn mục Properties.  
   ↳ **ĐÃ ĐĂNG 2026-10-03** tại https://worship-official.link/privacy (200, song ngữ, email đã điền, đã kiểm trên mạng). Dùng URL này ở Partner Center → Properties.
-  - 👤 Điền: tên người/tổ chức phát hành, email liên hệ quyền riêng tư, thời hạn lưu dữ liệu, quy trình xóa tài khoản (đề xuất: xóa thủ công khi có email yêu cầu, trả lời trong N ngày).
-  - 🤖 Tôi viết bản cuối từ `docs/drafts/privacy-policy.vi.md`, tạo trang `website/privacy.html` (đúng CSP của website), và sau khi bạn đồng ý mới deploy lên `worship-official.link/privacy`.
+  ↳ trang nằm ở `website/privacy.html`.
 - [ ] 👤 1.3 **Properties:** danh mục Productivity, dán URL chính sách riêng tư, website `https://worship-official.link`. (`docs/drafts/store-listing.vi.md` mục 2)
 - [ ] 👤 1.4 **Age ratings:** trả lời bảng IARC; nhớ khai **"người dùng giao tiếp với nhau"** (Kênh Band). (mục 3 của nháp)
 - [x] 🤖 1.5 **Ảnh chụp màn hình** (ít nhất 1, nên 4–6, ≥ 1366×768): tôi chụp bằng chính app thật, dùng **file mẫu (nội dung giả)** và ảnh nền do chính tôi tạo, che mọi thông tin cá nhân — bạn không cần chụp tay. *(cần bạn đồng ý để tôi chạy app và lưu ảnh vào `docs/drafts/screenshots/`)*  
@@ -27,7 +38,8 @@ Ký hiệu: 👤 bạn làm · 🤖 tôi làm được ngay · 🤝 cần cả h
 - [ ] 👤 1.9 **Submission options:** dán lời giải trình `runFullTrust` và "Notes for certification" (mục 7 của nháp), điền tài khoản thử từ 1.8. → mục này hết "Incomplete".
 
 ### Bước 2 — Giảm rủi ro bị từ chối trước khi bấm Submit
-- [ ] 🤖 2.1 **Commit và gắn tag `v3.1.10`** để gói đã nộp khớp với mã nguồn (hiện *toàn bộ thay đổi chưa commit*, gồm cả backend đã deploy). *(chỉ làm khi bạn bảo)*
+- [x] 🤖 2.1 **Commit và gắn tag** để gói đã nộp khớp với mã nguồn.  
+  ↳ đã commit; remote có tag `v3.1.11`–`v3.4.0` (đối chiếu 2026-12-22). Gói nộp mới phải build từ tag.
 - [ ] 🤝 2.2 **Cài thử gói MSIX trên máy thật** bằng chứng chỉ tự ký (Subject `CN=7AC85BE8-EB2F-4CC6-BD67-37D5C5204F9B`): kiểm tra khởi động, dữ liệu, nhập dữ liệu, file `.bcsch`, Kênh Band, offline, gỡ cài đặt; chạy **WACK**. *(cần bạn trả lời "chạy"; tôi gỡ chứng chỉ thử sau khi xong)*
 - [ ] 👤 2.3 **Thử cửa sổ Live với máy chiếu/màn hình thứ hai** (tôi chưa kiểm chứng bằng 2 màn hình thật).
 - [ ] 👤 2.4 Kiểm tra tên trên trang app trong Partner Center trùng **"Presentation For Church"**.
@@ -46,7 +58,7 @@ Ký hiệu: 👤 bạn làm · 🤖 tôi làm được ngay · 🤝 cần cả h
 ### Bước 5 — Dọn dẹp, không chặn việc nộp
 - [ ] 🤝 5.1 **Bản cài ngoài Store (SmartScreen / Smart App Control):** gửi tôi kết quả `Get-MpComputerStatus | Select SmartAppControlState` và thông báo chặn chính xác; chọn hướng (chỉ phát cho máy tự quản lý, hoặc SignPath nếu mở nguồn).
 - [ ] 🤝 5.2 **Repo GitHub đang public và còn theo dõi `data/*.xml`, `songs.json`:** quyết định gỡ khỏi bản theo dõi (giữ lịch sử) hay xóa cả lịch sử.
-- [ ] 🤖 5.3 Bỏ `script-src 'unsafe-inline'` (chuyển ~124 inline handler sang `addEventListener`).
+- [ ] 🤖 5.3 Bỏ `script-src 'unsafe-inline'` (chuyển ~144 inline handler sang `addEventListener`).
 - [ ] 🤖 5.4 Đọc nốt ~40% handler IPC còn phân loại theo tên; whitelist khóa cho `save-settings`.
 - [x] 🤖 5.5 SBOM CycloneDX; file giấy phép riêng của Material Symbols; nâng cấp công cụ build để hết 13 cảnh báo `npm audit` (dev).  
   ↳ SBOM CycloneDX xong: `sbom/cyclonedx.json` (23 thành phần production). Giấy phép Material Symbols đã nằm trong `licenses/fonts/Apache-2.0.txt`. Còn lại: 13 cảnh báo `npm audit` ở công cụ build (cần nâng bản major).
@@ -121,20 +133,23 @@ Song song bạn làm 1.1, 1.4; tôi làm 1.5, 1.6 và viết 1.2. Việc **chậ
   ↳ prod: 0 lỗ hổng; còn 13 high thuộc chuỗi build (electron-builder, tailwind v3), chỉ vá bằng nâng major
 - [x] 🔴 Bỏ `cloudflared` khỏi bản Store (config riêng) — **B-07**  
   ↳ bỏ luôn khỏi bản thường + bỏ `postinstall`
-- [ ] ⚪ Xóa dead code: `syncBandTunnel`, `src/band-comm/server.js`, `scripts/fetch-cloudflared.js`, `vendor/cloudflared`, `postinstall`
+- [x] ⚪ Xóa dead code: `syncBandTunnel`, `src/band-comm/server.js`, `scripts/fetch-cloudflared.js`, `vendor/cloudflared`, `postinstall`  
+  ↳ đối chiếu 2026-12-22: không còn trong repo
 - [x] 🟡 Sửa `build/installer.nsh`: chỉ kill `Presentation For Church.exe`, bỏ `electron.exe` — **B-09**  
   ↳ chỉ kill đúng exe của app
 - [x] 🟡 Bỏ `edit-song.html` khỏi `files` — **B-12**
 - [x] ⚪ Bật Electron fuses (5 fuse; xem changelog)  
   ↳ đã kiểm trên bản đóng gói thật. Cố ý KHÔNG tắt `grantFileProtocolExtraPrivileges` vì app nạp giao diện từ `file://`
-- [ ] ⚪ Sinh SBOM (CycloneDX)  
-  ↳ `THIRD_PARTY_NOTICES.md` + `licenses/fonts/` đã có và được đóng gói (2026-10-03); SBOM CycloneDX chưa làm
+- [x] ⚪ Sinh SBOM (CycloneDX)  
+  ↳ `sbom/cyclonedx.json` (bản sinh ở 3.1.11); `THIRD_PARTY_NOTICES.md` + `licenses/` được đóng gói
 
 **Riêng tư & minh bạch**
-- [ ] 🔴 Viết chính sách riêng tư, đăng tại `worship-official.link/privacy` — **B-14**
-  - [ ] Dữ liệu thu thập: email, SĐT, tên hội thánh, khu vực, thư viện bài hát, tin nhắn ban hát
-  - [ ] Nơi lưu (Cloudflare, AWS), thời hạn lưu, quyền xóa/xuất, liên hệ
-- [ ] 🟡 Có luồng xóa tài khoản/dữ liệu
+- [x] 🔴 Viết chính sách riêng tư, đăng tại `worship-official.link/privacy` — **B-14**  
+  ↳ đăng 2026-10-03; còn thiếu mục YouTube (xem phần đối chiếu đầu file)
+  - [x] Dữ liệu thu thập: email, SĐT, tên hội thánh, khu vực, thư viện bài hát, tin nhắn ban hát
+  - [x] Nơi lưu (Cloudflare, AWS), thời hạn lưu, quyền xóa/xuất, liên hệ
+- [x] 🟡 Có luồng xóa tài khoản/dữ liệu  
+  ↳ yêu cầu qua email; `POST /admin/purge` + `docs/runbooks/xoa-du-lieu-nguoi-dung.md`
 - [ ] 🟡 Tham vấn pháp lý Nghị định 13/2023/NĐ-CP
 - [ ] 🟡 Thêm `SECURITY.md` (kênh báo lỗ hổng, thời gian phản hồi) — **B-15**
 - [ ] 🟡 Màn hình "Giấy phép/Third-party" trong app
@@ -206,9 +221,9 @@ Song song bạn làm 1.1, 1.4; tôi làm 1.5, 1.6 và viết 1.2. Việc **chậ
 
 ## Ghi chú trạng thái (2026-10-03)
 
-- Đã làm xong phần code của G1 (renderer, IPC, token, phụ thuộc, build). **Chưa làm:** bảng audit 82 IPC, `SECURITY.md`, chính sách riêng tư, bảng kê bản quyền (G0/B-08), Export/Import dữ liệu MSIX, G3–G5.
-- **CSP còn `unsafe-inline` cho script** vì `index.html` có ~124 inline handler (`onclick=…`) và 3 khối script inline. Vẫn chặn script/font/ảnh từ nguồn ngoài, `connect-src` chỉ `self`, `object-src`/`base-uri`/`frame-src` đóng. Bỏ `unsafe-inline` cần chuyển handler sang `addEventListener` (việc lớn, làm riêng).
-- **B-17 + B-19 (backend relay):** đã sửa trong code + test (xem `docs/microsoft-store-readiness.md`). **Chưa deploy.** Thứ tự: `wrangler deploy` (log mode) → phát hành app mới → đổi `OPERATOR_AUTH_MODE` sang `"enforce"` → deploy lại.
+- Đã làm xong phần code của G1 (renderer, IPC, token, phụ thuộc, build). **Còn lại (đối chiếu 2026-12-22):** đọc nốt bảng audit IPC (`docs/ipc-audit.md`, 88 handler), `SECURITY.md`, bảng kê bản quyền (G0/B-08: phông, hình vệt cọ ở `src/editor/brush-shapes.js` chưa rõ giấy phép), Export/Import dữ liệu MSIX, G3–G5.
+- **CSP còn `unsafe-inline` cho script** vì `index.html` có ~144 inline handler (`onclick=…`) và 3 khối script inline. Vẫn chặn script/font/ảnh từ nguồn ngoài, `connect-src` chỉ `self`, `object-src`/`base-uri` đóng, `frame-src` chỉ `youtube-nocookie.com`. Bỏ `unsafe-inline` cần chuyển handler sang `addEventListener` (việc lớn, làm riêng).
+- **B-17 + B-19 (backend relay):** đã sửa trong code + test (xem `docs/microsoft-store-readiness.md`). **Đã deploy bản log mode (2026-10-03, xem `changelog.md`).** Còn: mọi máy operator dùng app mới → đổi `OPERATOR_AUTH_MODE` sang `"enforce"` → deploy lại.
 
 - **Dữ liệu người dùng (2026-10-03):** bản phát hành không đóng gói `data/`, người dùng tự nhập theo `templates/import/`. Đã kiểm trên `.exe` đóng gói: người dùng cũ giữ nguyên dữ liệu và chạy bình thường; luồng import bài hát/Kinh Thánh đã được kiểm tra dữ liệu + test e2e (`test/data-import-flow.e2e.mjs`). Chưa kiểm: đồng bộ dữ liệu từ bản NSIS sang bản MSIX trên máy thật (cần cài gói ký thử).
 

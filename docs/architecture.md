@@ -1,6 +1,6 @@
 # Kiến Trúc
 
-> Cập nhật 2026-10-03 theo kiến trúc **hiện tại** (sau GĐ2: relay trên Cloudflare, không còn LAN server/mDNS/Cloudflare Tunnel). Các tài liệu `band-comm-plan.md` và mục "Named Tunnel" trong `docs/data-contracts.md` là **lịch sử**, không còn đúng với code.
+> Cập nhật 2026-12-22 (v3.4.0) theo kiến trúc **hiện tại** (sau GĐ2: relay trên Cloudflare, không còn LAN server/mDNS/Cloudflare Tunnel). Tài liệu `band-comm-plan.md` là **lịch sử**, không còn đúng với code.
 
 ## Tổng quan
 
@@ -16,8 +16,11 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 - `live.html`: cửa sổ trình chiếu
 - `src/schema.js`: validate/migrate bài hát/Kinh Thánh
 - `src/library-sync.js`: gộp thư viện từ các bản cài cũ trên cùng máy
+- `src/editor/`: định dạng giàu cho bài hát (mô hình + lọc dữ liệu, bộ render chung cho cả hai cửa sổ, panel theo slide, tự co chữ `text-fit.js`, hình vệt sơn, bảng màu)
+- `src/i18n/`: giao diện Việt/Anh của cửa sổ operator
+- `src/youtube-util.js`: kiểm link/ID YouTube, dùng chung main + renderer
 - `src/band-comm/`: `relay-client.js` (WebSocket operator + đồng bộ thư viện/ảnh nền lên cloud, debounce/retry), `store.js` (cấu hình Kênh Band, `relayAdminSecret` mã hóa bằng `safeStorage`), `operator-auth.js` (phiên Cognito của operator, token mã hóa), `vendor/qrcode-generator.js` (QR tạo ngay trên máy)
-- `src/css/`: `tailwind.generated.css` (Tailwind **build tĩnh**, `npm run build:css`), `google-fonts.css` (+ `fonts/google/`, tạo bằng `scripts/fetch-google-fonts.js`) — giao diện chạy offline, không nạp tài nguyên từ Internet
+- `src/css/`: `tailwind.generated.css` (Tailwind **build tĩnh**, `npm run build:css`), `ui-themes.css` (skin giao diện), `google-fonts.css` (+ `fonts/google/`, tạo bằng `scripts/fetch-google-fonts.js`) — giao diện chạy offline, không nạp tài nguyên từ Internet
 - `fonts/cmg-sans/`: phông CMG Sans (SIL OFL); giấy phép ở `THIRD_PARTY_NOTICES.md`, `licenses/`
 - `templates/import/`: file mẫu + hướng dẫn định dạng nhập dữ liệu (đóng gói theo app)
 
@@ -47,9 +50,13 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 7. **Ảnh hợp âm**: client đã join thêm được, chỉ tự xóa được ảnh mình đăng (`ownerId` so theo `profileId`); R2 tự xóa sau 4 ngày (lifecycle rule `expire-4d`).
 8. **Setlist**: điện thoại gửi `POST /setlist`; operator nhận (qua WebSocket hoặc kéo từ hộp thư cloud khi vừa mở máy) và "Nạp" thay thế toàn bộ Schedule. Các endpoint ghi dành riêng cho operator (`/library-sync`, `/setlist/ack`, `GET /setlist`, `/gallery*`) yêu cầu `X-Admin-Secret` (chế độ `OPERATOR_AUTH_MODE`, xem `cloud/worker/wrangler.toml`).
 
+### YouTube (thử nghiệm, v3.4.0)
+
+Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Monitor**. `index.html` dựng iframe xem trước; `live.html` phát video (hoặc chỉ hiện tên ở chế độ "Chỉ phát nhạc"). Lệnh đi qua IPC `live-send-youtube`; main lấy tên video qua oEmbed và gán `Referer` cho `youtube-nocookie.com`. Đây là phần duy nhất của màn chiếu cần Internet. Chi tiết: `docs/data-contracts.md` mục Schedule.
+
 ## Mô hình bảo mật (tóm tắt)
 
-- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (không nạp script/phông/ảnh từ ngoài); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
+- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (không nạp script/phông/ảnh từ ngoài; `frame-src` chỉ `youtube-nocookie.com`); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
 - **IPC:** bọc toàn bộ `ipcMain.handle` kiểm nguồn gọi; đường dẫn do renderer gửi (`save-schedule-to-path`, `import-songs-from-file`, `mediaPath`) chỉ được tin khi đã đi qua dialog của main. Bảng audit: `docs/ipc-audit.md`.
 - **Bí mật trên đĩa:** token Cognito và `relayAdminSecret` mã hóa bằng Electron `safeStorage` (DPAPI trên Windows).
 - **Đóng gói:** Electron fuses (`runAsNode`, `NODE_OPTIONS`, `--inspect` tắt; kiểm toàn vẹn `app.asar`, chỉ nạp từ asar). Dữ liệu import (JSON/XML/DOCX) được kiểm tra kích thước, schema, loại trùng theo nội dung.
@@ -64,6 +71,9 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 | `index.html` | Library, schedule, editor bài hát (modal `#song-editor-modal`, giao diện tối giản hiện đại, xem `docs/ui-guidelines.md`), preview, control live, sidebar `#bandPanel` |
 | `live.html` | Hiển thị chữ/background trên màn hình chiếu |
 | `src/schema.js` | Migrate và validate item |
+| `src/editor/` | Định dạng giàu cho bài hát, render dùng chung Preview = Projector |
+| `src/i18n/` | Dịch giao diện operator (Việt → Anh) |
+| `src/youtube-util.js` | Parse link/ID YouTube, dựng URL nhúng |
 | `src/library-sync.js` | Gộp thư viện từ bản cài cũ / thư mục dữ liệu cũ |
 | `src/band-comm/relay-client.js` | Client WebSocket operator + đồng bộ thư viện/ảnh nền lên cloud + kéo bài mới chờ duyệt |
 | `src/band-comm/store.js` | Đọc/ghi `band-comm.json`, hồ sơ nút, `cloudRoomId`, `relayAdminSecret` (mã hóa) |

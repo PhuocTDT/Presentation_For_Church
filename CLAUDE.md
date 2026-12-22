@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ui-guidelines.md`
 - `docs/data-contracts.md`
 
-Caveat: `docs/architecture.md`, `README.md`, and `band-comm-plan.md` still describe the **pre-GĐ2** Kênh Band design (LAN HTTP+WS server, mDNS, `cloudflared` Tunnel spawned by `main.js`) as if it were current. It isn't — trust the "Kênh Band" description in this file instead for that subsystem. The rest of those docs (file responsibilities, data dir layout, debugging/workflow checklists) is still accurate.
+Caveat: `band-comm-plan.md` is the original **pre-GĐ2** plan (LAN server, mDNS, `cloudflared` Tunnel) and is history only; `docs/architecture.md`, `docs/data-contracts.md` and `README.md` describe the current relay design.
 
 ## Operating Rules
 
@@ -42,7 +42,7 @@ npm run build:mac  # electron-builder --mac  (dmg)
 npm run build       # both platforms
 ```
 
-No tests or linter are configured. Manual verification is required for every change — run the app and exercise the touched flow.
+No linter and no `npm test` script are configured. Tests live in `test/` (unit: `node --test test/*.test.mjs`; `*.e2e.mjs` drive the real Electron app or a local relay). Manual verification is still required for every change — run the app and exercise the touched flow.
 
 On Windows, `npm start` fails if `ELECTRON_RUN_AS_NODE` is set in the shell environment (Electron loads as plain Node instead); unset it first if `app` comes back `undefined`.
 
@@ -89,7 +89,7 @@ The `cloudflared` binary is **gone**: the `postinstall` hook, the `extraResource
 - Settings and library data are stored in the Electron `userData` directory, not in the project root.
 - Bible XML sources may be cached per source file name.
 - Kênh Band downstream transport is **WebSocket**, not SSE — Cloudflare Tunnel buffers long-lived streaming HTTP responses, so an SSE stream would silently never deliver operator→phone messages through a tunnel.
-- Kênh Band has **no LAN exposure and no Cloudflare Tunnel** as of GĐ2 — `main.js` has no `cloudflared`/tunnel code at all any more. Both operator and phones connect outward over WebSocket to the Durable Object relay at `channel.worship-official.link`; room isolation is per-room via the Room Code, not per-installation via a private tunnel domain. `docs/data-contracts.md`'s "Named Tunnel" section documents the old pre-GĐ2 mechanism for historical/debugging reference only.
+- Kênh Band has **no LAN exposure and no Cloudflare Tunnel** as of GĐ2 — `main.js` has no `cloudflared`/tunnel code at all any more. Both operator and phones connect outward over WebSocket to the Durable Object relay at `channel.worship-official.link`; room isolation is per-room via the Room Code, not per-installation via a private tunnel domain.
 - `website/*.html` set a strict CSP (`script-src 'self'`, no `unsafe-inline`/nonce) — inline `onclick="..."` on dynamically-rendered elements fails silently (CSP violation, no visible error). Use delegated `addEventListener` + `data-*` attributes instead.
 - `index.html`'s `#song-editor-modal` was redesigned (minimal, flat colors, same visual language as the Settings modal; no gradients). All its presentation lives in one `<style id="song-editor-redesign">` block scoped under `#song-editor-modal` — see `docs/ui-guidelines.md`. It always renders on a light surface (JS sets some inline colors assuming a light background). The old standalone `edit-song.html` no longer exists.
 - The old leftover files `src/js/core.js`, `src/js/utils.js`, `src/css/styles.css` were deleted (nothing loaded them); renderer logic lives in `index.html`/`live.html`.

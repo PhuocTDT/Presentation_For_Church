@@ -1,5 +1,8 @@
 # 🚀 Optimization Roadmap - Presentation Worship
 
+> **Tiến độ (đối chiếu 2026-12-22):** đã có cache JSON cho Kinh Thánh (`bible-cache-*.json`) và ô chọn chương. Chưa thấy trong code: lazy load thumbnail media, virtual scroll thư viện bài hát.
+
+
 Tài liệu này ghi lại các chiến lược tối ưu hóa hiệu năng để đảm bảo ứng dụng chạy mượt mà khi dữ liệu thư viện (Songs, Bible, Media) tăng trưởng lớn.
 
 ---

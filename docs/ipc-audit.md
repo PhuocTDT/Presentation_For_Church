@@ -1,6 +1,6 @@
 # Audit IPC (main process)
 
-Ngày lập: 2026-10-03. Phạm vi: 80 `ipcMain.handle` trong `main.js` (sau khi gỡ 4 handler chết ở mục 3). Mục đích: ghi rõ mỗi handler cho renderer đụng tới tài nguyên nào, tin tham số nào, và đã/chưa được bảo vệ ra sao. Đây là một phần của B-03/B-16 trong `docs/microsoft-store-readiness.md`.
+Ngày lập: 2026-10-03. Cập nhật: 2026-12-22. Phạm vi: 88 `ipcMain.handle` trong `main.js` (sau khi gỡ 4 handler chết ở mục 3). Mục đích: ghi rõ mỗi handler cho renderer đụng tới tài nguyên nào, tin tham số nào, và đã/chưa được bảo vệ ra sao. Đây là một phần của B-03/B-16 trong `docs/microsoft-store-readiness.md`.
 
 **Mức đọc code:** 🔍 = đã đọc thân handler; 📝 = chỉ phân loại theo tên/chữ ký (cần đọc thêm trước khi coi là "đã audit xong"). Bảng này **chưa phải audit đầy đủ**: khoảng 40% handler ở mức 📝.
 
@@ -28,6 +28,7 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `app-menu-labels` | — | đọc | — | Thấp | 📝 | nhãn các mục menu ứng dụng (thanh menu tùy biến của skin) |
 | `app-menu-popup` | `{index,x,y}` | mở UI | — | Thấp | 📝 | mở submenu thật của menu ứng dụng tại tọa độ; chỉ số sai → `false` |
 | `app-menu-custom` | `boolean` | ghi | — | Thấp | 📝 | ẩn/hiện thanh menu gốc của HĐH của cửa sổ gọi (accelerator vẫn chạy) |
+| `refocus-page` | — | focus cửa sổ chính | Không nhận tham số | Thấp | 🔍 | chữa mất focus bàn phím |
 | `get-cpu-usage` | — | đọc | — | Thấp | 📝 | |
 | `quit-app` | — | thoát app | — | Thấp | 🔍 | |
 | `select-folder` | — | dialog thư mục | Dialog của main; ghi nhận vào `approvedMediaFolders` | Thấp | 🔍 | |
@@ -40,6 +41,7 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `save-style-template` | `payload` (object) | ghi `style-templates` | Làm sạch tên/scope/style; id tùy ý nhưng chỉ làm khóa trong JSON, không thành đường dẫn | Thấp | 🔍 | |
 | `delete-style-template` | `templateId` | ghi | `String().trim()`, lọc theo id | Thấp | 🔍 | |
 | `duplicate-style-template` | `templateId` | ghi | tương tự | Thấp | 📝 | |
+| `export-import-templates` | — | dialog thư mục → chép `templates/import/`, mở thư mục | Dialog của main; chỉ chép file trong app | Thấp | 🔍 | |
 | `get-data-path-info` | — | đọc | — | Thấp | 📝 | |
 | `open-data-folder` | — | `shell.openPath(userDataPath)` | Đường dẫn cố định phía main | Thấp | 🔍 | |
 | `change-data-folder` | — | dialog → di chuyển/đặt `userData` | Dialog của main; ghi `datadir.json` | Vừa | 🔍 | Cần kiểm thử dưới MSIX (A4). |
@@ -76,6 +78,9 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `load-media` | — | liệt kê thư mục media | Gốc = `mediaPath` (đã khóa bằng `approvedMediaFolders`) | Thấp | 📝 | |
 | `open-live-window`, `close-live-window` | `bounds` | cửa sổ | `sanitizeLiveWindowBounds` | Thấp | 🔍 | |
 | `live-send-content`, `live-send-background`, `live-send-clear` | `d` | chuyển tiếp sang live window | Không kiểm tra nội dung; live.html phải escape khi render | Vừa | 🔍 | Live window có `app-media://`; nội dung từ `.bcsch` không tin cậy → đã có chặn path traversal ở protocol. |
+| `youtube-resolve` | `link` | gọi mạng (oEmbed `youtube.com`) | `parseYouTubeId` (allowlist host, ID 11 ký tự), timeout 6s, giới hạn 64KB, lọc tiêu đề | Vừa | 🔍 | |
+| `live-send-youtube` | `{action,id,start,sec,vol}` | chuyển tiếp sang live window | Allowlist `action`, `isValidId`, ép kiểu và kẹp khoảng số | Thấp | 🔍 | |
+| `youtube-state` | `{state,cur,dur,err}` (từ Live) | chuyển tiếp sang operator | Chỉ nhận số, kẹp miền | Thấp | 🔍 | |
 
 ### 2.4 Kênh Band và tài khoản
 
@@ -86,8 +91,8 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `band-operator-auth-login`, `band-operator-auth-new-password` | `{email, password}`/`{newPassword}` | gọi `identity`, lưu token **mã hóa** | Token mã hóa `safeStorage` (mới) | Cao | 📝 | Mật khẩu đi qua renderer (không tránh được với form hiện tại). Không log mật khẩu — cần grep xác nhận. |
 | `band-operator-auth-logout` | — | xóa phiên | — | Thấp | 📝 | |
 | `band-comm-start`, `band-comm-stop`, `band-comm-status` | — | relay client | `startBandComm` kiểm `isLoggedIn()` ở main | Vừa | 🔍 (start) | |
-| `band-comm-get-config`, `band-comm-save-config` | `cfg` | đọc/ghi `band-comm.json` | `store.save` chuẩn hóa field; **`relayAdminSecret` bị lọc khỏi phản hồi và renderer không đặt được** (mới, B-18); `cloudRoomId` giữ nguyên ở main | Vừa | 🔍 | Còn `relayAdminSecret` lưu rõ trên đĩa. |
-| `band-accounts-*` (6 handler) | `payload` | gọi relay `/admin/accounts/*` | AuthZ ở server (secret của operator) | Cao | 📝 | Tạo/đổi mật khẩu/xóa tài khoản band member. Kiểm tra server từ chối khi thiếu secret (B-17). |
+| `band-comm-get-config`, `band-comm-save-config` | `cfg` | đọc/ghi `band-comm.json` | `store.save` chuẩn hóa field; **`relayAdminSecret` bị lọc khỏi phản hồi và renderer không đặt được** (mới, B-18); `cloudRoomId` giữ nguyên ở main | Vừa | 🔍 | `relayAdminSecret` mã hóa bằng `safeStorage` trên đĩa (khi HĐH hỗ trợ). |
+| `band-accounts-*` (6 handler) | `payload` | gọi relay `/admin/accounts/*` | AuthZ ở server (secret của operator) | Cao | 📝 | Relay từ chối khi sai secret (`checkAdminSecret`). **Giao diện không còn gọi và đăng nhập tài khoản không hoạt động** — ứng viên để gỡ. |
 | `band-comm-gallery-*` (6 handler) | `payload`, `id`, `ids` | upload/xóa ảnh trên relay | Kích thước/định dạng kiểm ở `relay-client.js` và server | Vừa | 🔍 (add) | Server giới hạn `MAX_IMAGE_BYTES`; xác nhận client cũng giới hạn trước khi đọc vào RAM. |
 | `band-comm-presence-list`, `band-comm-blocked-list`, `band-song-pending` | — | đọc | — | Thấp | 📝 | |
 | `band-song-reject`, `band-comm-kick`, `band-comm-block`, `band-comm-unblock` | `{webId, reason}` / `clientId` / `profileId` | gửi lệnh qua relay | 📝 | Vừa | 📝 | |
@@ -102,7 +107,7 @@ Lý do:
 - `band-comm-open-firewall` **ghi script PowerShell vào `%TEMP%\bandcomm-fw.ps1` rồi chạy nâng quyền qua UAC với `-ExecutionPolicy Bypass`**. Đường dẫn dự đoán được và nằm trong thư mục ghi được bởi tiến trình cùng người dùng: một tiến trình khác của cùng người dùng có thể ghi đè script giữa lúc ghi và lúc chạy để lấy quyền admin (khi người dùng bấm "Yes" ở UAC). Ngoài ra nó thêm luật tường lửa inbound cho app, điều Store reviewer rất dễ nghi ngờ.
 - Các handler `tunnel-*` spawn `cloudflared` (đã không còn đóng gói).
 
-Phần helper chết còn lại (`spawnAsync`, `resolveCloudflaredCmd`, `syncBandTunnel`, `src/band-comm/server.js`, `scripts/fetch-cloudflared.js`) chưa xóa; không còn đường nào từ renderer tới chúng.
+Helper chết đi kèm (`spawnAsync`, `resolveCloudflaredCmd`, `syncBandTunnel`, `src/band-comm/server.js`, `scripts/fetch-cloudflared.js`) cũng đã xóa.
 
 ## 4. Việc còn lại để coi như audit xong
 
@@ -110,5 +115,5 @@ Phần helper chết còn lại (`spawnAsync`, `resolveCloudflaredCmd`, `syncBan
 2. `save-settings`: chuyển sang whitelist khóa thay vì lưu nguyên object.
 3. Xác nhận `band-operator-auth-status` và các handler trả dữ liệu **không trả token/mật khẩu/secret** về renderer.
 4. Grep log: không `console.log` mật khẩu, token, Room Code.
-5. Bỏ `script-src 'unsafe-inline'` (refactor ~124 inline handler) để wrapper IPC thật sự có ý nghĩa chống XSS.
-6. Xóa helper chết ở mục 3.
+5. Bỏ `script-src 'unsafe-inline'` (refactor ~144 inline handler) để wrapper IPC thật sự có ý nghĩa chống XSS.
+6. Gỡ 6 handler `band-accounts-*` (và route tài khoản ở relay) nếu không định khôi phục đăng nhập tài khoản.
