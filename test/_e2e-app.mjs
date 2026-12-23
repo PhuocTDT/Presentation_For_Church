@@ -54,7 +54,8 @@ require('./main.js');
   return {
     dir,
     cleanup: () => {
-      try { fs.rmdirSync(nm); } catch (e) { /* đã gỡ */ }
+      // Windows: rmdir gỡ junction; Linux/macOS: unlink gỡ symlink. Cả hai chỉ gỡ liên kết, không đụng thư mục thật.
+      try { if (fs.lstatSync(nm).isSymbolicLink() && process.platform !== 'win32') fs.unlinkSync(nm); else fs.rmdirSync(nm); } catch (e) { /* đã gỡ */ }
       if (fs.existsSync(nm)) throw new Error('không gỡ được junction node_modules, dừng để không xóa nhầm');
       safeRm(dir, os.tmpdir(), 'pfc-e2e-app-');
     }
@@ -95,7 +96,8 @@ export async function launchApp({ appDir, instanceId, dialogQueue = [] }) {
   // Windows: cửa sổ test thường bị cửa sổ khác che → Chromium (occlusion tracking) ngừng vẽ, rAF/chụp màn hình treo ngẫu nhiên.
   // Tắt occlusion + chế độ nền để cửa sổ test luôn vẽ như đang hiển thị.
   const NO_BG = ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
-  const child = spawn(ELECTRON, [appDir, '--remote-debugging-port=' + port, '--instance=' + instanceId, ...NO_BG], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const posix = process.platform !== 'win32';   // POSIX: nhóm tiến trình riêng để lúc đóng tắt được cả cây
+  const child = spawn(ELECTRON, [appDir, '--remote-debugging-port=' + port, '--instance=' + instanceId, ...NO_BG], { env, stdio: ['ignore', 'pipe', 'pipe'], detached: posix });
   child.stdout.on('data', (d) => { log += d; });
   child.stderr.on('data', (d) => { log += d; });
 
@@ -173,9 +175,9 @@ export async function launchApp({ appDir, instanceId, dialogQueue = [] }) {
     async screenshot(file) { const s = await send('Page.captureScreenshot', { format: 'png' }); if (s.result) fs.writeFileSync(file, Buffer.from(s.result.data, 'base64')); },
     async close() {
       try { ws.close(); } catch (e) {}
-      try { child.kill(); } catch (e) {}
+      try { if (posix) process.kill(-child.pid, 'SIGKILL'); else child.kill(); } catch (e) {}
       // dừng cả cây tiến trình Electron của lần chạy này
-      try { spawn('taskkill', ['/F', '/PID', String(child.pid), '/T'], { stdio: 'ignore' }); } catch (e) {}
+      if (process.platform === 'win32') try { spawn('taskkill', ['/F', '/PID', String(child.pid), '/T'], { stdio: 'ignore' }); } catch (e) {}
       await sleep(1500);
     }
   };

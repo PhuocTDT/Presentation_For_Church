@@ -18,7 +18,8 @@ const ADMIN = 'adminsecret-' + ROOM + '-0123456789';
 const RealWS = globalThis.WebSocket;
 const opSockets = [];
 globalThis.WebSocket = class extends RealWS {
-  constructor(u, ...r) { super(u, ...r); if (String(u).includes('adminSecret=')) opSockets.push(this); }
+  // khóa operator nằm trong header (relay mới) hoặc trên URL (relay cũ)
+  constructor(u, ...r) { super(u, ...r); if (String(u).includes('adminSecret=') || r[0]?.headers?.['X-Admin-Secret']) opSockets.push(this); }
 };
 // Mạng đứt: client thấy 'close' ngay (không có close-handshake với server).
 const dropOperatorSocket = () => { const s = opSockets[opSockets.length - 1]; try { s.close(); } catch (e) {} s.dispatchEvent(new Event('close')); };

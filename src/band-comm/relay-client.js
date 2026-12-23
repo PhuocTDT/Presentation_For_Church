@@ -47,6 +47,7 @@ function createRelayClient({ store, operatorAuthStore, refreshOperatorSession, o
   let wsOpen = false;
   let wantConnected = false; // true giữa start()..stop() — phân biệt "đang cố reconnect" với "đã stop() chủ động"
   let reconnectTimer = null;
+  let wsHeaderAuth = false; // relay báo ở /admin/config: nhận khóa operator qua header
   let reconnectDelay = RECONNECT_MIN_MS;
   let lastEnvelopeId = null;
   let lastEnvelopeTs = 0; // gửi kèm `sinceTs` để server vẫn bù đúng tin mới nếu id không còn trong ring
@@ -165,6 +166,8 @@ function createRelayClient({ store, operatorAuthStore, refreshOperatorSession, o
       const j = await res.json().catch(() => ({}));
       throw new Error(j.error || `admin/config thất bại (HTTP ${res.status})`);
     }
+    const info = await res.json().catch(() => ({}));
+    wsHeaderAuth = info.wsHeaderAuth === true;
   }
 
   function scheduleReconnect() {
@@ -184,11 +187,16 @@ function createRelayClient({ store, operatorAuthStore, refreshOperatorSession, o
     if (!wantConnected) return Promise.resolve();
     const c = cfg();
     const since = lastEnvelopeId ? `&since=${encodeURIComponent(lastEnvelopeId)}&sinceTs=${lastEnvelopeTs}` : '';
-    const url = `${relayWsBase()}/api/room/${encodeURIComponent(c.room.code)}/ws?adminSecret=${encodeURIComponent(c.relayAdminSecret)}${since}`;
+    // Khóa operator đi trong header (không lọt vào URL/log). Relay bản cũ không báo wsHeaderAuth thì
+    // vẫn dùng query như trước, để app mới chạy được trong lúc Worker chưa deploy.
+    const auth = wsHeaderAuth ? '' : `adminSecret=${encodeURIComponent(c.relayAdminSecret)}`;
+    const query = (auth + since).replace(/^&/, '');
+    const url = `${relayWsBase()}/api/room/${encodeURIComponent(c.room.code)}/ws${query ? '?' + query : ''}`;
 
     let socket;
     try {
-      socket = new WebSocket(url);
+      // `headers` là mở rộng của WebSocket trong Node/Electron main (undici)
+      socket = new WebSocket(url, wsHeaderAuth ? { headers: { 'X-Admin-Secret': c.relayAdminSecret } } : undefined);
     } catch (e) {
       lastError = String(e && e.message || e);
       scheduleReconnect();
@@ -375,7 +383,8 @@ function createRelayClient({ store, operatorAuthStore, refreshOperatorSession, o
   }
   async function galleryManifest() {
     try {
-      const res = await fetch(`${roomBaseUrl()}/gallery`, { signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`${roomBaseUrl()}/gallery`, { headers: { 'X-Admin-Secret': cfg().relayAdminSecret }, signal: AbortSignal.timeout(10000) });
+      if (!res.ok) return { images: [], updatedAt: 0 };
       return await res.json();
     } catch (e) { return { images: [], updatedAt: 0 }; }
   }

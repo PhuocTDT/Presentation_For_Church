@@ -1,5 +1,8 @@
 # Kế hoạch: Định danh tập trung — Cloudflare + Cognito (hybrid)
 
+> **Ghi chú 2026-12-22:** `server.js`, `accounts.js` và đăng nhập LAN nhắc bên dưới đã bị xóa ở GĐ2. Cognito + `cloud/identity` hiện dùng cho **đăng nhập operator** và quản lý phòng; đăng nhập tài khoản cho ban hát hiện không hoạt động (xem `docs/data-contracts.md`).
+
+
 > Trạng thái: **ĐÃ TRIỂN KHAI XONG toàn bộ, không còn việc nào treo lại** (2026-09-17). Thay thế mô hình "operator tạo tài khoản cục bộ" ở `band-comm-plan.md` §11 bằng 1 danh tính dùng chung cho mọi phòng/nhà thờ — nhưng **song song, không ép buộc** (§5). **Lớp mật khẩu phòng (`room.password`/`passwordRequiredWithAccounts`, đổi tên từ `pin` — xem changelog "PIN->mật khẩu phòng") không đổi luồng gì cả** — chỉ đổi lớp "đăng nhập cá nhân là ai".
 >
 > Đã xong + verify thật (xem §6): User Pool + IAM (bước 1), domain Resend `mail.worship-official.link` đã verify + `RESEND_API_KEY` đã set (bước 2), Worker `band-identity` deploy tại `identity.worship-official.link` + 3 endpoint test bằng Cognito thật + gửi mail thật thành công (bước 3), `server.js` verify JWT offline bằng `jose`+JWKS cache — test cả đường online lẫn "ngắt fetch giữa chừng vẫn verify được" (bước 4), UI `comm/mobile/` + toggle Settings (bước 5).

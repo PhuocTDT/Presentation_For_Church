@@ -81,6 +81,10 @@ function installPermissionPolicy() {
   });
 }
 const YouTubeUtil = require('./src/youtube-util');
+const YtDownload = require('./src/youtube-download');
+let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
+const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
+const { createObsServer, normalizeOptions: normalizeObsOptions } = require('./src/obs/server');
 const YT_EMBED_REFERER = 'https://worship-official.link/';
 
 
@@ -418,6 +422,35 @@ function bootstrapGpuAccelerationPreference() {
 }
 
 // 3. Helper Functions
+// Tên để chép file media vào thư viện: trùng tên VÀ trùng nội dung → dùng lại file cũ; trùng tên khác nội dung →
+// thêm " (2)", " (3)"… Bài hát/lịch trình trỏ tới nền theo TÊN file, ghi đè là đổi nền của chúng và mất file cũ.
+function freeMediaName(dir, sourcePath) {
+  const ext = path.extname(sourcePath);
+  const base = path.basename(sourcePath, ext);
+  const sameContent = (other) => {
+    try {
+      return fs.statSync(other).size === fs.statSync(sourcePath).size && fileSha1(other) === fileSha1(sourcePath);
+    } catch (e) { return false; }
+  };
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? base + ext : `${base} (${n})${ext}`;
+    const dest = path.join(dir, name);
+    if (!fs.existsSync(dest) || sameContent(dest)) return name;
+  }
+}
+
+// Đọc theo khối để video vài GB không phải nạp hết vào RAM.
+function fileSha1(filePath) {
+  const hash = require('crypto').createHash('sha1');
+  const buf = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    let n;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) hash.update(buf.subarray(0, n));
+  } finally { fs.closeSync(fd); }
+  return hash.digest('hex');
+}
+
 function getMediaFolderPath() {
   return (globalSettings && globalSettings.mediaPath) ? globalSettings.mediaPath : defaultMediaFolderPath;
 }
@@ -481,7 +514,7 @@ let liveBoundsSaveTimer = null;
 function persistLiveWindowBounds(bounds) {
   const normalized = sanitizeLiveWindowBounds(bounds);
   if (!normalized) return;
-  globalSettings = { ...(globalSettings || {}), liveWindowBounds: normalized };
+  globalSettings = { ...(globalSettings || {}), liveWindowUserBounds: normalized };
   clearTimeout(liveBoundsSaveTimer);
   liveBoundsSaveTimer = setTimeout(() => {
     try {
@@ -779,19 +812,10 @@ function listBibleXmlFilesForManager() {
   return result;
 }
 
-function getPreferredLiveDisplay() {
-  const displays = screen.getAllDisplays();
-  const primaryDisplay = screen.getPrimaryDisplay();
-  const currentTarget = liveWindowTargetDisplayId
-    ? displays.find(display => display.id === liveWindowTargetDisplayId)
-    : null;
-
-  if (currentTarget && currentTarget.id !== primaryDisplay.id) {
-    return currentTarget;
-  }
-
-  const externalDisplay = displays.find(display => display.id !== primaryDisplay.id);
-  return externalDisplay || primaryDisplay;
+// Màn đang chứa cửa sổ điều khiển (getNormalBounds: cửa sổ thu nhỏ trả tọa độ -32000 trên Windows).
+function getOperatorDisplay() {
+  if (mainWindow && !mainWindow.isDestroyed()) return screen.getDisplayMatching(mainWindow.getNormalBounds());
+  return screen.getPrimaryDisplay();
 }
 
 function listSystemFonts() {
@@ -816,22 +840,24 @@ function listSystemFonts() {
 
 let lastKnownMonitorCount = 0;
 let lastKnownDisplayId = null;
-let requestedLiveBounds = null;
+let liveAnchorBounds = null;   // khung Screen Monitor (tọa độ màn hình) — cỡ cửa sổ Live khi chỉ có một màn hình
 let liveWindowSyncTimer = null;
 let liveWindowSyncReason = 'unknown';
 let liveWindowSyncForce = false;
+let liveWindowVerifyTimer = null;
 let isApplyingLiveWindowState = false;
 
-function getDefaultSingleDisplayBounds(display) {
-  const bounds = display.workAreaBounds || display.bounds;
-  const w = Math.floor(bounds.width / 3);
-  const h = Math.floor(bounds.height / 3);
-  return {
-    x: bounds.x + bounds.width - w - 50,
-    y: bounds.y + 50,
-    width: w,
-    height: h
-  };
+// Renderer gửi khung Screen Monitor theo tọa độ trong trang -> đổi sang tọa độ màn hình.
+function anchorToScreenBounds(rect) {
+  if (!rect || !mainWindow || mainWindow.isDestroyed()) return null;
+  const content = mainWindow.getContentBounds();
+  const zoom = mainWindow.webContents.getZoomFactor() || 1;
+  return sanitizeLiveWindowBounds({
+    x: content.x + Number(rect.x) * zoom,
+    y: content.y + Number(rect.y) * zoom,
+    width: Number(rect.width) * zoom,
+    height: Number(rect.height) * zoom
+  });
 }
 
 function normalizeWindowBounds(bounds) {
@@ -848,29 +874,43 @@ function areBoundsEqual(a, b) {
 
 function computeDesiredLiveWindowState() {
   const displays = screen.getAllDisplays();
-  const monitorCount = displays.length;
-  const display = getPreferredLiveDisplay();
-  if (!display) return null;
+  if (!displays.length) return null;
+  const operator = getOperatorDisplay();
+  const { display, moveOperatorTo } = chooseLiveDisplay({
+    displays,
+    primaryId: screen.getPrimaryDisplay().id,
+    operatorDisplayId: operator && operator.id,
+    preference: globalSettings.liveDisplay
+  });
+  if (display) {
+    return { monitorCount: displays.length, targetId: display.id, bounds: { ...display.bounds }, shouldFullscreen: true, skipTaskbar: true, moveOperatorTo };
+  }
+  const bounds = windowedLiveBounds({
+    workArea: operator.workArea || operator.bounds,
+    userBounds: sanitizeLiveWindowBounds(globalSettings.liveWindowUserBounds),
+    anchor: liveAnchorBounds
+  });
+  return { monitorCount: displays.length, targetId: operator.id, bounds, shouldFullscreen: false, skipTaskbar: false, moveOperatorTo: null };
+}
 
-  const isMultiDisplay = monitorCount > 1;
-  const targetId = display.id;
-  const bounds = isMultiDisplay
-    ? { ...(display.bounds || display.workAreaBounds) }
-    : (normalizeWindowBounds(requestedLiveBounds) || getDefaultSingleDisplayBounds(display));
-
-  return {
-    monitorCount,
-    targetId,
-    bounds,
-    shouldFullscreen: isMultiDisplay,
-    skipTaskbar: isMultiDisplay
-  };
+// Cửa sổ điều khiển đang nằm trên màn sẽ chiếu (ví dụ TV được đặt làm màn chính) -> dời sang màn còn lại.
+function moveOperatorWindow(display) {
+  if (!display || !mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized()) return;
+  const area = display.workArea || display.bounds;
+  const wasMaximized = mainWindow.isMaximized();
+  if (wasMaximized) mainWindow.unmaximize();
+  const cur = mainWindow.getBounds();
+  const width = Math.min(cur.width, area.width);
+  const height = Math.min(cur.height, area.height);
+  mainWindow.setBounds({ x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round((area.height - height) / 2), width, height });
+  if (wasMaximized) mainWindow.maximize();
 }
 
 function syncLiveWindowToPreferredDisplay(reason = 'manual', force = false) {
   if (!liveWindow || liveWindow.isDestroyed()) return;
+  // Đang áp dụng dở (Windows bắn liên tiếp nhiều sự kiện khi cắm TV): HẸN LẠI, không bỏ qua.
   if (isApplyingLiveWindowState) {
-    console.log(`[LiveWindow] Skip sync while applying (${reason})`);
+    scheduleLiveWindowSync(reason, force, 300);
     return;
   }
 
@@ -897,34 +937,24 @@ function syncLiveWindowToPreferredDisplay(reason = 'manual', force = false) {
 
   if (!shouldApply) return;
 
-  console.log(`[LiveWindow] Sync ${reason}: display=${desired.targetId} multi=${desired.shouldFullscreen} force=${force}`);
+  console.log(`[LiveWindow] Sync ${reason}: display=${desired.targetId} fullscreen=${desired.shouldFullscreen} force=${force}`);
   isApplyingLiveWindowState = true;
 
   try {
+    if (desired.moveOperatorTo) moveOperatorWindow(desired.moveOperatorTo);
     if (desired.shouldFullscreen) {
-      if (displayChanged || monitorCountChanged || fullscreenChanged) {
-        if (isFullscreen) {
-          liveWindow.setFullScreen(false);
-        }
-        if (!areBoundsEqual(currentBounds, desired.bounds)) {
-          liveWindow.setBounds(desired.bounds, false);
-        }
+      if (isFullscreen && screen.getDisplayMatching(liveWindow.getBounds()).id !== desired.targetId) liveWindow.setFullScreen(false);
+      if (!liveWindow.isFullScreen()) {
+        liveWindow.setBounds(desired.bounds, false);
         liveWindow.setFullScreen(true);
       }
-      try {
-        liveWindow.setSkipTaskbar(desired.skipTaskbar);
-      } catch (e) {}
     } else {
-      if (isFullscreen) {
-        liveWindow.setFullScreen(false);
-      }
-      if (boundsChanged || displayChanged || monitorCountChanged || force) {
-        liveWindow.setBounds(desired.bounds, false);
-      }
-      try {
-        liveWindow.setSkipTaskbar(desired.skipTaskbar);
-      } catch (e) {}
+      if (isFullscreen) liveWindow.setFullScreen(false);
+      liveWindow.setBounds(desired.bounds, false);
     }
+    try {
+      liveWindow.setSkipTaskbar(desired.skipTaskbar);
+    } catch (e) {}
 
     if (!wasVisible) {
       // showInactive: màn chiếu hiện lên mà KHÔNG lấy focus của cửa sổ điều khiển (Live không nhận phím nào).
@@ -932,19 +962,40 @@ function syncLiveWindowToPreferredDisplay(reason = 'manual', force = false) {
       else liveWindow.show();
     }
 
-    if (!wasVisible || displayChanged || monitorCountChanged) {
-      liveWindow.setAlwaysOnTop(true, 'screen-saver');
-      if (desired.shouldFullscreen) {
-        try {
-          liveWindow.moveTop();
-        } catch (e) {}
-      }
+    liveWindow.setAlwaysOnTop(true, 'screen-saver');
+    if (desired.shouldFullscreen) {
+      try {
+        liveWindow.moveTop();
+      } catch (e) {}
     }
   } finally {
     setTimeout(() => {
       isApplyingLiveWindowState = false;
     }, 200);
   }
+  scheduleLiveFrameHint(500);
+  verifyLiveWindow(0);
+}
+
+// Windows đôi khi bỏ qua setBounds/setFullScreen ngay sau khi màn hình vừa cắm/rút -> kiểm tra lại và làm lại.
+function verifyLiveWindow(attempt) {
+  clearTimeout(liveWindowVerifyTimer);
+  liveWindowVerifyTimer = setTimeout(() => {
+    if (!liveWindow || liveWindow.isDestroyed()) return;
+    const desired = computeDesiredLiveWindowState();
+    if (!desired) return;
+    const bounds = liveWindow.getBounds();
+    const ok = desired.shouldFullscreen
+      ? liveWindow.isFullScreen() && screen.getDisplayMatching(bounds).id === desired.targetId
+      : !liveWindow.isFullScreen() && bounds.width <= desired.bounds.width + 2 && bounds.height <= desired.bounds.height + 2;
+    if (ok || attempt >= 2) return;
+    console.log(`[LiveWindow] Chưa đúng màn hình, thử lại lần ${attempt + 1}`);
+    if (liveWindow.isFullScreen()) liveWindow.setFullScreen(false);
+    liveWindow.setBounds(desired.bounds, false);
+    if (desired.shouldFullscreen) liveWindow.setFullScreen(true);
+    scheduleLiveFrameHint(500);
+    verifyLiveWindow(attempt + 1);
+  }, 800);
 }
 
 function scheduleLiveWindowSync(reason = 'screen-change', force = false, delay = 200) {
@@ -959,6 +1010,13 @@ function scheduleLiveWindowSync(reason = 'screen-change', force = false, delay =
     liveWindowSyncForce = false;
     syncLiveWindowToPreferredDisplay(nextReason, nextForce);
   }, delay);
+}
+
+// TV bắt tay HDMI mất vài giây: đồng bộ ngay, rồi đồng bộ lại khi độ phân giải đã ổn định.
+function onDisplaysChanged(reason) {
+  scheduleLiveWindowSync(reason, true, 250);
+  setTimeout(() => scheduleLiveWindowSync(reason + '-settled', false, 0), 2500);
+  scheduleLiveFrameHint(900);
 }
 
 function loadBundledSongsSync() {
@@ -1251,7 +1309,8 @@ function initializeData() {
       mediaPath: defaultMediaFolderPath,
       allowSingleDisplayLiveWindow: true,
       autoFitText: true,
-      liveWindowBounds: null,
+      liveWindowUserBounds: null,
+      liveDisplay: null,
       shortcuts: {
         nextSlide: 'ArrowRight',
         prevSlide: 'ArrowLeft',
@@ -1271,7 +1330,8 @@ function initializeData() {
       if (typeof globalSettings.autoFitText !== 'boolean') {
         globalSettings.autoFitText = true;
       }
-      globalSettings.liveWindowBounds = sanitizeLiveWindowBounds(globalSettings.liveWindowBounds);
+      globalSettings.liveWindowUserBounds = sanitizeLiveWindowBounds(globalSettings.liveWindowUserBounds);
+      delete globalSettings.liveWindowBounds;   // khóa cũ: có thể đang giữ cỡ toàn màn hình sau khi rút TV
     } catch (e) {
       console.error('Failed to load settings:', e);
     }
@@ -1298,18 +1358,13 @@ function updateLiveFrameHint() {
   liveWindow.webContents.send('live-frame-hint', overlap);
 }
 
-function createLiveWindow(initialBounds = null) {
+function createLiveWindow(anchorRect = null) {
+  liveAnchorBounds = anchorToScreenBounds(anchorRect) || liveAnchorBounds;
   if (liveWindow) {
-    if (initialBounds) {
-      requestedLiveBounds = sanitizeLiveWindowBounds(initialBounds) || requestedLiveBounds;
-      syncLiveWindowToPreferredDisplay('reuse-window-with-bounds', true);
-    } else {
-      syncLiveWindowToPreferredDisplay('reuse-window');
-    }
+    syncLiveWindowToPreferredDisplay('reuse-window', true);
     return;
   }
-  
-  requestedLiveBounds = sanitizeLiveWindowBounds(initialBounds) || sanitizeLiveWindowBounds(globalSettings.liveWindowBounds);
+
   const desired = computeDesiredLiveWindowState();
   if (!desired) return;
   liveWindowTargetDisplayId = desired.targetId;
@@ -1362,17 +1417,28 @@ function createLiveWindow(initialBounds = null) {
   liveWindow.setMenuBarVisibility(false);
   liveWindow.loadFile('live.html');
 
-  const updateRequestedBounds = () => {
-    if (!liveWindow || liveWindow.isDestroyed()) return;
-    const displays = screen.getAllDisplays();
-    if (displays.length === 1 && !isApplyingLiveWindowState) {
-      requestedLiveBounds = liveWindow.getBounds();
-      persistLiveWindowBounds(requestedLiveBounds);
-    }
+  // Chỉ nhớ vị trí/cỡ khi NGƯỜI DÙNG tự kéo (will-move/will-resize) ở chế độ một màn hình.
+  // Windows tự dời cửa sổ toàn màn hình về laptop khi rút TV — không được lưu cỡ đó.
+  let userDragging = false;
+  const rememberUserBounds = () => {
+    if (!userDragging || isApplyingLiveWindowState || !liveWindow || liveWindow.isDestroyed()) return;
+    if (screen.getAllDisplays().length === 1 && !liveWindow.isFullScreen()) persistLiveWindowBounds(liveWindow.getBounds());
   };
-
-  liveWindow.on('move', updateRequestedBounds);
-  liveWindow.on('resize', updateRequestedBounds);
+  liveWindow.on('will-move', () => { userDragging = true; });
+  liveWindow.on('will-resize', () => { userDragging = true; });
+  liveWindow.on('move', rememberUserBounds);
+  liveWindow.on('resize', rememberUserBounds);
+  // Đang ở cửa sổ nhỏ trên máy: Esc tắt Screen Live.
+  liveWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'Escape' && liveWindow && !liveWindow.isDestroyed() && !liveWindow.isFullScreen()) {
+      event.preventDefault();
+      liveWindow.destroy();
+    }
+  });
+  // live.html sập -> đóng hẳn (bỏ màn đen kẹt trên TV), nút Live về trạng thái tắt để bật lại.
+  liveWindow.webContents.on('render-process-gone', () => {
+    if (liveWindow && !liveWindow.isDestroyed()) liveWindow.destroy();
+  });
   liveWindow.on('move', () => scheduleLiveFrameHint(400));
   liveWindow.on('resize', () => scheduleLiveFrameHint(400));
   liveWindow.webContents.on('did-finish-load', () => scheduleLiveFrameHint(150));
@@ -1380,9 +1446,6 @@ function createLiveWindow(initialBounds = null) {
   liveWindow.once('ready-to-show', () => {
     if (!liveWindow || liveWindow.isDestroyed()) return;
     syncLiveWindowToPreferredDisplay('ready-to-show', true);
-    if (screen.getAllDisplays().length === 1) {
-      persistLiveWindowBounds(liveWindow.getBounds());
-    }
     scheduleLiveFrameHint(500);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('live-window-opened');
@@ -1393,11 +1456,80 @@ function createLiveWindow(initialBounds = null) {
     liveWindowTargetDisplayId = null;
     lastKnownMonitorCount = 0;
     lastKnownDisplayId = null;
-    requestedLiveBounds = sanitizeLiveWindowBounds(globalSettings.liveWindowBounds);
+    clearTimeout(liveWindowVerifyTimer);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('live-window-closed');
     }
   });
+}
+
+// ---- Phụ đề dưới cho OBS (src/obs/) — cùng nội dung với Screen Live ----
+let obsServer = null;
+let obsWindow = null;
+let obsError = '';
+
+function obsSettings() {
+  const o = (globalSettings && globalSettings.obsOutput) || {};
+  return { enabled: o.enabled === true, ...normalizeObsOptions(o) };
+}
+
+function getObsServer() {
+  if (!obsServer) {
+    obsServer = createObsServer({
+      rootDir: __dirname,
+      listCustomFonts: () => listCustomFonts().map((f) => ({ displayName: f.displayName, filePath: f.fullPath }))
+    });
+  }
+  return obsServer;
+}
+
+async function applyObsSettings() {
+  const s = obsSettings();
+  const server = getObsServer();
+  server.setOptions(s);
+  obsError = '';
+  if (s.enabled) {
+    try { await server.start(); } catch (e) { obsError = (e && e.message) || 'Không mở được cổng'; }
+  } else {
+    if (obsWindow && !obsWindow.isDestroyed()) obsWindow.destroy();
+    server.stop();
+  }
+}
+
+function obsStatus() {
+  const server = getObsServer();
+  return { ...obsSettings(), running: server.running, url: server.url, clients: server.clientCount, windowOpen: !!(obsWindow && !obsWindow.isDestroyed()), error: obsError };
+}
+
+async function setObsSettings(patch) {
+  const next = { ...obsSettings() };
+  if (patch && typeof patch.enabled === 'boolean') next.enabled = patch.enabled;
+  Object.assign(next, normalizeObsOptions(patch, next));
+  globalSettings = { ...(globalSettings || {}), obsOutput: next };
+  if (settingsFilePath) safeWriteSync(settingsFilePath, globalSettings);
+  await applyObsSettings();
+  return obsStatus();
+}
+
+// Cửa sổ thường (kéo, đổi cỡ, đóng được) nền xanh — cho ai muốn quay bằng Window Capture thay vì Browser Source.
+async function openObsWindow() {
+  if (!obsSettings().enabled) await setObsSettings({ enabled: true });
+  const server = getObsServer();
+  if (!server.running) return obsStatus();
+  if (obsWindow && !obsWindow.isDestroyed()) { obsWindow.focus(); return obsStatus(); }
+  obsWindow = new BrowserWindow({
+    width: 960,
+    height: 540,
+    useContentSize: true,
+    title: 'Phụ đề dưới (OBS)',
+    backgroundColor: '#00b140',
+    autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+  });
+  obsWindow.setMenuBarVisibility(false);
+  obsWindow.on('closed', () => { obsWindow = null; });
+  obsWindow.loadURL(server.url + '?chroma=1');
+  return obsStatus();
 }
 
 // ---- Band Comm: the chat channel lives as a left sidebar INSIDE index.html
@@ -1587,6 +1719,11 @@ function cleanupAndExit() {
   try {
     stopBandComm();
   } catch (e) {}
+  try { if (ytJob) ytJob.cancel(); } catch (e) {}
+  try {
+    if (obsWindow && !obsWindow.isDestroyed()) obsWindow.destroy();
+    if (obsServer) obsServer.stop();
+  } catch (e) {}
   if (liveWindow && !liveWindow.isDestroyed()) {
     try { liveWindow.destroy(); } catch (e) {}
     liveWindow = null;
@@ -1769,10 +1906,10 @@ function createWindow() {
   // never has to kill a stray process from Task Manager.
   win.on('closed', () => {
     if (mainWindow === win) {
-      const remaining = BrowserWindow.getAllWindows().filter(w => w !== liveWindow && w !== win && !w.isDestroyed());
+      const remaining = BrowserWindow.getAllWindows().filter(w => w !== liveWindow && w !== obsWindow && w !== win && !w.isDestroyed());
       mainWindow = remaining.length > 0 ? remaining[0] : null;
     }
-    const openWindows = BrowserWindow.getAllWindows().filter(w => w !== liveWindow && !w.isDestroyed());
+    const openWindows = BrowserWindow.getAllWindows().filter(w => w !== liveWindow && w !== obsWindow && !w.isDestroyed());
     if (openWindows.length === 0) {
       cleanupAndExit();
     }
@@ -1980,9 +2117,10 @@ app.whenReady().then(() => {
   if (bandOperatorAuthStore.isLoggedIn()) {
     startBandComm();
   }
-  screen.on('display-added', () => { scheduleLiveWindowSync('display-added', true, 250); scheduleLiveFrameHint(900); });
-  screen.on('display-removed', () => { scheduleLiveWindowSync('display-removed', true, 250); scheduleLiveFrameHint(900); });
-  screen.on('display-metrics-changed', () => { scheduleLiveWindowSync('display-metrics-changed', true, 250); scheduleLiveFrameHint(900); });
+  screen.on('display-added', () => onDisplaysChanged('display-added'));
+  screen.on('display-removed', () => onDisplaysChanged('display-removed'));
+  screen.on('display-metrics-changed', () => onDisplaysChanged('display-metrics-changed'));
+  applyObsSettings().catch((e) => console.error('[OBS]', e.message));
 
   // Register app-media:// protocol to serve local media files
   protocol.handle('app-media', (request) => {
@@ -2182,13 +2320,15 @@ app.whenReady().then(() => {
           incoming.mediaPath = cur || '';
         }
       }
-      const currentLiveBounds = sanitizeLiveWindowBounds(globalSettings.liveWindowBounds);
-      if (!sanitizeLiveWindowBounds(incoming.liveWindowBounds) && currentLiveBounds) {
-        incoming.liveWindowBounds = currentLiveBounds;
-      }
+      // Vị trí cửa sổ Live do main quản lý: renderer giữ bản cũ, không được ghi đè.
+      incoming.liveWindowUserBounds = sanitizeLiveWindowBounds(globalSettings.liveWindowUserBounds);
+      delete incoming.liveWindowBounds;
+      if (globalSettings.obsOutput) incoming.obsOutput = globalSettings.obsOutput; else delete incoming.obsOutput;
+      const displayPrefChanged = JSON.stringify(incoming.liveDisplay || null) !== JSON.stringify(globalSettings.liveDisplay || null);
       const prevLang = globalSettings && globalSettings.language === 'en' ? 'en' : 'vi';
       globalSettings = incoming; // Update local copy
       safeWriteSync(settingsFilePath, globalSettings);
+      if (displayPrefChanged) scheduleLiveWindowSync('display-preference', true, 50);
       // Đổi ngôn ngữ → dựng lại menu hệ điều hành (File/Edit/View/Channel/Trợ giúp) theo ngôn ngữ mới
       if ((incoming.language === 'en' ? 'en' : 'vi') !== prevLang && mainWindow && !mainWindow.isDestroyed()) setupMenu(mainWindow);
       return { success: true };
@@ -2930,19 +3070,33 @@ app.whenReady().then(() => {
     return safeWriteSync(filePath, payload.data);
   });
 
+  // Chép 1 file vào thư mục media (dùng cho Import Media và kéo thả file vào Schedule).
+  const importMediaFile = (p) => {
+    const mediaPath = getMediaFolderPath();
+    fs.mkdirSync(mediaPath, { recursive: true });
+    const name = freeMediaName(mediaPath, p);   // không ghi đè file khác đã nạp trùng tên
+    const dest = path.join(mediaPath, name);
+    if (!fs.existsSync(dest)) fs.copyFileSync(p, dest);
+    if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
+    return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
+  };
+
   ipcMain.handle('import-media', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openFile', 'multiSelections'], filters: [{ name: 'Media Files', extensions: ['jpg', 'jpeg', 'png', 'mp4', 'mov', 'm4v', 'webm'] }] });
-    const mediaPath = getMediaFolderPath();
-    if (!r.canceled && r.filePaths.length > 0) {
-      return r.filePaths.map(p => {
-        const name = path.basename(p);
-        const dest = path.join(mediaPath, name);
-        fs.copyFileSync(p, dest);
-        if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
-        return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
-      });
-    }
+    if (!r.canceled && r.filePaths.length > 0) return r.filePaths.map(importMediaFile);
     return null;
+  });
+
+  // Đường dẫn do preload lấy từ File người dùng thật sự thả vào (webUtils); vẫn chỉ nhận đúng loại media, file thường.
+  ipcMain.handle('import-dropped-media', (_e, paths) => {
+    const out = [];
+    for (const p of (Array.isArray(paths) ? paths : []).slice(0, 200)) {
+      try {
+        if (typeof p !== 'string' || !path.isAbsolute(p) || !isSupportedMedia(p) || !fs.statSync(p).isFile()) continue;
+        out.push(importMediaFile(p));
+      } catch (e) { console.warn('[Media] Không chép được file thả vào:', e.message); }
+    }
+    return out;
   });
 
   ipcMain.handle('load-media', () => {
@@ -2958,25 +3112,40 @@ app.whenReady().then(() => {
     } catch (e) { return []; }
   });
 
-  ipcMain.handle('open-live-window', (e, bounds) => {
+  ipcMain.handle('list-displays', () => {
+    const operatorId = getOperatorDisplay().id;
+    const primaryId = screen.getPrimaryDisplay().id;
+    return screen.getAllDisplays().map((d) => ({
+      id: d.id,
+      key: displayKey(d),
+      label: String(d.label || ''),
+      width: Math.round(d.bounds.width * d.scaleFactor),
+      height: Math.round(d.bounds.height * d.scaleFactor),
+      internal: !!d.internal,
+      primary: d.id === primaryId,
+      operator: d.id === operatorId
+    }));
+  });
+  ipcMain.handle('open-live-window', (e, anchorRect) => {
     const displayCount = screen.getAllDisplays().length;
     if (displayCount <= 1 && globalSettings.allowSingleDisplayLiveWindow === false) {
       return { opened: false, reason: 'external-required' };
     }
-    createLiveWindow(bounds);
-    return { opened: true };
+    createLiveWindow(anchorRect);
+    return { opened: true, windowed: displayCount <= 1 };
   });
   ipcMain.handle('close-live-window', () => {
     if (liveWindow && !liveWindow.isDestroyed()) {
-      if (screen.getAllDisplays().length === 1) {
-        persistLiveWindowBounds(liveWindow.getBounds());
-        flushLiveWindowBounds();
-      }
+      flushLiveWindowBounds();
       liveWindow.destroy();
     }
     return true;
   });
+  ipcMain.handle('obs-get-status', () => obsStatus());
+  ipcMain.handle('obs-set', (_e, patch) => setObsSettings(patch));
+  ipcMain.handle('obs-open-window', () => openObsWindow());
   ipcMain.handle('live-send-content', (e, d) => {
+    getObsServer().update(d);
     if (liveWindow && !liveWindow.isDestroyed()) {
       liveWindow.webContents.send('live-update-content', d);
     }
@@ -2987,6 +3156,7 @@ app.whenReady().then(() => {
     }
   });
   ipcMain.handle('live-send-clear', () => {
+    getObsServer().clear();
     if (liveWindow && !liveWindow.isDestroyed()) {
       liveWindow.webContents.send('live-clear');
     }
@@ -2994,7 +3164,13 @@ app.whenReady().then(() => {
 
   // ---- YouTube nhúng trên Screen Live ----
   // Renderer KHÔNG tự dựng URL: chỉ gửi ID/lệnh, main kiểm lại (allowlist lệnh + ID 11 ký tự) rồi mới chuyển cho Live.
-  const YT_ACTIONS = new Set(['load', 'play', 'pause', 'stop', 'mute', 'unmute', 'seek', 'volume']);
+  // 'load-media' = video trong thư mục media (mục Schedule "video"), dùng chung trình phát/điều khiển với YouTube đã tải.
+  const YT_ACTIONS = new Set(['load', 'load-media', 'play', 'pause', 'stop', 'mute', 'unmute', 'seek', 'volume', 'hide', 'show']);
+  const mediaVideoFile = (name) => {
+    if (typeof name !== 'string' || name !== path.basename(name) || !isVideo(name)) return null;
+    const full = path.join(getMediaFolderPath(), name);
+    try { return fs.statSync(full).isFile() ? full : null; } catch (e) { return null; }
+  };
   ipcMain.handle('youtube-resolve', async (_e, input) => {
     const id = YouTubeUtil.parseYouTubeId(input);
     if (!id) return { ok: false, error: 'invalid-link' };
@@ -3021,7 +3197,18 @@ app.whenReady().then(() => {
     if (d.action === 'load') {
       if (!YouTubeUtil.isValidId(d.id)) return false;
       msg.id = d.id;
+      getObsServer().clear();   // đang chiếu video: không để lời bài cũ đè trên sóng
       msg.start = Math.max(0, Math.min(86400, Math.floor(Number(d.start) || 0)));   // giây bắt đầu (đã chọn ở Screen Monitor)
+      const local = YtDownload.downloadedFile(ytDir(), d.id);
+      if (local) msg.file = pathToFileURL(local).toString();   // đã tải: phát file trên máy, không cần mạng (đường dẫn do main tự dựng)
+    }
+    if (d.action === 'load-media') {
+      const file = mediaVideoFile(d.name);
+      if (!file) return false;
+      getObsServer().clear();
+      msg.action = 'load'; msg.plain = true;   // video của người dùng: tạm dừng thì giữ khung hình, không phủ rèm đen
+      msg.start = Math.max(0, Math.min(86400, Math.floor(Number(d.start) || 0)));
+      msg.file = pathToFileURL(file).toString();
     }
     if (d.action === 'seek') { msg.sec = Math.max(0, Math.min(86400, Number(d.sec) || 0)); }
     if (d.action === 'volume') { msg.vol = Math.max(0, Math.min(100, Math.round(Number(d.vol) || 0))); }
@@ -3029,6 +3216,81 @@ app.whenReady().then(() => {
     liveWindow.webContents.send('live-youtube', msg);
     return true;
   });
+  // ---- Tải video YouTube về máy (src/youtube-download.js). Bản Microsoft Store không có tính năng này. ----
+  const ytDir = () => path.join(getMediaFolderPath(), 'youtube');
+  const ytToolsDir = () => path.join(userDataPath, 'tools');
+  const ytSupported = () => !process.windowsStore && !!YtDownload.SOURCES[process.platform];
+  const ytNotify = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('youtube-download-progress', ytJob ? { id: ytJob.id, percent: ytJob.percent, stage: ytJob.stage } : null);
+    }
+  };
+  const ytProgress = (stage, percent) => {
+    if (!ytJob || (ytJob.stage === stage && ytJob.percent === percent)) return;
+    ytJob.stage = stage; ytJob.percent = percent; ytNotify();
+  };
+  const ytInstallTools = (signal) => YtDownload.installTools({
+    toolsDir: ytToolsDir(), signal, fetchImpl: (url, opts) => net.fetch(url, opts),
+    onProgress: (name, percent) => ytProgress(name, percent)
+  });
+
+  ipcMain.handle('youtube-downloads', () => {
+    const supported = ytSupported();
+    return {
+      supported,
+      toolsReady: supported && YtDownload.toolsReady(ytToolsDir()),
+      job: ytJob ? { id: ytJob.id, percent: ytJob.percent, stage: ytJob.stage } : null,
+      items: supported ? YtDownload.listDownloads(ytDir()).map((x) => ({ id: x.id, title: x.title, size: x.size, url: pathToFileURL(x.file).toString() })) : []
+    };
+  });
+
+  // { id, title, installTools } hoặc { updateTools: true } (chỉ cập nhật yt-dlp). Mỗi lúc một việc.
+  ipcMain.handle('youtube-download', async (_e, d) => {
+    const update = !!(d && d.updateTools);
+    const id = d && d.id;
+    if (!ytSupported()) return { ok: false, error: 'unsupported' };
+    if (!update && !YouTubeUtil.isValidId(id)) return { ok: false, error: 'invalid-id' };
+    if (ytJob) return { ok: false, error: 'busy' };
+    if (!update && YtDownload.downloadedFile(ytDir(), id)) return { ok: true };
+    if (!update && !YtDownload.toolsReady(ytToolsDir()) && !d.installTools) return { ok: false, error: 'tools-missing' };
+    const abort = new AbortController();
+    ytJob = { id: update ? '' : id, percent: 0, stage: update || !YtDownload.toolsReady(ytToolsDir()) ? 'yt-dlp' : 'video', cancel: () => abort.abort() };
+    ytNotify();
+    try {
+      if (update || !YtDownload.toolsReady(ytToolsDir())) await ytInstallTools(abort.signal);
+      if (update) return { ok: true };
+      if (abort.signal.aborted) return { ok: false, cancelled: true };
+      const dir = ytDir();
+      fs.mkdirSync(dir, { recursive: true });
+      ytProgress('video', 0);
+      const tools = YtDownload.toolPaths(ytToolsDir());
+      const run = YtDownload.runDownload({
+        command: tools.ytdlp,
+        args: YtDownload.buildArgs({ id, outDir: dir, ffmpegDir: fs.existsSync(tools.ffmpeg) ? ytToolsDir() : null, jsRuntime: tools.node }),
+        env: process.env,
+        onProgress: (percent) => ytProgress('video', percent)
+      });
+      ytJob.cancel = run.cancel;
+      await run.promise;
+      if (!YtDownload.downloadedFile(dir, id)) return { ok: false, error: 'Không có file mp4 sau khi tải.' };
+      YtDownload.saveTitle(dir, id, d.title);
+      return { ok: true };
+    } catch (e) {
+      console.warn('[YouTube download]', e && e.message);
+      return { ok: false, cancelled: !!(e && (e.cancelled || abort.signal.aborted)), error: String((e && e.message) || e).slice(0, 300) };
+    } finally {
+      ytJob = null;
+      ytNotify();
+    }
+  });
+
+  ipcMain.handle('youtube-download-cancel', () => { if (ytJob) ytJob.cancel(); return true; });
+
+  ipcMain.handle('youtube-download-remove', (_e, id) => {
+    if (ytJob && ytJob.id === id) return false;
+    try { return YtDownload.removeDownload(ytDir(), id); } catch (e) { return false; }
+  });
+
   // Live → Operator: trạng thái trình phát (đang chạy/tạm dừng/hết/lỗi + thời gian). Chỉ nhận số/enum, không nhận chuỗi tự do.
   ipcMain.handle('youtube-state', (_e, s) => {
     if (!s || typeof s !== 'object') return false;
@@ -3288,6 +3550,25 @@ app.whenReady().then(() => {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return { error: j.error || 'Không gửi được, thử lại sau.' };
+      return { ok: true, codeSent: j.codeSent === true };   // máy chủ bản cũ gửi mật khẩu tạm, không có bước nhập mã
+    } catch (err) {
+      return { error: 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.' };
+    }
+  });
+
+  // Bước 2 của "Quên mật khẩu": đổi mật khẩu bằng mã nhận qua email.
+  ipcMain.handle('band-operator-reset-password', async (e, { email, code, newPassword } = {}) => {
+    const emailNorm = String(email || '').trim().toLowerCase();
+    if (!emailNorm || !code) return { error: 'Nhập email và mã trong thư.' };
+    if (typeof newPassword !== 'string' || newPassword.length < 8) return { error: 'Mật khẩu mới tối thiểu 8 ký tự.' };
+    try {
+      const r = await fetch(`${IDENTITY_API_BASE}/reset-password`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailNorm, code: String(code).trim(), newPassword }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return { error: j.error || 'Không đổi được mật khẩu, thử lại sau.' };
       return { ok: true };
     } catch (err) {
       return { error: 'Không kết nối được máy chủ, kiểm tra mạng rồi thử lại.' };

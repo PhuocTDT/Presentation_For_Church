@@ -786,6 +786,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const portalViewLogin = document.getElementById('portalViewLogin');
   const portalViewRegister = document.getElementById('portalViewRegister');
   const portalViewNewPassword = document.getElementById('portalViewNewPassword');
+  const portalViewReset = document.getElementById('portalViewReset');
   const portalViewCreateRoom = document.getElementById('portalViewCreateRoom');
   const portalViewDashboard = document.getElementById('portalViewDashboard');
   const portalStatus = document.getElementById('portalStatus');
@@ -877,6 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
       portalViewLogin,
       portalViewRegister,
       portalViewNewPassword,
+      portalViewReset,
       portalViewCreateRoom,
       portalViewDashboard
     ];
@@ -897,6 +899,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewName === 'login' && portalViewLogin) portalViewLogin.classList.remove('portal-hidden');
     if (viewName === 'register' && portalViewRegister) portalViewRegister.classList.remove('portal-hidden');
     if (viewName === 'newPassword' && portalViewNewPassword) portalViewNewPassword.classList.remove('portal-hidden');
+    if (viewName === 'reset' && portalViewReset) portalViewReset.classList.remove('portal-hidden');
     if (viewName === 'createRoom' && portalViewCreateRoom) portalViewCreateRoom.classList.remove('portal-hidden');
     if (viewName === 'dashboard' && portalViewDashboard) portalViewDashboard.classList.remove('portal-hidden');
   }
@@ -943,6 +946,11 @@ document.addEventListener('DOMContentLoaded', () => {
         showPortalStatus(data.error || 'Không thể gửi yêu cầu cấp lại mật khẩu. Thử lại sau.', 'err');
         return;
       }
+      if (data.codeSent) {
+        openResetView(email);
+        showPortalStatus('✓ Mã xác nhận đã được gửi tới email (kiểm tra cả mục Thư rác / Spam).', 'ok', 14000);
+        return;
+      }
       showPortalStatus('✓ Mật khẩu tạm mới đã được cấp và gửi tới email của bạn. Vui lòng kiểm tra hộp thư (cả mục Thư rác / Spam) để đăng nhập và đổi mật khẩu.', 'ok', 14000);
     } catch (err) {
       showPortalStatus('Không thể kết nối máy chủ xác thực.', 'err');
@@ -951,6 +959,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnForgotPass) {
     btnForgotPass.addEventListener('click', () => triggerForgotPassword());
+  }
+
+  function openResetView(email) {
+    setView('reset');
+    document.getElementById('resetEmail').value = email || '';
+    document.getElementById('resetCode').value = '';
+    document.getElementById('resetPasswordInput').value = '';
+  }
+  const btnHaveResetCode = document.getElementById('btnHaveResetCode');
+  if (btnHaveResetCode) btnHaveResetCode.addEventListener('click', () => openResetView((loginEmail && loginEmail.value || '').trim()));
+  const btnResetBack = document.getElementById('btnResetBack');
+  if (btnResetBack) btnResetBack.addEventListener('click', () => setView('login'));
+  const portalResetForm = document.getElementById('portalResetForm');
+  if (portalResetForm) {
+    portalResetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearPortalStatus();
+      const email = document.getElementById('resetEmail').value.trim().toLowerCase();
+      const code = document.getElementById('resetCode').value.trim();
+      const newPassword = document.getElementById('resetPasswordInput').value;
+      const submit = document.getElementById('btnResetSubmit');
+      submit.disabled = true;
+      try {
+        const res = await fetch(`${IDENTITY_API_BASE}/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, newPassword })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { showPortalStatus(data.error || 'Không đổi được mật khẩu. Vui lòng thử lại.', 'err'); return; }
+        setView('login');
+        if (loginEmail) loginEmail.value = email;
+        showPortalStatus('✓ Đổi mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.', 'ok', 8000);
+      } catch (err) {
+        showPortalStatus('Không thể kết nối máy chủ xác thực.', 'err');
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
   if (btnRegisterForgotPass) {
     btnRegisterForgotPass.addEventListener('click', () => {
@@ -1435,7 +1482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         formCreateUser.reset();
-        showPortalStatus(`✓ Đã tạo thành công user @${username}! User này có thể tham gia bất kỳ phòng Kênh Band nào.`, 'ok', 6000);
+        showPortalStatus(`✓ Đã tạo thành công user @${username}! Thành viên đăng nhập trên trang Kênh Band bằng tài khoản này (vào phòng của bạn không cần mật khẩu phòng).`, 'ok', 6000);
         loadBandUsers();
       } catch (err) {
         btnCreateUserSubmit.disabled = false;

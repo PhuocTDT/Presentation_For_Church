@@ -88,6 +88,7 @@ function normalizeSongTitle(raw) {
   return String(raw || '').replace(/[\u0000-\u001F\u007F<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SONG_TITLE_MAX);
 }
 const PENDING_LOGIN_MAX_AGE_MS = 5 * 60 * 1000; // y hệt server.js cũ
+const GLOBAL_USER_ITERATIONS = 10000; // khớp PBKDF2_ITERATIONS ở cloud/identity/src/worker.js
 
 // ---- Web Crypto helpers (Workers runtime không có Node's `crypto` module —
 // chỉ có `crypto.subtle`/`crypto.getRandomValues`, cả 2 đều async-first) ----
@@ -362,7 +363,8 @@ export class RoomRelay {
     };
     await this.ctx.storage.put('config', this.config);
     if (passwordChanged) await this.rotateSecret();
-    return json({ ok: true, config: this.config });
+    // wsHeaderAuth: báo app gửi khóa operator bằng header khi mở WebSocket (không nằm trên URL nữa).
+    return json({ ok: true, config: this.config, wsHeaderAuth: true });
   }
 
   // Cognito ID token hợp lệ VÀ email khớp chủ phòng đã đăng ký ở identity. Thiếu bản ghi
@@ -485,7 +487,10 @@ export class RoomRelay {
   // tại verify-fail ngay) — y hệt commServer.rotateSecret() cũ main.js gọi
   // sau các IPC band-accounts-*. ----
   checkAdminSecret(request) {
-    const headerSecret = request.headers.get('X-Admin-Secret') || '';
+    return this.matchesAdminSecret(request.headers.get('X-Admin-Secret') || '');
+  }
+
+  matchesAdminSecret(headerSecret) {
     if (!this.adminSecret || !headerSecret || headerSecret.length !== this.adminSecret.length) return false;
     // So sánh hằng thời gian: không lộ độ dài tiền tố đúng qua thời gian phản hồi.
     let diff = 0;
@@ -721,9 +726,56 @@ export class RoomRelay {
     return json({ needsRoomPassword: true, tempToken });
   }
 
+  // Tài khoản thành viên tạo trên portal (identity ghi KV `user:<username>`). Phòng của chính operator tạo ra
+  // tài khoản: chỉ cần tài khoản. Phòng khác: phải thêm mật khẩu phòng — ai cũng đăng ký operator được, nên
+  // một tài khoản thành viên không đủ để vào phòng người khác.
+  async handleMemberLogin(request) {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const body = await request.json().catch(() => null);
+    if (!body) return json({ error: 'bad json' }, 400);
+    const username = String(body.username || '').trim().toLowerCase();
+    const ipKey = 'login-ip:' + ip;
+    const acctKey = 'login-acct:' + username;
+    const blockedSec = Math.max(this.checkJoinBlocked(ipKey), username ? this.checkJoinBlocked(acctKey) : 0);
+    if (blockedSec > 0) {
+      return json({ error: 'Thử sai quá nhiều lần, vui lòng đợi ' + blockedSec + 's rồi thử lại' }, 429, { 'Retry-After': String(blockedSec) });
+    }
+    const fail = (error, extra) => {
+      this.recordJoinFailure(ipKey);
+      if (username) this.recordJoinFailure(acctKey);
+      return json({ error, ...extra }, 403);
+    };
+    if (String(body.code || '').trim().toUpperCase() !== this.config.code) return fail('Sai ID phòng');
+    const user = await this.globalRecord(`user:${username}`);
+    if (!user || user.active === false || !(await verifyPasswordHash(String(body.password || ''), user.passwordHash, user.passwordSalt, user.iterations || GLOBAL_USER_ITERATIONS))) {
+      return fail('Sai tên đăng nhập hoặc mật khẩu');
+    }
+    const room = await this.globalRecord(`room:${this.config.code}`);
+    const owner = String((room && room.operatorEmail) || '').trim().toLowerCase();
+    const ownMember = !!owner && owner === String(user.createdBy || '').trim().toLowerCase();
+    if (!ownMember) {
+      const roomPassword = String(body.roomPassword || '');
+      if (!roomPassword) return json({ error: 'Phòng này không phải của nhóm bạn: nhập thêm mật khẩu phòng.', needsRoomPassword: true }, 403);
+      if (roomPassword !== this.config.password) return fail('Sai mật khẩu phòng', { needsRoomPassword: true });
+    }
+    this.clearJoinAttempts(ipKey); this.clearJoinAttempts(acctKey);
+    if (this.isProfileBlocked(user.id)) return json({ error: 'Bạn đã bị chặn khỏi phòng này bởi người vận hành' }, 403);
+    return json(await this.finishLogin({ id: user.id, name: sanitizeName(user.name || user.username) }));
+  }
+
+  async globalRecord(key) {
+    try {
+      const raw = this.env && this.env.GLOBAL_USERS && await this.env.GLOBAL_USERS.get(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      console.error('Lỗi đọc bản ghi toàn cục:', e);
+      return null;
+    }
+  }
+
   async handleLogin(request) {
     if (!this.config) return json({ error: 'Phòng chưa được cấu hình' }, 404);
-    if (!this.config.accountsEnabled) return json({ error: 'not found' }, 404);
+    if (!this.config.accountsEnabled) return this.handleMemberLogin(request);
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const body = await request.json().catch(() => null);
     if (!body) return json({ error: 'bad json' }, 400);
@@ -764,23 +816,7 @@ export class RoomRelay {
     if (blockedSec > 0) {
       return json({ error: 'Thử sai quá nhiều lần, vui lòng đợi ' + blockedSec + 's rồi thử lại' }, 429, { 'Retry-After': String(blockedSec) });
     }
-    let account = await verifyAccount(this.accounts, username, body.password);
-    if (!account && this.env && this.env.GLOBAL_USERS) {
-      try {
-        const uRaw = await this.env.GLOBAL_USERS.get(`user:${username}`);
-        if (uRaw) {
-          const gu = JSON.parse(uRaw);
-          if (gu && gu.active !== false) {
-            const valid = await verifyPasswordHash(body.password, gu.passwordHash, gu.passwordSalt);
-            if (valid) {
-              account = { id: gu.id, username: gu.username, name: gu.name, active: true, mustChangePassword: false };
-            }
-          }
-        }
-      } catch (e) {
-        console.error('Lỗi tra cứu global user:', e);
-      }
-    }
+    const account = await verifyAccount(this.accounts, username, body.password);
     if (!account) {
       this.recordJoinFailure(ipKey);
       if (username) this.recordJoinFailure(acctKey);
@@ -1366,10 +1402,11 @@ export class RoomRelay {
   // y hệt hằng số `OPERATOR` ở server.js cũ (LAN) — giữ nguyên để phía
   // client (comm/mobile/app.js, main.js's onEvent taskbar-flash filter)
   // không phải đổi gì thêm khi rewire.
-  async identifyConnection(url) {
-    const adminSecret = url.searchParams.get('adminSecret');
+  async identifyConnection(url, request) {
+    // Header X-Admin-Secret (app mới). Query `adminSecret` chỉ còn cho app cũ chưa cập nhật.
+    const adminSecret = (request && request.headers.get('X-Admin-Secret')) || url.searchParams.get('adminSecret');
     if (adminSecret) {
-      if (!this.adminSecret || adminSecret !== this.adminSecret) return null;
+      if (!this.matchesAdminSecret(adminSecret)) return null;
       return { clientId: 'operator', name: 'Người chiếu máy', profileId: null, isOperator: true };
     }
     const token = url.searchParams.get('token') || '';
@@ -1378,7 +1415,7 @@ export class RoomRelay {
   }
 
   async handleWebSocketUpgrade(request, url) {
-    const ident = await this.identifyConnection(url);
+    const ident = await this.identifyConnection(url, request);
     if (!ident) return json({ error: 'unauthorized' }, 401);
 
     const pair = new WebSocketPair();
@@ -1554,7 +1591,11 @@ export class RoomRelay {
       if (request.method === 'POST' && p === '/login') return this.handleLogin(request);
       if (request.method === 'POST' && p === '/join-room') return this.handleJoinRoom(request);
       if (request.method === 'POST' && p === '/change-password') return this.handleChangePassword(request, url);
-      if (request.method === 'GET' && p === '/presence') return json({ clients: this.presenceList() });
+      // Tên người đang online và danh sách ảnh hợp âm chỉ dành cho người đã vào phòng.
+      if (request.method === 'GET' && p === '/presence') {
+        const ident = await this.verifyToken(url.searchParams.get('token') || '');
+        return ident ? json({ clients: this.presenceList() }) : json({ error: 'unauthorized' }, 401);
+      }
       if (request.method === 'GET' && p === '/whoami') {
         const ident = await this.verifyToken(url.searchParams.get('token') || '');
         return ident ? json({ ok: true }) : json({ error: 'unauthorized' }, 401);
@@ -1563,6 +1604,8 @@ export class RoomRelay {
       if (request.method === 'POST' && p === '/profile') return this.handleProfileSave(request, url);
       if (request.method === 'GET' && p === '/gallery') {
         const ident = await this.verifyToken(url.searchParams.get('token') || '');
+        // Operator (laptop) không "vào phòng" nên không có token: xác thực bằng X-Admin-Secret.
+        if (!ident && !this.checkAdminSecret(request)) return json({ error: 'unauthorized' }, 401);
         return json(await this.galleryManifest(ident ? ident.profileId : null));
       }
       if (request.method === 'POST' && p === '/gallery/add') return this.handleGalleryAdd(request, url);

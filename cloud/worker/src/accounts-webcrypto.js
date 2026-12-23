@@ -28,9 +28,9 @@ function randomHex(n) {
   return bytesToHex(bytes);
 }
 
-async function deriveHashHex(password, saltBytes) {
+async function deriveHashHex(password, saltBytes, iterations = PBKDF2_ITERATIONS) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' }, key, 256);
   return bytesToHex(new Uint8Array(bits));
 }
 
@@ -51,10 +51,10 @@ function timingSafeEqualHex(a, b) {
   return diff === 0;
 }
 
-export async function verifyPasswordHash(password, passwordHash, passwordSalt) {
+export async function verifyPasswordHash(password, passwordHash, passwordSalt, iterations) {
   if (!passwordHash || !passwordSalt) return false;
   let candidate;
-  try { candidate = await deriveHashHex(password, hexToBytes(passwordSalt)); } catch (e) { return false; }
+  try { candidate = await deriveHashHex(password, hexToBytes(passwordSalt), iterations); } catch (e) { return false; }
   return timingSafeEqualHex(candidate, passwordHash);
 }
 

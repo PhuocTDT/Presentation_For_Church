@@ -165,8 +165,18 @@ test('makeSlideRich dựng + làm sạch, rỗng → null', () => {
   assert.equal(R.makeSlideRich('Xin chào', { marks: [{ s: 0, e: 3, color: 'bad' }] }), null);
 });
 
-test('migrateItem: bài cũ (không có rich) cho kết quả y hệt schema.js gốc trên main', () => {
-  const original = req('child_process').execFileSync('git', ['show', 'main:src/schema.js'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+// Mốc so sánh là schema.js NGAY TRƯỚC khi thêm định dạng giàu (cha của d361913). Không dùng `main`:
+// main đã chứa tính năng nên không còn là "bản gốc".
+const BASELINE_REF = 'd361913~1';
+function baselineSource() {
+  try {
+    return req('child_process').execFileSync('git', ['show', BASELINE_REF + ':src/schema.js'], { encoding: 'utf8', cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e) { return null; }   // clone nông không có commit mốc
+}
+
+test('migrateItem: bài cũ (không có rich) cho kết quả y hệt schema.js trước khi có rich', (t) => {
+  const original = baselineSource();
+  if (!original) return t.skip('không có lịch sử git tới ' + BASELINE_REF);
   const m = { exports: {} };
   new Function('module', 'exports', 'require', original)(m, m.exports, (p) => req(p));
   const baseline = m.exports.migrateItem;

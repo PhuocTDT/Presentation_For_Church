@@ -82,7 +82,8 @@ try {
   LIB[1].title = 'Ơn Chúa Tuyệt Vời (đã sửa)'; LIB[1].lyrics = 'Lời đã được sửa ở desktop';
   op.syncLibraryToCloud(); // đúng hàm main.js gọi sau save-song
   // Chờ cloud thật sự nhận bản mới (trên production mỗi lượt đẩy mất vài trăm ms tới ~1s) rồi mới bấm Làm mới
-  for (let i = 0; i < 60; i++) { const j = await (await fetch(BASE + '/library?roomId=' + ROOM)).json(); if (j.songs.length === 4) break; await sleep(250); }
+  const { token: libToken } = await (await fetch(`${BASE}/api/room/${ROOM}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: ROOM, password: PASS, name: 'Test' }) })).json();
+  for (let i = 0; i < 60; i++) { const j = await (await fetch(BASE + '/library?roomId=' + ROOM, { headers: { Authorization: 'Bearer ' + libToken } })).json(); if (j.songs.length === 4) break; await sleep(250); }
   await page.click('#libRefresh');
   check('Desktop tạo bài mới -> web thấy (4 bài)', await waitText('#libInfo', /4 bài/, 8000), await $text('#libInfo'));
   await page.$eval('#slSearch', (e) => { e.value = ''; });

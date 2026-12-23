@@ -1,6 +1,6 @@
 # Kiến Trúc
 
-> Cập nhật 2026-10-03 theo kiến trúc **hiện tại** (sau GĐ2: relay trên Cloudflare, không còn LAN server/mDNS/Cloudflare Tunnel). Các tài liệu `band-comm-plan.md` và mục "Named Tunnel" trong `docs/data-contracts.md` là **lịch sử**, không còn đúng với code.
+> Cập nhật 2026-12-22 (v3.4.0) theo kiến trúc **hiện tại** (sau GĐ2: relay trên Cloudflare, không còn LAN server/mDNS/Cloudflare Tunnel). Tài liệu `band-comm-plan.md` là **lịch sử**, không còn đúng với code.
 
 ## Tổng quan
 
@@ -12,12 +12,15 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 
 - `main.js`: main process — cửa sổ, menu, IPC, protocol `app-media://`, file I/O an toàn, client relay Kênh Band, đăng nhập operator, chặn điều hướng/quyền (xem "Mô hình bảo mật")
 - `preload.js`: cầu nối `window.electronAPI` (`contextBridge`)
-- `index.html`: cửa sổ operator (gồm sidebar Kênh Band), chứa phần lớn UI và logic renderer (monolith)
+- `index.html`: giao diện cửa sổ operator (markup + CSS, gồm sidebar Kênh Band); JavaScript ở `src/renderer/` (`operator.js` là khối chính, `band-panel.js`, `band-gate.js`, `inline-events.js`)
 - `live.html`: cửa sổ trình chiếu
 - `src/schema.js`: validate/migrate bài hát/Kinh Thánh
 - `src/library-sync.js`: gộp thư viện từ các bản cài cũ trên cùng máy
+- `src/editor/`: định dạng giàu cho bài hát (mô hình + lọc dữ liệu, bộ render chung cho cả hai cửa sổ, panel theo slide, tự co chữ `text-fit.js`, hình vệt sơn, bảng màu)
+- `src/i18n/`: giao diện Việt/Anh của cửa sổ operator
+- `src/youtube-util.js`: kiểm link/ID YouTube, dùng chung main + renderer
 - `src/band-comm/`: `relay-client.js` (WebSocket operator + đồng bộ thư viện/ảnh nền lên cloud, debounce/retry), `store.js` (cấu hình Kênh Band, `relayAdminSecret` mã hóa bằng `safeStorage`), `operator-auth.js` (phiên Cognito của operator, token mã hóa), `vendor/qrcode-generator.js` (QR tạo ngay trên máy)
-- `src/css/`: `tailwind.generated.css` (Tailwind **build tĩnh**, `npm run build:css`), `google-fonts.css` (+ `fonts/google/`, tạo bằng `scripts/fetch-google-fonts.js`) — giao diện chạy offline, không nạp tài nguyên từ Internet
+- `src/css/`: `tailwind.generated.css` (Tailwind **build tĩnh**, `npm run build:css`), `ui-themes.css` (skin giao diện), `google-fonts.css` (+ `fonts/google/`, tạo bằng `scripts/fetch-google-fonts.js`) — giao diện chạy offline, không nạp tài nguyên từ Internet
 - `fonts/cmg-sans/`: phông CMG Sans (SIL OFL); giấy phép ở `THIRD_PARTY_NOTICES.md`, `licenses/`
 - `templates/import/`: file mẫu + hướng dẫn định dạng nhập dữ liệu (đóng gói theo app)
 
@@ -47,9 +50,17 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 7. **Ảnh hợp âm**: client đã join thêm được, chỉ tự xóa được ảnh mình đăng (`ownerId` so theo `profileId`); R2 tự xóa sau 4 ngày (lifecycle rule `expire-4d`).
 8. **Setlist**: điện thoại gửi `POST /setlist`; operator nhận (qua WebSocket hoặc kéo từ hộp thư cloud khi vừa mở máy) và "Nạp" thay thế toàn bộ Schedule. Các endpoint ghi dành riêng cho operator (`/library-sync`, `/setlist/ack`, `GET /setlist`, `/gallery*`) yêu cầu `X-Admin-Secret` (chế độ `OPERATOR_AUTH_MODE`, xem `cloud/worker/wrangler.toml`).
 
+### YouTube (thử nghiệm, v3.4.0)
+
+Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Monitor**. `index.html` dựng iframe xem trước; `live.html` phát video (hoặc chỉ hiện tên ở chế độ "Chỉ phát nhạc"). Lệnh đi qua IPC `live-send-youtube`; main lấy tên video qua oEmbed và gán `Referer` cho `youtube-nocookie.com`. Đây là phần duy nhất của màn chiếu cần Internet. Chi tiết: `docs/data-contracts.md` mục Schedule.
+
+### Màn chiếu và phụ đề OBS
+
+Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển khi cắm/rút TV. Cùng gói nội dung gửi cho Screen Live được đẩy vào máy chủ phụ đề cục bộ `src/obs/server.js` để OBS dùng làm Browser Source. Chi tiết: `docs/data-contracts.md`.
+
 ## Mô hình bảo mật (tóm tắt)
 
-- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (không nạp script/phông/ảnh từ ngoài); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
+- **Ranh giới tin cậy:** renderer coi như có thể bị chiếm. `contextIsolation`, `sandbox`, không `nodeIntegration`; CSP trên `index.html`/`live.html` (`index.html` chỉ chạy script từ file, không `unsafe-inline`; không nạp script/phông/ảnh từ ngoài; `frame-src` chỉ `youtube-nocookie.com`); chặn điều hướng/`window.open`/webview; quyền Chromium mặc định từ chối.
 - **IPC:** bọc toàn bộ `ipcMain.handle` kiểm nguồn gọi; đường dẫn do renderer gửi (`save-schedule-to-path`, `import-songs-from-file`, `mediaPath`) chỉ được tin khi đã đi qua dialog của main. Bảng audit: `docs/ipc-audit.md`.
 - **Bí mật trên đĩa:** token Cognito và `relayAdminSecret` mã hóa bằng Electron `safeStorage` (DPAPI trên Windows).
 - **Đóng gói:** Electron fuses (`runAsNode`, `NODE_OPTIONS`, `--inspect` tắt; kiểm toàn vẹn `app.asar`, chỉ nạp từ asar). Dữ liệu import (JSON/XML/DOCX) được kiểm tra kích thước, schema, loại trùng theo nội dung.
@@ -64,6 +75,11 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 | `index.html` | Library, schedule, editor bài hát (modal `#song-editor-modal`, giao diện tối giản hiện đại, xem `docs/ui-guidelines.md`), preview, control live, sidebar `#bandPanel` |
 | `live.html` | Hiển thị chữ/background trên màn hình chiếu |
 | `src/schema.js` | Migrate và validate item |
+| `src/editor/` | Định dạng giàu cho bài hát, render dùng chung Preview = Projector |
+| `src/i18n/` | Dịch giao diện operator (Việt → Anh) |
+| `src/youtube-util.js` | Parse link/ID YouTube, dựng URL nhúng |
+| `src/live-display.js` | Chọn màn chiếu, cỡ cửa sổ Live khi chỉ có một màn hình |
+| `src/obs/` | Phụ đề dưới cho OBS (máy chủ cục bộ + trang hiển thị) |
 | `src/library-sync.js` | Gộp thư viện từ bản cài cũ / thư mục dữ liệu cũ |
 | `src/band-comm/relay-client.js` | Client WebSocket operator + đồng bộ thư viện/ảnh nền lên cloud + kéo bài mới chờ duyệt |
 | `src/band-comm/store.js` | Đọc/ghi `band-comm.json`, hồ sơ nút, `cloudRoomId`, `relayAdminSecret` (mã hóa) |
@@ -92,7 +108,7 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 ## Đặc điểm quan trọng
 
 - Renderer không dùng `require()` trực tiếp
-- `index.html` là monolith, nên mỗi thay đổi phải rất có chủ đích; sau khi đổi class Tailwind phải `npm run build:css`
+- `src/renderer/operator.js` là monolith, nên mỗi thay đổi phải rất có chủ đích; sau khi đổi class Tailwind phải `npm run build:css`
 - `live.html` dùng virtual canvas và crossfade double-buffer
 - `main.js` có safe write + backup rotation, không được ghi đè trực tiếp kiểu rủi ro
 - Bible XML được parse (regex) và cache theo file nguồn; nhập file qua `validateBibleXmlText`

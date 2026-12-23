@@ -2,6 +2,153 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [3.5.0] - 2026-12-23 - Ảnh/video trong Schedule, tải video YouTube, phụ đề OBS, vá bảo mật
+
+- Bản phát hành gồm các mục `[3.5.0]` bên dưới. Các mục về PowerPoint chỉ là lịch sử: tính năng đã bỏ trước khi phát hành.
+- Sửa: khung soạn của Edit Song ngắt dòng khác màn chiếu (do kiểu cân dòng của hộp thoại lan vào; chỉ có ở bản chạy thử).
+- Cập nhật `mammoth` lên 1.13.1 (vá lỗi treo khi đọc file `.docx` cố ý làm hỏng).
+- **Sau khi mọi máy operator đã cài 3.5.0** mới `npx wrangler deploy` ở `cloud/worker/`, `cloud/identity/`, `cloud/website/`.
+
+## [3.5.0] 2026-12-23 - Bỏ tính năng chiếu PowerPoint
+
+- Bỏ hẳn mục PowerPoint trong Schedule (nút +PPT, điều khiển PowerPoint/WPS, lưới hình slide) và bản thử `scripts/ppt-trial` vì quá rườm rà khi dùng. Ảnh và video vẫn thêm và chiếu như trước.
+- Lịch trình đã lưu có mục PowerPoint: mục đó được bỏ qua khi mở.
+- Các mục PowerPoint bên dưới chỉ còn là lịch sử. Phần sửa ngắt dòng của hộp Phụ đề OBS được giữ.
+
+## [3.5.0] 2026-12-23 - PowerPoint chiếu thẳng trên Screen Live; hộp OBS hết rớt chữ
+
+- **PowerPoint:** mặc định mỗi slide là một hình chiếu trên Screen Live, không mở cửa sổ trình chiếu của PowerPoint/WPS (chương trình chỉ chạy ở nền để xuất hình, nay ở 1920px). Cách này không có hiệu ứng, chuyển cảnh hay video trong slide.
+- Ô **"Giữ hiệu ứng (mở PowerPoint/WPS)"** ở đầu khung Preview giữ cách chiếu cũ cho từng mục, lưu cùng lịch trình.
+- Hộp **Phụ đề OBS** và các hộp thoại: mỗi ý một dòng, không còn một chữ lẻ rớt xuống; nút "Mở cửa sổ nền xanh" đứng cùng dòng với lời giải thích.
+
+## [3.5.0] 2026-12-23 - Phụ đề OBS: tự chỉnh cỡ chữ và độ đậm nền
+
+- **Cỡ chữ** chọn như trong Edit Song (gõ số hoặc chọn trong danh sách, cùng đơn vị px) thay cho Nhỏ/Vừa/Lớn. Chữ chỉ tự co khi khối phụ đề cao quá nửa khung hình (trước là 1/3).
+- **Nền sau chữ** chỉnh theo % (thanh kéo hoặc gõ số, 0% = không nền) thay cho ô bật/tắt với độ đậm cố định. Cửa sổ nền xanh vẫn dùng nền đặc.
+- Cài đặt cũ được giữ tương đương.
+
+## [3.5.0] 2026-12-22 - Rà soát: sửa tải YouTube trong bản cài đặt và PowerPoint
+
+- **Tải video YouTube trong bản đóng gói:** app dùng chính file chạy của mình làm trình JavaScript cho yt-dlp, nhưng bản đóng gói đã tắt chế độ đó (đã kiểm: mở như app bình thường). Giờ tải thêm **Node.js chính thức từ nodejs.org**, đối chiếu SHA-256; hộp xác nhận ghi 3 công cụ, khoảng 320 MB. Máy đã tải công cụ cũ sẽ được hỏi tải thêm một lần.
+- PowerPoint: mở file lỗi thì không còn kẹt "Đang tạo hình…"; máy không có PowerPoint/WPS thì báo đúng nguyên nhân; ô slide có chú giải đầy đủ khi chữ bị cắt.
+
+## [3.5.0] 2026-12-22 - Hình từng slide PowerPoint ở Preview và Live
+
+- Preview và Live hiện **lưới 3 cột hình từng slide** (kiểu tab Slides của Edit Song), một danh sách cuộn dọc: số thứ tự, chữ đầu slide, viền ô đang chọn / đang chiếu (ON AIR). Khung xem trước và Screen Monitor hiện hình slide; giữa hai nút ◀ ▶ có số slide và bước hiệu ứng.
+- Hình do PowerPoint/WPS xuất ra (`Slide.Export`), lưu đệm ở `userData/ppt-thumbs/` (giữ 20 bài, làm lại khi file được sửa). Đang trình chiếu thì app không mở thêm bài khác chỉ để lấy hình.
+- Sửa: mũi tên của ô "Cỡ chữ" (hộp Phụ đề OBS) đè lên chữ.
+- Mới thử với PowerPoint giả lập, **chưa thử xuất hình bằng PowerPoint/WPS thật**.
+
+## [3.5.0] 2026-12-22 - PowerPoint trong Schedule (bước 3 của plan chiếu file)
+
+- Thêm file PowerPoint vào Schedule (nút **+PPT** ở tiêu đề khung Media, hoặc kéo thả). **GO LIVE** → PowerPoint/WPS trình chiếu lên TV; panel Live liệt kê các slide, bấm để nhảy; ↓/↑/Space/PageDown/PageUp và nút ◀ ▶ là một lần bấm trong PowerPoint (giữ hiệu ứng).
+- Clear hiện lại nền của Screen Live, bỏ Clear thì trình chiếu hiện lại đúng chỗ. Chuyển sang mục khác, tắt Screen Live hoặc thoát app thì đóng trình chiếu.
+- Nút bút chì trên mục Schedule mở file bằng PowerPoint/WPS để sửa. Trình chiếu dùng bản sao tạm nên không đụng cửa sổ đang sửa.
+- Chỉ Windows, cần PowerPoint hoặc WPS và hai màn hình. Không nhận `.pptm`; mở chỉ đọc, tắt macro nếu chương trình cho phép. Phụ đề OBS không lấy chữ từ file PowerPoint.
+- Code: `src/ppt/` (tiến trình PowerShell + giao thức), IPC `ppt-*`, `asarUnpack` cho `.ps1`. Test: `test/ppt-host.test.mjs`, `test/pptx.e2e.mjs`, thêm ca trong `test/schedule-media.test.mjs`.
+- Đã chạy với PowerPoint **giả lập** (PowerShell 7 trên Linux, app Electron thật). **Chưa chạy trên Windows với PowerPoint/WPS thật.**
+
+## [3.5.0] 2026-12-22 - Bản thử điều khiển PowerPoint (bước 2 của plan chiếu file)
+
+- `scripts/ppt-trial/`: bấm đúp `CHAY-THU.bat` trên máy Windows có PowerPoint. Thử điều khiển qua COM, đưa trình chiếu sang TV, giữ hiệu ứng/phông; ghi kết quả ra `ket-qua-thu-powerpoint.txt`.
+- `scripts/ppt-trial.zip`: bản nén của thư mục trên để tải một lần (xoá sau khi thử xong).
+- `scripts/ppt-trial/bai-mau.pptx`: bài mẫu 5 slide (hiện từng dòng, mờ dần, vài phông chữ).
+- Bản thử chạy cả với WPS Office (máy nhà thờ dùng WPS; slide hiện trên TV khoảng nửa giây rồi mất):
+  nhận ra chương trình đang điều khiển, không đụng cửa sổ trong 6 giây đầu, ghi trạng thái cửa sổ từng bước,
+  thử giữ cửa sổ trình chiếu trên cùng (lệnh `f`). Mới giả lập, chưa chạy với WPS thật.
+- Mở chỉ đọc, tắt macro, chỉ tắt PowerPoint nếu chính script mở nó. Không nằm trong bản đóng gói, không sửa app.
+- Đã kiểm cú pháp và chạy với PowerPoint **giả lập** (PowerShell 7 trên Linux). **Chưa chạy trên Windows với PowerPoint thật.**
+
+## [3.5.0] 2026-12-22 - Menu chuột phải trong Schedule không còn xoá bài khỏi Library
+
+- Trước đây chuột phải một bài trong Schedule → **Delete** xoá bài đó khỏi **Library**. Giờ menu mở từ Schedule có **Xóa khỏi Schedule** (chỉ gỡ mục, Library giữ nguyên); menu mở từ Library vẫn có Delete.
+- Gỡ một mục nằm trên mục đang chiếu không còn làm nhãn LIVE nhảy sang mục khác (nút X, phím Delete và menu).
+- Test: `test/schedule-menu.e2e.mjs`.
+
+## [3.5.0] 2026-12-22 - Cửa sổ điều khiển không còn cho chạy script viết thẳng (CSP)
+
+- **Bảo mật:** `script-src 'self'` (bỏ `'unsafe-inline'`): HTML chèn lọt vào trang không chạy được mã nữa. JavaScript chuyển từ `index.html` sang `src/renderer/`; `onclick=…` thay bằng `data-on-*` + `src/renderer/inline-events.js`, hoặc `addEventListener`. `live.html` chưa đổi.
+- **Sửa lỗi có sẵn:** nút mở Kênh Band trong Cài đặt gọi hai hàm không tồn tại (`closeSettingsModal`, `window.toggleBandPanel`) nên không làm gì.
+- Test mới: `test/operator-csp.e2e.mjs`; `no-remote-assets` chặn việc thêm lại script/handler viết thẳng.
+
+## [3.5.0] 2026-12-22 - Tài khoản thành viên đăng nhập được
+
+- **Trang phone:** thêm "Đăng nhập bằng tài khoản thành viên". Trước đây tài khoản tạo trên portal không dùng được: relay tắt đăng nhập, băm mật khẩu khác số vòng với nơi tạo (mật khẩu đúng vẫn bị từ chối) và trang phone không có ô đăng nhập.
+- **Quyền vào phòng:** phòng của operator tạo tài khoản thì chỉ cần tài khoản; phòng khác phải thêm mật khẩu phòng.
+- Triển khai: `npx wrangler deploy` ở `cloud/worker/` (kèm trang phone) và `cloud/website/`.
+- Test: `test/member-login.test.mjs`; đã thử trang phone bằng Chromium trên relay chạy tại máy.
+
+## [3.5.0] 2026-12-22 - "Quên mật khẩu" dùng mã xác nhận
+
+- **Trước:** ai biết email cũng làm mật khẩu operator bị đổi (tối đa 3 lần/giờ). **Nay:** chỉ gửi mã 8 số (hiệu lực 15 phút, sai 5 lần thì hủy); mật khẩu cũ giữ nguyên tới khi nhập đúng mã. App và trang web có ô nhập mã ("Tôi đã có mã").
+- App bản cũ bấm "Quên mật khẩu" vẫn nhận email mã; nhập mã trên trang web. App mới gặp Worker cũ vẫn chạy như cũ.
+- Triển khai: `npx wrangler deploy` ở `cloud/identity/` **và** `cloud/website/` cùng lúc (trang web cũ không có ô nhập mã). Test: `test/identity-reset.test.mjs`.
+
+## [3.5.0] 2026-12-22 - Khóa operator không còn nằm trên URL; số phiên bản ở chân cửa sổ
+
+- **Kênh Band:** app gửi khóa operator bằng header khi mở WebSocket. Relay bản mới báo `wsHeaderAuth`; gặp relay bản cũ, app vẫn dùng cách cũ, nên không phụ thuộc thứ tự cập nhật. Relay vẫn nhận query cho app chưa cập nhật (bỏ khi mọi máy đã lên bản mới).
+- **Chân cửa sổ** hiện đúng phiên bản app (trước ghi cứng "v1.0.5").
+- Triển khai: cần `npx wrangler deploy` ở `cloud/worker/`.
+
+## [3.5.0] 2026-12-22 - Chiếu ảnh và video trong Schedule (bước 1 của plan chiếu file)
+
+- **Thêm vào Schedule:** kéo file từ máy (Explorer/Finder) thẳng vào Schedule, hoặc kéo từ tab Media. File được chép vào thư mục media hiện tại. Nhiều ảnh thả cùng lúc thành một bộ (mỗi ảnh một slide, mũi tên chuyển); kéo thêm ảnh lên mục → "Thêm vào bộ ảnh".
+- **Ảnh:** vừa khung, nền đen. **Video:** GO LIVE như bài hát, phát có tiếng; phát/dừng/tua/âm lượng ở thanh trên khung LIVE; xem trước (tắt tiếng) ở Screen Monitor. Cần Screen Live đang bật.
+- **Clear:** chỉ còn nền (video tạm dừng, bấm Clear lại thì phát tiếp). Sang mục khác rồi GO LIVE thì gỡ ảnh/video. OBS không hiện chữ.
+- **Đổi hành vi:** trước đây kéo media vào Schedule tạo mục "chỉ nền" (ảnh bị cắt, video lặp không tiếng). Muốn đặt nền thì chọn "Đặt làm background". Lịch trình cũ vẫn mở như trước.
+- Chưa làm: PowerPoint (bước 2–4, chưa duyệt).
+- Test mới: `schedule-media` (unit + e2e, cần ffmpeg). Đã chạy trên Linux, chưa thử trên Windows.
+
+## [3.5.0] 2026-12-22 - Tải video YouTube (tab YTB); sửa video lọt vào Library và chữ Kinh Thánh bị co
+
+- **Tải video YouTube về máy:** nút "Tải về máy" ở Screen Monitor (mục video trong Schedule); tab **YTB** cạnh tab Media để xem, thêm vào Schedule, xoá, cập nhật công cụ. Video đã tải được xem trước, chiếu và phát nhạc bằng file trên máy (không cần mạng). Lưu ở `media/youtube/` trong thư mục dữ liệu như trước. Dùng yt-dlp + ffmpeg, app hỏi trước khi tải công cụ (khoảng 230 MB), đối chiếu SHA-256. Không có trong bản Microsoft Store. Trên macOS không tải ffmpeg nên chỉ lấy được file mp4 có sẵn (chất lượng thường thấp).
+- **Video/ảnh trong Schedule lọt vào Library:** chuột phải → Edit → OK lưu thành "bài hát" mới. Nay các mục này không mở menu/hộp sửa của Library. Mục đã lỡ tạo: chuột phải trong Library → Delete.
+- **Kinh Thánh câu dài bị co chữ** để vừa 5 dòng dù khung còn trống: nay chỉ co theo khung.
+- **Live lần đầu dùng một font** đo bằng font thay thế nên chữ rớt thêm dòng so với xem trước: nay đo lại khi font nạp xong.
+- Test mới: `youtube-download` (unit + e2e, yt-dlp giả), `bible-fit.e2e`.
+- Đã thử trên Linux: cài công cụ thật qua mạng của Electron (đối chiếu SHA-256); `yt-dlp` thật đọc được video YouTube và chọn định dạng mp4, dùng Electron làm trình chạy JavaScript.
+- **Chưa kiểm được:** tải trọn một video thật (mạng máy phát triển chặn máy chủ dữ liệu) và toàn bộ tính năng trên Windows.
+- Triển khai: trang chính sách riêng tư đổi nội dung → cần `npx wrangler deploy` ở `cloud/website/`.
+
+## [3.5.0] 2026-12-22 - Review bảo mật và lỗi thao tác khó chịu
+
+- **Chạy mã từ nội dung không tin cậy (nặng):** lời/nhãn bài hát (kể cả bài thành viên gửi từ web rồi được duyệt) và đường dẫn nền trong file lịch trình được chèn thẳng vào HTML của cửa sổ điều khiển. Nay escape hết (`test/renderer-xss.e2e.mjs`).
+- **Relay:** khóa operator trên WebSocket được so sánh hằng thời gian.
+- **Identity:** "Quên mật khẩu" giới hạn 3 lần/giờ cho mỗi email (ai biết email cũng làm mật khẩu operator bị đổi); lỗi 500 không trả nội dung lỗi nội bộ.
+- **Nạp media trùng tên** không còn ghi đè file cũ (thêm " (2)", " (3)"…; trùng nội dung thì dùng lại).
+- **Clear không giữ được:** đổi slide/bài/câu là chữ hiện lại. Nay Clear là trạng thái bật/tắt (nút sáng màu cam): Live, khung xem Live và phụ đề OBS chỉ còn nền; tắt bằng bấm Clear lại hoặc Live / Go Live. Esc chỉ bật, không tắt (`test/live-clear.e2e.mjs`).
+- **Phím tắt:** "Tắt màn hình Live" mặc định đổi từ Ctrl+Esc (Windows giữ cho menu Start) sang Ctrl+Shift+L, cài đặt cũ được chuyển theo. Phím tắt đã sửa (bỏ bớt Shift/Alt) không bị bù lại phím mặc định nữa.
+- **Hộp thoại đang mở:** mũi tên, Space, Delete, Esc không còn điều khiển màn Live/Schedule phía sau; Esc đóng Cài đặt, OBS, Phím tắt, mã QR, menu chuột phải (`test/operator-keys.e2e.mjs`).
+- Triển khai: cần `npx wrangler deploy` ở `cloud/worker/` và `cloud/identity/`.
+
+## [3.5.0] 2026-12-22 - Screen Live tự sang TV, không che màn điều khiển; phụ đề dưới cho OBS
+
+- **Lỗi Screen Live che màn hình máy tính, phải tắt app** — nguyên nhân: (1) rút TV làm cửa sổ toàn màn hình rơi về laptop và cỡ đó bị lưu lại; (2) TV đặt làm màn chính thì app chiếu lên laptop. Nay `src/live-display.js` không bao giờ toàn màn hình trên màn đang điều khiển, chỉ lưu cỡ khi người dùng tự kéo.
+- **Lỗi lâu lâu không đẩy sang TV** — sự kiện cắm màn đến lúc đang áp dụng dở bị bỏ qua; nay hẹn lại, đồng bộ lần hai sau 2,5s và kiểm tra lại.
+- Một màn hình: khung nhỏ bằng Screen Monitor, có nút ✕ và Esc. Cài đặt → "Màn hình chiếu" để chọn tay.
+- **Phụ đề dưới cho OBS** (nút **OBS** ở khung Live, mặc định tắt): trang cục bộ `http://127.0.0.1:17321/` làm Browser Source, đồng bộ bài hát và Kinh Thánh; có cửa sổ nền xanh cho Window Capture.
+- Test mới: `live-display`, `obs-output` (unit + e2e), `live-window.e2e`. Sửa bộ khung e2e trên Linux (tắt cả cây tiến trình, gỡ symlink).
+- **Chưa kiểm được:** cắm/rút TV thật trên Windows.
+
+## [3.5.0] 2026-12-22 - Khóa lại quyền đọc dữ liệu phòng, bổ sung chính sách riêng tư
+
+> Thứ tự triển khai: cài bản app mới cho mọi máy operator **trước**, rồi mới `npx wrangler deploy` trong `cloud/worker/` và deploy `cloud/website/`.
+
+- **`GET /library`** (tên + lời toàn thư viện) nay cần token phòng (`Authorization: Bearer`); trước đây chỉ cần biết mã phòng 6 ký tự. Trang `/setlist/` gửi token.
+- **`/api/room/<CODE>/presence` và `/gallery`** cần token phòng; sidebar operator đọc `/gallery` bằng `X-Admin-Secret` (bản app cũ sẽ thấy danh sách ảnh trống sau khi deploy).
+- **`OPERATOR_AUTH_MODE`**: `log` → `enforce`.
+- **`website/privacy.html`**: thêm mục YouTube (vi/en), ghi rõ ai đọc được thư viện đồng bộ.
+- **`test/rich-model.test.mjs`**: so với `schema.js` trước khi có định dạng giàu (`d361913~1`) thay vì `main`; 162/162 đạt. Thêm ca kiểm quyền đọc trong `test/relay-operator-auth.test.mjs`.
+
+## [Tài liệu] 2026-12-22 - Đối chiếu tài liệu và tiến độ với code v3.4.0 (không đổi code)
+
+- **`docs/data-contracts.md`**: viết lại phần Kênh Band theo relay hiện tại (bỏ mô tả LAN server, mDNS, Cloudflare Tunnel, `/api/*`); ghi rõ đăng nhập tài khoản cho ban hát hiện không hoạt động và `GET /library` không xác thực; sửa câu mâu thuẫn về CSP `frame-src` của `index.html`.
+- **`docs/architecture.md`, `README.md`, `CLAUDE.md`**: bổ sung trình soạn định dạng giàu, i18n, skin, YouTube; bỏ nhắc `edit-song.html`, "LAN", "không có test".
+- **`docs/ipc-audit.md`**: 88 handler, thêm 5 handler còn thiếu.
+- **`docs/microsoft-store-checklist.md`, `docs/microsoft-store-readiness.md`**: thêm phần đối chiếu 2026-12-22, tick các mục đã có bằng chứng.
+- **`cloud/identity-plan.md`, `swot_architecture_analysis.md`, `optimizer.md`**: thêm ghi chú trạng thái.
+- Phát hiện, chưa sửa: `test/rich-model.test.mjs` có 1 ca trượt (159/160 đạt) vì đọc `main:src/schema.js` làm chuẩn so sánh, nay file đó đã `require('./editor/rich-model')`.
+
 ## [3.4.0] - YouTube nhúng: xem trước ở Screen Monitor, chiếu từ mốc bất kỳ, chế độ chỉ phát nhạc; viền nhận diện cho Screen Live
 
 > Chỉ cần bản app mới (không đổi Worker). Cần Internet khi chiếu video; app vẫn chạy offline bình thường khi không dùng.

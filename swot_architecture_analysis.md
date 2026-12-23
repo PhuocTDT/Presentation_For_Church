@@ -1,4 +1,7 @@
 # Phân tích SWOT & Roadmap Cải tiến Kiến trúc
+
+> **TÀI LIỆU LỊCH SỬ** (ghi chú 2026-12-22): phân tích cho phiên bản cũ. Nhiều điểm yếu nêu ở đây đã được xử lý (`contextIsolation`, CSP, Tailwind tĩnh, schema, phím tắt, Undo/Redo trong Edit Song). Hiện trạng: `docs/architecture.md`.
+
 ## Presentation_For_Church · Electron Desktop App
 
 ---

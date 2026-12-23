@@ -4,6 +4,31 @@
 (function () {
   'use strict';
   var DICT = {
+ "Tôi đã có mã": "I have a code",
+ "Nhập mã 8 số trong email và mật khẩu mới (tối thiểu 8 ký tự, có chữ hoa, chữ thường và số).": "Enter the 8-digit code from the email and a new password (at least 8 characters with upper case, lower case and a number).",
+ "Mã trong email": "Code from the email",
+ "Đổi mật khẩu & Đăng nhập": "Change password & sign in",
+ "Quay lại": "Back",
+ "Mã đã được gửi tới email (kiểm tra cả Spam), hiệu lực 15 phút.": "A code was sent to your email (check Spam too); it is valid for 15 minutes.",
+ "Nhập email và mã trong thư.": "Enter your email and the code from the message.",
+ "Không đổi được mật khẩu, thử lại sau.": "Could not change the password, try again later.",
+ "Thêm vào bộ ảnh": "Add to image set",
+ "Âm lượng": "Volume",
+ "Hãy bật Screen Live (màn chiếu) trước khi chiếu video.": "Turn on Screen Live before showing a video.",
+ "Chỉ nhận ảnh (jpg, png) và video (mp4, mov, m4v, webm).": "Only images (jpg, png) and videos (mp4, mov, m4v, webm) are accepted.",
+ "Video YouTube đã tải về máy": "YouTube videos saved on this computer",
+ "Cập nhật công cụ": "Update tools",
+ "Tải bản yt-dlp mới nhất (dùng khi tải video bị lỗi)": "Get the latest yt-dlp (use when downloads fail)",
+ "Tải về máy": "Download",
+ "Đã tải về máy": "Downloaded",
+ "Bấm để huỷ tải": "Click to cancel the download",
+ "Video này đã có trên máy, chiếu không cần mạng": "Already on this computer; plays without internet",
+ "Tải video này về để chiếu khi không có mạng": "Download this video to play it without internet",
+ "Để tải video về máy, app cần tải 3 công cụ miễn phí: yt-dlp, ffmpeg (từ GitHub) và Node.js (từ nodejs.org), khoảng 320 MB, chỉ tải một lần. Chỉ tải video bạn được phép sử dụng: Điều khoản YouTube cấm tải khi chưa được phép.": "To download videos, the app needs three free tools: yt-dlp and ffmpeg (from GitHub) and Node.js (from nodejs.org), about 320 MB, downloaded once. Only download videos you are allowed to use: YouTube's Terms forbid downloading without permission.",
+ "Tải công cụ và video": "Get tools and video",
+ "Đang tải video khác, hãy đợi xong rồi thử lại.": "Another video is downloading; try again when it finishes.",
+ "Video đang chiếu. Hãy dừng chiếu trước khi xoá.": "This video is on screen. Stop it before deleting.",
+ "Chưa có video nào. Dán link YouTube rồi bấm “Tải về máy” ở Screen Monitor.": "No videos yet. Paste a YouTube link, then press “Download” in Screen Monitor.",
  "\"Dark Mode\" ở tab Chung chỉ áp dụng cho kiểu \"Cổ điển\" — các phong cách khác tự quyết định sáng/tối.": "\"Dark mode\" in the General tab only applies to the \"Classic\" style — other styles decide light/dark themselves.",
  "(0 ảnh)": "(0 images)",
  "(nhanh) hoặc": "(quickly) or",
@@ -216,6 +241,30 @@
  "Lỗi khi đổi thư mục:": "Error changing folder:",
  "Lỗi không xác định": "Unknown error",
  "Lỗi:": "Error:",
+ "Màn hình chiếu": "Projection screen",
+ "Screen Live tự chuyển sang TV khi bạn cắm vào (Windows phải ở chế độ Extend).": "Screen Live moves to the TV when you plug it in (Windows must be in Extend mode).",
+ "Tự động (ưu tiên TV / máy chiếu)": "Automatic (prefer TV / projector)",
+ "Màn đã chọn (đang không kết nối)": "Selected screen (not connected)",
+ "Chưa thấy TV/màn phụ: Screen Live đang hiện khung nhỏ. Cắm HDMI rồi nhấn Win+P chọn \"Extend\", màn chiếu sẽ tự chuyển sang TV.": "No TV or second screen found: Screen Live is shown as a small window. Plug in HDMI, press Win+P and pick \"Extend\"; the projection will move to the TV by itself.",
+ "Bấm để đóng": "Click to close",
+ "Phụ đề dưới cho OBS khi phát trực tiếp": "Lower-third captions for OBS live streaming",
+ "Phụ đề dưới cho OBS": "Lower-third captions for OBS",
+ "Lời bài hát và câu Kinh Thánh hiện ở đáy màn hình, không che hình camera.": "Lyrics and Bible verses appear at the bottom of the frame without covering the camera.",
+ "Nội dung luôn giống Screen Live.": "The content always matches Screen Live.",
+ "Bật phụ đề dưới": "Enable lower-third captions",
+ "Sao chép": "Copy",
+ "Trong OBS: Sources → + → Browser → dán địa chỉ trên.": "In OBS: Sources → + → Browser → paste the address above.",
+ "Width 1920, Height 1080. Nền trong suốt sẵn.": "Width 1920, Height 1080. The background is already transparent.",
+ "Cỡ chữ": "Text size",
+ "Nền sau chữ": "Box behind text",
+ "Độ đậm nền sau chữ": "Background opacity",
+ "Chọn cỡ chữ": "Choose text size",
+ "Nền 0% là không có nền.": "0% means no box.",
+ "Cửa sổ nền xanh dùng nền đặc để lọc màu sạch.": "The green-screen window uses a solid box so it keys cleanly.",
+ "Mở cửa sổ nền xanh": "Open green-screen window",
+ "OBS đang kết nối.": "OBS is connected.",
+ "Chưa có OBS nào kết nối.": "OBS is not connected yet.",
+ "Đã sao chép địa chỉ phụ đề.": "Caption address copied.",
  "Monitor khi không có màn hình phụ": "Monitor without a second display",
  "Màu chữ": "Text color",
  "Màu chữ mặc định": "Default text color",
@@ -383,7 +432,7 @@
  "Xóa toàn bộ tin trên màn hình Kênh Band? (chỉ xóa trên máy này)": "Clear all messages on the Band Channel screen? (this computer only)",
  "Xóa toàn bộ ảnh hợp âm": "Delete all chord images",
  "Xóa tất cả": "Delete all",
- "Xóa văn bản (Giữ nền)": "Clear text (keep background)",
+ "Chỉ chiếu nền, ẩn chữ (bấm lại, hoặc bấm Live / Go Live, để hiện chữ)": "Background only, hide text (press again, or Live / Go Live, to show text)",
  "hiện trên màn chiếu.": "shown on the projector.",
  "hoặc nhập": "or enter the",
  "không": "not",
@@ -451,6 +500,42 @@
  "🔄 Tự động quét & Đồng bộ bản cũ": "🔄 Auto-scan & sync old version"
 };
   var RULES = [
+ [
+  "^Ảnh (\\d+)/(\\d+)$",
+  "Image $1/$2"
+ ],
+ [
+  "^Đang tải video… (\\d+)%$",
+  "Downloading video… $1%"
+ ],
+ [
+  "^Đang tải công cụ… (\\d+)%$",
+  "Downloading tools… $1%"
+ ],
+ [
+  "^Không tải được video: ([\\s\\S]*) Nếu lỗi lặp lại, mở tab YTB và bấm “Cập nhật công cụ”\\.$",
+  "Could not download the video: $1 If it keeps failing, open the YTB tab and press “Update tools”."
+ ],
+ [
+  "^Không cập nhật được công cụ: ([\\s\\S]*)$",
+  "Could not update the tools: $1"
+ ],
+ [
+  "^Xoá video đã tải khỏi máy\\? ([\\s\\S]*)$",
+  "Delete the downloaded video? $1"
+ ],
+ [
+  "^Không mở được: (.*)$",
+  "Could not start: $1"
+ ],
+ [
+  "^Màn (\\d+): (.*)màn ngoài(.*)$",
+  "Screen $1: $2external$3"
+ ],
+ [
+  "^Màn (\\d+): (.*)$",
+  "Screen $1: $2"
+ ],
  [
   "^(\\d+) thành viên đang online$",
   "$1 members online"

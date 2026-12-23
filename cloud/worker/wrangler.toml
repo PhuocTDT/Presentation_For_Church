@@ -10,11 +10,10 @@ workers_dev = false
 
 # B-17 — xác thực operator cho /library-sync, /setlist (GET), /setlist/ack, /gallery,
 # /gallery/remove bằng X-Admin-Secret (xem worker.js, requireOperator()).
-#   "log"     = giai đoạn chuyển tiếp: thiếu header thì cho qua + ghi log (app cũ
-#               chưa gửi header vẫn chạy); header SAI thì luôn bị từ chối.
-#   "enforce" = bắt buộc. ĐỔI SANG "enforce" SAU KHI mọi máy operator đã cập nhật
-#               app có gửi header (>= bản kế tiếp sau 3.1.9), rồi `wrangler deploy` lại.
-vars = { OPERATOR_AUTH_MODE = "log" }
+#   "enforce" = bắt buộc (đang dùng): thiếu hoặc sai header đều bị từ chối. Máy operator
+#               chạy app cũ hơn 3.1.10 (chưa gửi header) sẽ không đồng bộ được nữa.
+#   "log"     = chế độ chuyển tiếp cũ: thiếu header thì cho qua + ghi log, sai thì từ chối.
+vars = { OPERATOR_AUTH_MODE = "enforce" }
 
 kv_namespaces = [
   { binding = "SETLISTS", id = "65d8f621e90a400c8e2758bc19ff9bb2" },

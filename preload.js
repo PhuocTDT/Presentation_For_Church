@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
@@ -49,14 +49,28 @@ contextBridge.exposeInMainWorld('electronAPI', {
   showOpenDialogMulti: (opts) => ipcRenderer.invoke('show-open-dialog-multi', opts),
   importSongsFromFile: (filePaths) => ipcRenderer.invoke('import-songs-from-file', filePaths),
   exportImportTemplates: () => ipcRenderer.invoke('export-import-templates'),
-  openLiveWindow: (bounds) => ipcRenderer.invoke('open-live-window', bounds),
+  openLiveWindow: (anchorRect) => ipcRenderer.invoke('open-live-window', anchorRect),
+  listDisplays: () => ipcRenderer.invoke('list-displays'),
   closeLiveWindow: () => ipcRenderer.invoke('close-live-window'),
+  obsGetStatus: () => ipcRenderer.invoke('obs-get-status'),
+  obsSet: (patch) => ipcRenderer.invoke('obs-set', patch),
+  obsOpenWindow: () => ipcRenderer.invoke('obs-open-window'),
   liveSendContent: (data) => ipcRenderer.invoke('live-send-content', data),
   liveSendBackground: (data) => ipcRenderer.invoke('live-send-background', data),
   liveSendClear: () => ipcRenderer.invoke('live-send-clear'),
   youtubeResolve: (input) => ipcRenderer.invoke('youtube-resolve', input),
   liveSendYoutube: (data) => ipcRenderer.invoke('live-send-youtube', data),
   youtubeReportState: (s) => ipcRenderer.invoke('youtube-state', s),
+  // Nhận chính đối tượng File được thả vào: đường dẫn do Electron cấp, trang không tự đặt được.
+  importDroppedMedia: (files) => ipcRenderer.invoke('import-dropped-media', Array.from(files || []).map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
+  youtubeDownloads: () => ipcRenderer.invoke('youtube-downloads'),
+  youtubeDownload: (req) => ipcRenderer.invoke('youtube-download', req),
+  youtubeDownloadCancel: () => ipcRenderer.invoke('youtube-download-cancel'),
+  youtubeDownloadRemove: (id) => ipcRenderer.invoke('youtube-download-remove', id),
+  onYoutubeDownloadProgress: (callback) => {
+    ipcRenderer.removeAllListeners('youtube-download-progress');
+    ipcRenderer.on('youtube-download-progress', callback);
+  },
   onLiveYoutube: (callback) => {
     ipcRenderer.removeAllListeners('live-youtube');
     ipcRenderer.on('live-youtube', callback);
@@ -171,6 +185,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       getStatus: () => ipcRenderer.invoke('band-operator-auth-status'),
       requestAccess: (payload) => ipcRenderer.invoke('band-operator-request-access', payload),
       forgotPassword: (payload) => ipcRenderer.invoke('band-operator-forgot-password', payload),
+      resetPassword: (payload) => ipcRenderer.invoke('band-operator-reset-password', payload),
       login: (payload) => ipcRenderer.invoke('band-operator-auth-login', payload),
       setNewPassword: (payload) => ipcRenderer.invoke('band-operator-auth-new-password', payload),
       logout: () => ipcRenderer.invoke('band-operator-auth-logout')

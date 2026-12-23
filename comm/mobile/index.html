@@ -47,6 +47,8 @@
   #join h1 { margin:0; font-size:1.35rem; }
   #join p.sub { margin:0; color:var(--ink-soft); font-size:.9rem; }
   .field { display:flex; flex-direction:column; gap:6px; }
+  .field[hidden] { display:none; }
+  .mode-link { background:none; border:none; color:var(--op); font:inherit; font-size:.85rem; text-decoration:underline; padding:4px; cursor:pointer; }
   .field label { font-size:.72rem; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); }
   .field input {
     background:#fff; border:1px solid var(--line); border-radius:10px;
@@ -279,7 +281,20 @@
     <p class="sub" id="joinSub">Nhập tên, ID phòng và mật khẩu phòng để vào kênh.</p>
   </div>
 
-  <div class="field">
+  <div class="field" id="memberUserField" hidden>
+    <label for="memberUser">Tên đăng nhập</label>
+    <input id="memberUser" autocomplete="username" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
+
+  <div class="field" id="memberPassField" hidden>
+    <label for="memberPass">Mật khẩu tài khoản</label>
+    <div class="pwd-wrap">
+      <input id="memberPass" type="password" maxlength="200" autocomplete="current-password">
+      <button type="button" class="pwd-toggle" data-target="memberPass" aria-label="Hiện mật khẩu">👁</button>
+    </div>
+  </div>
+
+  <div class="field" id="nameField">
     <label for="name">Tên của bạn</label>
     <input id="name" autocomplete="name" placeholder="VD: Minh (Guitar), Ca trưởng..." maxlength="40">
   </div>
@@ -289,7 +304,7 @@
     <input id="roomCode" maxlength="10" placeholder="VD: 7K3M9X" autocapitalize="characters" autocorrect="off" spellcheck="false">
   </div>
 
-  <div class="field">
+  <div class="field" id="roomPassField">
     <label for="roomPassword">Mật khẩu phòng</label>
     <div class="pwd-wrap">
       <input id="roomPassword" type="password" maxlength="12" placeholder="Mật khẩu phòng" autocomplete="current-password" autocapitalize="off" spellcheck="false">
@@ -298,6 +313,7 @@
   </div>
 
   <button id="joinBtn" class="primary">Vào phòng</button>
+  <button type="button" id="memberModeBtn" class="mode-link">Đăng nhập bằng tài khoản thành viên</button>
   <div class="err" id="joinErr"></div>
   <div class="info" id="joinInfo"></div>
 

@@ -134,7 +134,7 @@
       <div class="container">
 
         <div class="hero-pill">
-          <span class="pill-tag">v3.4.0 Mới Nhất</span>
+          <span class="pill-tag">v3.5.0 Mới Nhất</span>
           <span class="pill-text">100% Miễn Phí & Mã Nguồn Mở Cho Hội Thánh</span>
         </div>
 
@@ -303,7 +303,7 @@
             <div class="mockup-statusbar">
               <span>● System Ready</span>
               <span>1920×1080 Full HD</span>
-              <span>v3.4.0 Official Release</span>
+              <span>v3.5.0 Official Release</span>
             </div>
 
           </div>
@@ -990,7 +990,7 @@
               <p>Bản cài đặt tiêu chuẩn, tự động tạo lối tắt trên Desktop và Menu Start. Tương thích Windows 10 & 11.
               </p>
               <ul class="download-meta-list">
-                <li><span>✓ Phiên bản mới nhất: <strong>v3.4.0</strong></span></li>
+                <li><span>✓ Phiên bản mới nhất: <strong>v3.5.0</strong></span></li>
                 <li><span>✓ Tự động cập nhật đường dẫn</span></li>
                 <li><span>✓ Tích hợp đầy đủ font & thư viện</span></li>
                 <li><span>✓ Định dạng: <code>.Setup.exe</code></span></li>
@@ -1013,7 +1013,7 @@
               <p>Chạy trực tiếp từ USB hoặc thư mục bất kỳ mà không cần quyền Admin. Rất tiện để mang đi nhóm thờ
                 phượng.</p>
               <ul class="download-meta-list">
-                <li><span>✓ Phiên bản mới nhất: <strong>v3.4.0</strong></span></li>
+                <li><span>✓ Phiên bản mới nhất: <strong>v3.5.0</strong></span></li>
                 <li><span>✓ Không cần cài đặt</span></li>
                 <li><span>✓ Cắm USB là chạy ngay</span></li>
                 <li><span>✓ Định dạng: <code>.Portable.exe</code></span></li>
@@ -1135,8 +1135,8 @@
                   </div>
                   <div class="account-feature-text">
                     <strong>Tạo User Toàn Cục Cho Ban Nhạc</strong>
-                    <span>User được tạo không bị khóa vào 1 phòng — có thể đăng nhập vào bất kỳ phòng nào khi có ID
-                      &amp; Mật khẩu.</span>
+                    <span>Thành viên đăng nhập vào phòng của bạn chỉ bằng tài khoản; vào phòng khác thì thêm ID
+                      &amp; mật khẩu phòng đó.</span>
                   </div>
                 </div>
 
@@ -1235,6 +1235,7 @@
 
                   <div class="portal-login-links">
                     <button type="button" class="portal-link-btn" id="btnForgotPass">Quên mật khẩu?</button>
+                    <button type="button" class="portal-link-btn" id="btnHaveResetCode">Tôi đã có mã</button>
                     <button type="button" class="portal-link-btn" id="btnSwitchToRegister">Chưa có tài khoản? Đăng
                       ký</button>
                   </div>
@@ -1458,6 +1459,32 @@
                       <path d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
                   </button>
+                </form>
+              </div>
+
+              <!-- ĐẶT LẠI MẬT KHẨU BẰNG MÃ NHẬN QUA EMAIL -->
+              <div class="portal-view portal-hidden" id="portalViewReset">
+                <div class="account-card-header">
+                  <div class="account-card-title-group">
+                    <h4>Đặt Lại Mật Khẩu</h4>
+                    <span class="account-input-hint">Nhập mã 8 số trong email (hiệu lực 15 phút) và mật khẩu mới.</span>
+                  </div>
+                </div>
+                <form class="account-request-form" id="portalResetForm">
+                  <div class="account-input-group">
+                    <label for="resetEmail" class="account-label">Email</label>
+                    <div class="account-input-wrapper"><input type="email" id="resetEmail" required autocomplete="email"></div>
+                  </div>
+                  <div class="account-input-group">
+                    <label for="resetCode" class="account-label">Mã xác nhận</label>
+                    <div class="account-input-wrapper"><input type="text" id="resetCode" required inputmode="numeric" maxlength="12" autocomplete="one-time-code"></div>
+                  </div>
+                  <div class="account-input-group">
+                    <label for="resetPasswordInput" class="account-label">Mật khẩu mới</label>
+                    <div class="account-input-wrapper"><input type="password" id="resetPasswordInput" required minlength="8" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự (hoa, thường, số)"></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary account-submit-btn" id="btnResetSubmit"><span>Đổi Mật Khẩu</span></button>
+                  <div class="portal-login-links"><button type="button" class="portal-link-btn" id="btnResetBack">Quay lại đăng nhập</button></div>
                 </form>
               </div>
 
