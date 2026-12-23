@@ -38,5 +38,8 @@ test('mục PowerPoint: một file, không nhận file có macro', () => {
   assert.deepEqual([item.type, item.files, item.isMediaOnly], ['pptx', ['a.pptx'], true]);
   assert.equal(M.sanitizeItem({ type: 'pptx', files: ['a.jpg'] }), null);
   assert.deepEqual(M.groupDropped(['a.pptx', 'x.png'], () => 2).map((i) => i.type), ['pptx', 'image']);
-  assert.deepEqual(M.slides(item, () => 'u'), [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: 'a.pptx' } }]);
+  assert.deepEqual(M.slides(item, () => 'u'), [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: 'a.pptx', anim: false } }]);
+  assert.equal(item.anim, false);
+  assert.equal(M.sanitizeItem({ type: 'pptx', files: ['a.pptx'], anim: true }).anim, true);
+  assert.equal(M.sanitizeItem({ type: 'pptx', files: ['a.pptx'], anim: 'yes' }).anim, false);
 });

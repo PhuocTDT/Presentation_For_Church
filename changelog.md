@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-23 - PowerPoint chiếu thẳng trên Screen Live; hộp OBS hết rớt chữ
+
+- **PowerPoint:** mặc định mỗi slide là một hình chiếu trên Screen Live, không mở cửa sổ trình chiếu của PowerPoint/WPS (chương trình chỉ chạy ở nền để xuất hình, nay ở 1920px). Cách này không có hiệu ứng, chuyển cảnh hay video trong slide.
+- Ô **"Giữ hiệu ứng (mở PowerPoint/WPS)"** ở đầu khung Preview giữ cách chiếu cũ cho từng mục, lưu cùng lịch trình.
+- Hộp **Phụ đề OBS** và các hộp thoại: mỗi ý một dòng, không còn một chữ lẻ rớt xuống; nút "Mở cửa sổ nền xanh" đứng cùng dòng với lời giải thích.
+
 ## [Chưa phát hành] 2026-12-23 - Phụ đề OBS: tự chỉnh cỡ chữ và độ đậm nền
 
 - **Cỡ chữ** chọn như trong Edit Song (gõ số hoặc chọn trong danh sách, cùng đơn vị px) thay cho Nhỏ/Vừa/Lớn. Chữ chỉ tự co khi khối phụ đề cao quá nửa khung hình (trước là 1/3).

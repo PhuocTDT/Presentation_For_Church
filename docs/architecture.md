@@ -56,7 +56,7 @@ Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Mon
 
 ### PowerPoint / WPS (chỉ Windows)
 
-Mục Schedule `type:'pptx'` để chương trình trình chiếu đã cài tự vẽ lên TV, app chỉ ra lệnh: `operator.js` → IPC `ppt-*` → `main.js` → `src/ppt/ppt-controller.js` → tiến trình `src/ppt/ppt-host.ps1` (COM) → PowerPoint/WPS. Main xếp thứ tự giữa cửa sổ trình chiếu và Screen Live. Chi tiết: `docs/data-contracts.md` mục Schedule.
+Mục Schedule `type:'pptx'` mặc định chiếu hình từng slide (PowerPoint/WPS xuất ở nền) trên Screen Live. Tích "Giữ hiệu ứng" thì chương trình trình chiếu đã cài tự vẽ lên TV, app chỉ ra lệnh: `operator.js` → IPC `ppt-*` → `main.js` → `src/ppt/ppt-controller.js` → tiến trình `src/ppt/ppt-host.ps1` (COM) → PowerPoint/WPS. Main xếp thứ tự giữa cửa sổ trình chiếu và Screen Live. Chi tiết: `docs/data-contracts.md` mục Schedule.
 
 ### Màn chiếu và phụ đề OBS
 

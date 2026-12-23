@@ -1508,7 +1508,7 @@ const thumbUrl = (dir, i) => pathToFileURL(path.join(dir, `slide-${i}.png`)).toS
 
 function thumbKey(file) {
   const st = fs.statSync(file);
-  return require('crypto').createHash('sha1').update(`${path.basename(file)}|${st.size}|${st.mtimeMs}`).digest('hex').slice(0, 16);
+  return require('crypto').createHash('sha1').update(`${path.basename(file)}|${st.size}|${st.mtimeMs}|w1920`).digest('hex').slice(0, 16);
 }
 
 function readThumbCache(dir) {
@@ -1529,7 +1529,7 @@ function startThumbJob(name, file) {
   const dir = path.join(thumbRoot(), id);
   if (!thumbJobs.has(id)) {
     fs.mkdirSync(dir, { recursive: true });
-    thumbJobs.set(id, { name, dir, source: '', count: 0, titles: [] });
+    thumbJobs.set(id, { name, dir, source: '', count: 0, done: 0, titles: [] });
   }
   return { id, dir, job: thumbJobs.get(id) };
 }
@@ -1569,6 +1569,7 @@ function onPptThumbEvent(event) {
     sendPptEvent({ ev: 'thumbs', name: job.name, count: job.count, titles: job.titles });
     if (!pptCoversLive) setTimeout(refocusMainWindow, 300);   // có bản mở hẳn cửa sổ khi đọc file
   } else if (event.index >= 1 && event.index <= job.count) {
+    job.done = Math.max(job.done, event.index);
     sendPptEvent({ ev: 'thumb', name: job.name, index: event.index, url: thumbUrl(job.dir, event.index) });
   }
 }
@@ -3287,7 +3288,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('ppt-thumbs', (_e, name) => {
-    if (!pptSupported()) return { ok: false };
+    if (!pptSupported()) return { ok: false, error: 'unsupported' };
     const file = presentationFile(name);
     if (!file) return { ok: false };
     try {
@@ -3297,7 +3298,8 @@ app.whenReady().then(() => {
       if (cached) return { ok: true, pending: false, ...cached };
       const running = thumbJobs.get(id);
       if (running) {   // đang làm dở: trả phần đã có
-        const urls = Array.from({ length: running.count }, (_, i) => (fs.existsSync(path.join(dir, `slide-${i + 1}.png`)) ? thumbUrl(dir, i + 1) : ''));
+        // chỉ đưa hình đã báo xong: file đang ghi dở mà lên màn chiếu thì không được tải lại
+        const urls = Array.from({ length: running.count }, (_, i) => (i < running.done ? thumbUrl(dir, i + 1) : ''));
         return { ok: true, pending: true, count: running.count, titles: running.titles, urls };
       }
       const { job } = startThumbJob(name, file);

@@ -140,7 +140,7 @@ test('ppt-host.ps1: mở, chuyển bước, giữ cửa sổ, đóng', { skip: !
     await until(done, 'xuất hình');
     assert.deepEqual([done().id, done().ok], ['k1', true]);
     assert.equal(events.find((e) => e.ev === 'thumbs').count, 3);
-    assert.deepEqual(exports(), ['Export 1 PNG 480x360', 'Export 2 PNG 480x360', 'Export 3 PNG 480x360']);
+    assert.deepEqual(exports(), ['Export 1 PNG 1920x1440', 'Export 2 PNG 1920x1440', 'Export 3 PNG 1920x1440']);
     assert.deepEqual(fs.readdirSync(out).sort(), ['slide-1.png', 'slide-2.png', 'slide-3.png']);
     assert.deepEqual(events.filter((e) => e.ev === 'thumb').map((e) => e.index), [1, 2, 3]);
 

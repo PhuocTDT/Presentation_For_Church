@@ -39,6 +39,9 @@ test('PowerPoint trong Schedule', async () => {
     // chưa bật Screen Live → không mở gì
     await app.ev(`window.__alerts = []; window.alert = (m) => __alerts.push(m); selectScheduleItem(1)`);
     await sleep(800);
+    // phần dưới thử chế độ giữ hiệu ứng (PowerPoint/WPS tự trình chiếu)
+    await app.ev(`document.querySelector('.ppt-mode input').click()`); await sleep(300);
+    assert.equal(await app.ev('schedule[1].anim'), true);
     // xem trước (chưa bật Screen Live): đủ từng slide dạng lưới, có hình
     const grid = (id) => app.ev(`[...document.querySelectorAll('#${id} .ppt-thumb')].map(c => [c.querySelector('.ppt-num').textContent, c.querySelector('.ppt-title').textContent, !!c.querySelector('img') && c.querySelector('img').naturalWidth > 0])`);
     assert.deepEqual(await grid('preview-slides-container'), [['1', 'Tựa đề', true], ['2', '<img src=x onerror=1>', true], ['3', 'Slide 3', true]]);
@@ -124,6 +127,34 @@ test('PowerPoint trong Schedule', async () => {
     // lưu rồi đọc lại lịch trình
     const back = await app.ev('normalizeScheduleList(JSON.parse(JSON.stringify(schedule))).map(s => [s.type, s.files || null])');
     assert.deepEqual(back, [['song', null], ['pptx', ['Bài giảng.pptx']]]);
+    assert.equal(await app.ev('normalizeScheduleList(JSON.parse(JSON.stringify(schedule)))[1].anim'), true);
+
+    // mặc định (bỏ tích): slide là hình trên Screen Live, không mở trình chiếu
+    await app.ev('selectScheduleItem(1)'); await sleep(500);
+    await app.ev(`document.querySelector('.ppt-mode input').click()`); await sleep(300);
+    assert.equal(await app.ev('schedule[1].anim'), false);
+    await app.ev('(async () => { await toggleLiveWindow(); })()'); await sleep(2500);
+    const tv = await app.attach(/live\.html/);
+    const onTv = () => tv.ev(`(() => { const l = document.getElementById('media-layer'); return l.classList.contains('hidden') ? '' : document.getElementById('media-layer-img').src.split('/').pop(); })()`);
+    const before = names().length;
+    await app.ev('goLiveFromSlide(0)'); await sleep(900);
+    assert.equal(await onTv(), 'slide-1.png');
+    await key('ArrowDown');
+    assert.equal(await onTv(), 'slide-2.png');
+    await app.ev('clearLive()'); await sleep(500);
+    assert.equal(await onTv(), '');
+    await app.ev('clearLive()'); await sleep(500);
+    assert.equal(await onTv(), 'slide-2.png');
+    if (process.env.E2E_SHOTS) await app.screenshot(path.join(process.env.E2E_SHOTS, 'pptx-image-live.png'));
+
+    // chưa có hình lúc bấm chiếu: tự lên màn chiếu khi xuất xong
+    await app.ev('selectScheduleItem(0)'); await app.ev('goLiveFromPreview()'); await sleep(900);
+    assert.equal(await onTv(), '');
+    fs.rmSync(path.join(ud, 'ppt-thumbs'), { recursive: true, force: true });
+    await app.ev(`pptInfo.clear(); currentScheduleIndex = 1; currentSlides = pptPreviewSlides('Bài giảng.pptx', false); currentPreviewIndex = 0; goLiveFromSlide(0)`);
+    await sleep(1500);
+    assert.equal(await onTv(), 'slide-1.png');
+    assert.equal(names().length, before, 'không gửi lệnh trình chiếu nào: ' + names().slice(before).join());
     assert.deepEqual(app.exceptions, []);
   } finally {
     await app.close();

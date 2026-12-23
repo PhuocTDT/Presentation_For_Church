@@ -5458,10 +5458,11 @@ function addImageToSet(scheduleIndex, name) {
 }
 const isVideoSlide = (slide) => !!(slide && slide.media && slide.media.kind === 'video');
 const isPptSlide = (slide) => !!(slide && slide.pptx);
+const isPptShow = (slide) => isPptSlide(slide) && !!slide.pptx.anim;   // giữ hiệu ứng: PowerPoint/WPS tự trình chiếu
 // Video/PowerPoint cần màn chiếu đang bật: báo và dừng TRƯỚC khi đổi trạng thái Live.
 function videoBlocked(slide) {
-    if (!(isVideoSlide(slide) || isPptSlide(slide)) || isLiveWindowOpen) return false;
-    alert(isPptSlide(slide) ? 'Hãy bật Screen Live (màn chiếu) trước khi chiếu PowerPoint.' : 'Hãy bật Screen Live (màn chiếu) trước khi chiếu video.');
+    if (!(isVideoSlide(slide) || isPptShow(slide)) || isLiveWindowOpen) return false;
+    alert(isPptShow(slide) ? 'Hãy bật Screen Live (màn chiếu) trước khi chiếu PowerPoint.' : 'Hãy bật Screen Live (màn chiếu) trước khi chiếu video.');
     return true;
 }
 function startFileVideo(slide) {
@@ -5503,7 +5504,8 @@ function slideBodyHtml(slide) {
 }
 
 // ===================== Mục Schedule PowerPoint / WPS =====================
-// Chương trình PowerPoint/WPS vẽ trình chiếu lên TV (src/ppt/); ở đây chỉ ra lệnh và hiện danh sách slide ở panel Live.
+// Mặc định mỗi slide là một hình (PowerPoint/WPS xuất ra ở nền) chiếu trên Screen Live như mục ảnh.
+// Mục tích "Giữ hiệu ứng" (anim): PowerPoint/WPS vẽ trình chiếu lên TV (src/ppt/); ở đây chỉ ra lệnh.
 let pptLive = null;   // { name, count, slide, click, clicks } khi đang trình chiếu (count = 0: đang mở)
 const PPT_ERR_TEXT = {
     'unsupported': 'Chiếu PowerPoint chỉ chạy trên Windows.',
@@ -5517,22 +5519,50 @@ const PPT_ERR_TEXT = {
     'command-failed': 'PowerPoint không nhận lệnh. Thử lại.'
 };
 const pptInfo = new Map();   // tên file → { count, titles, urls, pending }: hình từng slide cho Preview/Live
-const pptSlides = (name, titles, count) => Array.from({ length: count }, (_, i) => {
+const pptSlides = (name, titles, count, anim) => Array.from({ length: count }, (_, i) => {
     const info = pptInfo.get(name);
     const thumb = (info && info.urls[i]) || '';
-    return { content: '', isBible: false, label: 'Slide ' + (i + 1),
-        pptx: { name, title: titles[i] || (info && info.titles[i]) || '', thumb, pending: !!(info && info.pending && !thumb) } };
+    const slide = { content: '', isBible: false, label: 'Slide ' + (i + 1),
+        pptx: { name, anim: !!anim, title: titles[i] || (info && info.titles[i]) || '', thumb, pending: !!(info && info.pending && !thumb) } };
+    if (!anim && thumb) slide.media = { kind: 'image', name, url: thumb };
+    return slide;
 });
 // Slide của một bài trong Preview: đủ từng slide nếu đã biết số lượng, chưa biết thì một thẻ đại diện.
-function pptPreviewSlides(name) {
+function pptPreviewSlides(name, anim) {
     const info = pptInfo.get(name);
-    if (info && info.count) return pptSlides(name, info.titles, info.count);
-    return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name } }];
+    if (info && info.count) return pptSlides(name, info.titles, info.count, anim);
+    return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, anim: !!anim } }];
+}
+function pptModeBar(item) {
+    const label = document.createElement('label');
+    label.className = 'ppt-mode';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!item.anim;
+    box.addEventListener('change', () => {
+        box.blur();   // phím Space là "slide sau", không được gạt ô này
+        item.anim = box.checked;
+        currentSlides = pptPreviewSlides(item.files[0], item.anim);
+        currentPreviewIndex = Math.min(currentPreviewIndex, currentSlides.length - 1);
+        renderSchedule();
+        renderPreview();
+    });
+    const text = document.createElement('span');
+    text.textContent = 'Giữ hiệu ứng (mở PowerPoint/WPS)';
+    label.append(box, text);
+    return label;
+}
+// Chiếu trên Screen Live khi hình slide chưa xuất xong: báo, và xin hình (xong thì tự lên màn chiếu).
+function pptImageWait(slide) {
+    if (!isPptSlide(slide) || slide.pptx.anim || slide.media) return;
+    showLiveNotice('Đang tạo hình slide, sẽ tự hiện khi xong.');
+    loadPptThumbs(slide.pptx.name);
 }
 const pptThumbMedia = (slide) => (slide && slide.pptx && slide.pptx.thumb ? { kind: 'image', name: slide.pptx.name, url: slide.pptx.thumb } : null);
 async function loadPptThumbs(name) {
     let r = null;
     try { r = await window.electronAPI.pptThumbs(name); } catch (e) { console.error('pptThumbs:', e); }
+    if (r && r.error && PPT_ERR_TEXT[r.error]) showLiveNotice(PPT_ERR_TEXT[r.error]);
     if (!r || !r.ok) return;
     pptInfo.set(name, { count: r.count, titles: r.titles, urls: r.urls, pending: r.pending });
     refreshPptViews(name);
@@ -5540,7 +5570,7 @@ async function loadPptThumbs(name) {
 function refreshPptViews(name) {
     const shown = currentSlides[0];
     if (isPptSlide(shown) && shown.pptx.name === name) {
-        currentSlides = pptPreviewSlides(name);
+        currentSlides = pptPreviewSlides(name, shown.pptx.anim);
         currentPreviewIndex = Math.min(currentPreviewIndex, currentSlides.length - 1);
         renderPreview();
         updatePreviewOutput('');
@@ -5549,12 +5579,27 @@ function refreshPptViews(name) {
         const info = pptInfo.get(name);
         const count = pptLive.count || (info && info.count) || 0;
         if (count) {
-            liveSlides = pptSlides(name, pptLive.titles.length ? pptLive.titles : info.titles, count);
+            liveSlides = pptSlides(name, pptLive.titles.length ? pptLive.titles : info.titles, count, true);
             currentLiveIndex = currentLiveSlideIndex = Math.max(0, Math.min(count, pptLive.slide) - 1);
             renderLiveSlides();
             updateMediaMonitorOutput('');
         }
-    }
+    } else refreshPptImageLive(name);
+}
+// Đang chiếu bằng Screen Live: hình của slide đang chiếu vừa xuất xong thì đưa lên màn chiếu.
+function refreshPptImageLive(name) {
+    const first = liveSlides[0];
+    const info = pptInfo.get(name);
+    if (!isPptSlide(first) || first.pptx.anim || first.pptx.name !== name || !info || !info.count) return;
+    const before = liveSlides[currentLiveIndex];
+    const index = Math.max(0, Math.min(info.count - 1, currentLiveIndex));
+    liveSlides = pptSlides(name, info.titles, info.count, false);
+    currentLiveIndex = currentLiveSlideIndex = index;
+    renderLiveSlides();
+    const now = liveSlides[index];
+    if (!now.media || ytLive || (before && before.media && before.media.url === now.media.url)) return;
+    sendToLiveWindow({ text: '' });
+    updateMediaMonitorOutput('');
 }
 let pptRefreshTimer = null;
 function onPptThumbEvent(ev) {
@@ -5563,7 +5608,7 @@ function onPptThumbEvent(ev) {
     else if (ev.ev === 'thumb') info.urls[ev.index - 1] = ev.url;
     else {
         info.pending = false;
-        if (!ev.ok && !ev.cancelled) showLiveNotice(ev.code === 'no-powerpoint' ? PPT_ERR_TEXT['no-powerpoint'] : 'Không tạo được hình slide. File vẫn chiếu được bình thường.');
+        if (!ev.ok && !ev.cancelled) showLiveNotice(ev.code === 'no-powerpoint' ? PPT_ERR_TEXT['no-powerpoint'] : 'Không tạo được hình slide. Vẫn có thể chiếu khi tích ô "Giữ hiệu ứng".');
     }
     pptInfo.set(ev.name, info);
     if (ev.ev !== 'thumb') { refreshPptViews(ev.name); return; }
@@ -5578,6 +5623,8 @@ function pptSlideCard(slide, index, { selected, onAir }) {
     stage.className = 'ppt-stage';
     if (slide.pptx.thumb) {
         const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = slide.pptx.thumb;
         img.alt = slide.label;
         stage.appendChild(img);
@@ -5622,10 +5669,10 @@ function stopPptxLive() {
     updateMediaMonitorOutput('');
 }
 async function startPptxLive(name, slideNo) {
-    const known = pptPreviewSlides(name);
+    const known = pptPreviewSlides(name, true);
     if (pptLive && pptLive.name === name) {   // đang chiếu (hoặc đang mở) đúng file này: chỉ nhảy slide, lệnh xếp hàng sau lệnh mở
         pptLive.slide = slideNo;
-        liveSlides = pptLive.count ? pptSlides(name, pptLive.titles, pptLive.count) : known;
+        liveSlides = pptLive.count ? pptSlides(name, pptLive.titles, pptLive.count, true) : known;
         currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, liveSlides.length) - 1;
         renderLiveSlides();
         pptCommand(liveTextCleared ? 'hide' : 'show');
@@ -5635,7 +5682,7 @@ async function startPptxLive(name, slideNo) {
     const session = { name, count: 0, slide: slideNo, click: 0, clicks: 0, titles: [] };
     pptLive = session;
     const info = pptInfo.get(name);
-    liveSlides = info && info.count ? known : [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, title: '', opening: true } }];
+    liveSlides = info && info.count ? known : [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name, anim: true, title: '', opening: true } }];
     currentLiveIndex = currentLiveSlideIndex = Math.min(slideNo, liveSlides.length) - 1;
     sendToLiveWindow({ text: '' });   // dọn chữ cũ; nền đang chiếu giữ nguyên
     updateLiveOutput('');
@@ -5657,7 +5704,7 @@ function onPptEvent(_e, ev) {
     if (ev.ev === 'opened') {
         pptLive.count = ev.count;
         pptLive.titles = ev.titles;
-        liveSlides = pptSlides(pptLive.name, ev.titles, ev.count);
+        liveSlides = pptSlides(pptLive.name, ev.titles, ev.count, true);
         currentLiveIndex = currentLiveSlideIndex = Math.max(0, Math.min(ev.count, pptLive.slide) - 1);
         if (!ev.window) showLiveNotice('Không tìm được cửa sổ trình chiếu. Nếu chưa thấy trên TV, hãy kéo nó sang bằng tay.');
         else if (!ev.macrosOff) showLiveNotice('Chương trình trình chiếu không cho app tắt macro. Chỉ chiếu file bạn tin tưởng.');
@@ -6014,7 +6061,7 @@ function loadToPreview(song) {
     }
 
     if (ScheduleMedia.isItem(song)) {   // chiếu file: mỗi file là một slide
-        currentSlides = song.type === 'pptx' ? pptPreviewSlides(song.files[0]) : ScheduleMedia.slides(song, mediaUrl);
+        currentSlides = song.type === 'pptx' ? pptPreviewSlides(song.files[0], song.anim) : ScheduleMedia.slides(song, mediaUrl);
         currentPreviewIndex = 0;
         currentPreviewStyle = normalizeSlideStyle({});
         if (song.type === 'video') showFileStage(song, currentSlides[0].media.url);
@@ -6101,6 +6148,8 @@ function renderPreview() {
     container.innerHTML = '';
     const grid = !!(currentSlides[0] && currentSlides[0].pptx && currentSlides[0].label !== 'PowerPoint');
     container.classList.toggle('ppt-grid', grid);
+    const deck = isPptSlide(currentSlides[0]) ? schedule[currentScheduleIndex] : null;
+    if (deck && deck.type === 'pptx' && deck.files[0] === currentSlides[0].pptx.name) container.appendChild(pptModeBar(deck));
     currentSlides.forEach((slide, index) => {
         const isActive = index === currentPreviewIndex;
         if (grid) {
@@ -6169,7 +6218,7 @@ function goLiveSlide(index) {
     if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentScheduleIndex === currentLiveScheduleIndex) { ytHintUseMonitor(); return; }
     if (videoBlocked(liveSlides[index])) return;
     stopYoutube(false);
-    if (isPptSlide(liveSlides[index])) { startPptxLive(liveSlides[index].pptx.name, index + 1); return; }
+    if (isPptShow(liveSlides[index])) { startPptxLive(liveSlides[index].pptx.name, index + 1); return; }
     stopPptxLive();
     currentLiveIndex = index;
     currentLiveSlideIndex = index;
@@ -6196,6 +6245,7 @@ function goLiveSlide(index) {
         background: background
     });
     if (isVideoSlide(slide)) startFileVideo(slide);
+    pptImageWait(slide);
 
     renderSchedule();
 }
@@ -6204,7 +6254,7 @@ function goLive(slide) {
     // Called from goLiveFromPreview / liveCurrent (single slide)
     if (isYoutubeItem(schedule[currentLiveScheduleIndex]) && currentLiveScheduleIndex === currentScheduleIndex) { ytHintUseMonitor(); return; }
     stopYoutube(false);
-    if (isPptSlide(slide)) { startPptxLive(slide.pptx.name, Math.max(0, currentSlides.indexOf(slide)) + 1); return; }
+    if (isPptShow(slide)) { startPptxLive(slide.pptx.name, Math.max(0, currentSlides.indexOf(slide)) + 1); return; }
     stopPptxLive();
     currentLiveStyle = normalizeSlideStyle(currentPreviewStyle); // Đồng bộ style sang live
     liveSlides = [...currentSlides];
@@ -6224,6 +6274,7 @@ function goLive(slide) {
         background: background
     });
     if (isVideoSlide(slide)) startFileVideo(slide);
+    pptImageWait(slide);
 
     renderSchedule();
 }

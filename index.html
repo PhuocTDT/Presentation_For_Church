@@ -1012,6 +1012,9 @@
       .ppt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
       .ppt-grid > * + * { margin-top: 0 !important; }
       .ppt-steps { grid-column: 1 / -1; }
+      .ppt-mode { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--u-text, #334155); cursor: pointer; }
+      /* Hộp thoại: trình duyệt cân dòng, không để một chữ lẻ rớt xuống dòng cuối */
+      .modal-overlay, .ws-dialog { text-wrap: pretty; }
       .ppt-counter { flex: none; min-width: 76px; text-align: center; font-size: 11px; font-weight: 700; color: var(--u-text, #334155); }
       .ppt-thumb { margin: 0; min-width: 0; padding: 6px; border-radius: 10px; cursor: pointer; outline: none;
         background: var(--u-slide, #fff); border: 1px solid var(--u-line, #b9bdd3); }
@@ -3581,14 +3584,20 @@
                      data-on-click="closeObsModal" title="Đóng"><span class="material-symbols-outlined text-xs">close</span></button>
             </div>
             <div class="p-4 bg-white space-y-3 overflow-y-auto custom-scrollbar text-[12px]">
-                <div class="text-slate-500">Lời bài hát và câu Kinh Thánh hiện ở đáy màn hình, luôn cùng nội dung với Screen Live. Không che hình của camera.</div>
+                <div class="text-slate-500">
+                    <div>Lời bài hát và câu Kinh Thánh hiện ở đáy màn hình, không che hình camera.</div>
+                    <div>Nội dung luôn giống Screen Live.</div>
+                </div>
                 <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="obs-enabled"  data-on-change="setObs-enabled-this-checked"> Bật phụ đề dưới</label>
                 <div id="obs-body" class="space-y-3">
                     <div class="flex gap-2">
                         <input id="obs-url" class="flex-1 border border-win-border rounded px-2 py-1 bg-slate-50" readonly>
                         <button type="button" class="px-3 py-1 rounded border border-win-border bg-slate-50"  data-on-click="copyObsUrl" id="obs-copy">Sao chép</button>
                     </div>
-                    <div class="text-[11px] text-slate-500">Trong OBS: Sources → + → Browser → dán địa chỉ trên, Width 1920, Height 1080. Nền trong suốt sẵn.</div>
+                    <div class="text-[11px] text-slate-500">
+                        <div>Trong OBS: Sources → + → Browser → dán địa chỉ trên.</div>
+                        <div>Width 1920, Height 1080. Nền trong suốt sẵn.</div>
+                    </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex items-center gap-1">
                             <label for="obs-size">Cỡ chữ</label>
@@ -3607,9 +3616,12 @@
                             <input type="number" id="obs-band-value" min="0" max="100" aria-label="Độ đậm nền sau chữ" class="w-14 border border-win-border rounded px-1 py-0.5 text-center">
                             <span>%</span>
                         </div>
-                        <button type="button" class="ml-auto px-3 py-1 rounded border border-win-border bg-slate-50"  data-on-click="openObsWindow">Mở cửa sổ nền xanh</button>
                     </div>
-                    <div class="text-[11px] text-slate-500">Nền 0% là không có nền. Cửa sổ nền xanh luôn dùng nền đặc để lọc màu sạch.</div>
+                    <div class="text-[11px] text-slate-500">Nền 0% là không có nền.</div>
+                    <div class="flex items-center justify-between gap-3 border-t border-win-border pt-3">
+                        <div class="text-[11px] text-slate-500">Cửa sổ nền xanh dùng nền đặc để lọc màu sạch.</div>
+                        <button type="button" class="shrink-0 whitespace-nowrap px-3 py-1 rounded border border-win-border bg-slate-50"  data-on-click="openObsWindow">Mở cửa sổ nền xanh</button>
+                    </div>
                     <div id="obs-state" class="text-[11px] text-slate-500" role="status"></div>
                 </div>
             </div>

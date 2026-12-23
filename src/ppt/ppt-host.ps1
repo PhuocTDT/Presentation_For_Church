@@ -149,7 +149,7 @@ function Stop-ThumbJob([bool]$ok, [bool]$cancelled) {
 function Start-ThumbExport($pres, $cmd, [bool]$owns) {
     try {
         $count = [math]::Min([int]$pres.Slides.Count, 300)
-        $w = 480; $h = 270
+        $w = 1920; $h = 1080
         try { $h = [int][math]::Round($w * $pres.PageSetup.SlideHeight / $pres.PageSetup.SlideWidth) } catch { }
         $script:job = @{ Cmd = $cmd; Pres = $pres; Owns = $owns; Next = 1; Count = $count; W = $w; H = $h }
         Send @{ ev = 'thumbs'; id = [string]$cmd.id; count = [int]$pres.Slides.Count; titles = (Get-Titles $pres) }

@@ -2,7 +2,7 @@
  * Mục chỉ lưu TÊN FILE trong thư mục media (không lưu đường dẫn/URL), nên file lịch trình từ máy khác không trỏ được ra ngoài.
  *   { type:'image', files:['a.jpg','b.png'], title, isMediaOnly:true, ... }   mỗi ảnh là một slide
  *   { type:'video', files:['c.mp4'], ... }
- *   { type:'pptx',  files:['d.pptx'], ... }               PowerPoint/WPS trình chiếu (src/ppt/)
+ *   { type:'pptx',  files:['d.pptx'], anim, ... }         slide là hình trên Screen Live; anim: true = PowerPoint/WPS tự trình chiếu
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -35,10 +35,12 @@
     if (!raw || TYPES.indexOf(raw.type) === -1 || !Array.isArray(raw.files)) return null;
     var files = raw.files.filter(function (f) { return kindOf(f) === raw.type; }).slice(0, raw.type === 'image' ? MAX_FILES : 1);
     if (!files.length) return null;
-    return {
+    var item = {
       id: null, scheduleId: raw.scheduleId, type: raw.type, files: files, isMediaOnly: true,
       title: String(raw.title || '').slice(0, 200) || files[0], lyrics: '', background: null
     };
+    if (raw.type === 'pptx') item.anim = raw.anim === true;   // giữ hiệu ứng (PowerPoint/WPS tự trình chiếu)
+    return item;
   }
 
   function createItem(names, scheduleId) {
@@ -64,7 +66,7 @@
   // Slide của mục. urlOf(name) trả URL file trên máy này.
   function slides(item, urlOf) {
     // PowerPoint: số slide chỉ biết sau khi chương trình mở file, trước đó là một thẻ đại diện
-    if (item.type === 'pptx') return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: item.files[0] } }];
+    if (item.type === 'pptx') return [{ content: '', isBible: false, label: 'PowerPoint', pptx: { name: item.files[0], anim: item.anim === true } }];
     return item.files.map(function (name, i) {
       return {
         content: '', isBible: false,
