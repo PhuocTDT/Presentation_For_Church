@@ -232,10 +232,10 @@ Song song bạn làm 1.1, 1.4; tôi làm 1.5, 1.6 và viết 1.2. Việc **chậ
 
 ## Gói cần nộp kế tiếp (ghi 2026-12-22)
 
-`package.json` và cấu hình Store đã là **3.4.0** (không có số phiên bản nào phải sửa). Gói 3.1.12 ghi ở trên đã cũ. Việc chỉ người chủ làm được, trên máy Windows và Partner Center:
+`package.json` và cấu hình Store đã là **3.5.0** (không có số phiên bản nào phải sửa). Gói 3.1.12 ghi ở trên đã cũ. Việc chỉ người chủ làm được, trên máy Windows và Partner Center:
 
-- [ ] 🧑 Merge PR, gắn tag, `npm ci` rồi `npm run build:store` → `dist-store/Presentation For Church 3.4.0.appx`.
-- [ ] 🧑 Partner Center → Packages: xoá gói cũ, tải gói 3.4.0; điền nốt Pricing, Properties, Age ratings, Store listings, Submission options.
+- [ ] 🧑 Merge PR, gắn tag, `npm ci` rồi `npm run build:store` → `dist-store/Presentation For Church 3.5.0.appx`.
+- [ ] 🧑 Partner Center → Packages: xoá gói cũ, tải gói 3.5.0; điền nốt Pricing, Properties, Age ratings, Store listings, Submission options.
 - [ ] 🧑 Nộp **trước khoảng 03/01/2027** (hạn giữ tên 3 tháng; xem ngày chính xác trong Partner Center).
-- [ ] 🧑 Sinh lại `sbom/cyclonedx.json` cho bản 3.4.0.
+- [ ] 🧑 Sinh lại `sbom/cyclonedx.json` cho bản 3.5.0.
 - Lưu ý: tính năng tải video YouTube tự ẩn trong bản Store.

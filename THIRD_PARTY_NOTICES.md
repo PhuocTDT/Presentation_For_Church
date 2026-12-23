@@ -27,14 +27,13 @@ Các phông Google được đóng gói không sửa đổi (file `.woff2` lấy
 ## Thành phần của Electron
 Ứng dụng chạy trên Electron (MIT) và Chromium; giấy phép của chúng nằm trong `LICENSE` và `LICENSES.chromium.html` trong thư mục cài đặt.
 
-## Thư viện npm đóng gói trong ứng dụng (production, 26 gói)
+## Thư viện npm đóng gói trong ứng dụng (production, 23 gói)
 
 | Gói | Phiên bản | Giấy phép | Nguồn |
 |---|---|---|---|
 | @xmldom/xmldom | 0.8.15 | MIT | git://github.com/xmldom/xmldom |
-| argparse | 1.0.10 | Python-2.0 | nodeca/argparse |
+| argparse | 3.0.5 | PSF-2.0 | nodeca/argparse |
 | base64-js | 1.5.1 | MIT | git://github.com/beatgammit/base64-js |
-| bluebird | 3.4.7 | MIT | git://github.com/petkaantonov/bluebird |
 | core-util-is | 1.0.2 | MIT | git://github.com/isaacs/core-util-is |
 | dingbat-to-unicode | 1.0.1 | BSD-2-Clause | https://github.com/mwilliamson/dingbat-to-unicode |
 | duck | 0.1.12 | BSD | https://github.com/mwilliamson/duck.js |
@@ -44,15 +43,13 @@ Các phông Google được đóng gói không sửa đổi (file `.woff2` lấy
 | jszip | 3.10.1 | (MIT OR GPL-3.0-or-later) | https://github.com/Stuk/jszip |
 | lie | 3.3.0 | MIT | https://github.com/calvinmetcalf/lie |
 | lop | 0.4.2 | BSD-2-Clause | https://github.com/mwilliamson/lop |
-| mammoth | 1.12.0 | BSD-2-Clause | https://github.com/mwilliamson/mammoth.js |
+| mammoth | 1.13.1 | BSD-2-Clause | https://github.com/mwilliamson/mammoth.js |
 | option | 0.2.4 | BSD-2-Clause | https://github.com/mwilliamson/node-options |
 | pako | 1.0.11 | (MIT AND Zlib) | nodeca/pako |
-| path-is-absolute | 1.0.1 | MIT | sindresorhus/path-is-absolute |
 | process-nextick-args | 2.0.1 | MIT | https://github.com/calvinmetcalf/process-nextick-args |
 | readable-stream | 2.3.8 | MIT | git://github.com/nodejs/readable-stream |
 | safe-buffer | 5.1.2 | MIT | git://github.com/feross/safe-buffer |
 | setimmediate | 1.0.5 | MIT | YuzuJS/setImmediate |
-| sprintf-js | 1.0.3 | BSD-3-Clause | https://github.com/alexei/sprintf.js |
 | string_decoder | 1.1.1 | MIT | git://github.com/nodejs/string_decoder |
 | underscore | 1.13.8 | MIT | git://github.com/jashkenas/underscore |
 | util-deprecate | 1.0.2 | MIT | git://github.com/TooTallNate/util-deprecate |
