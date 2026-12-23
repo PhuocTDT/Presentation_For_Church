@@ -1,5 +1,7 @@
 # Plan: chiếu ảnh, video, PowerPoint trong app (CHỜ DUYỆT — chưa viết code)
 
+> **2026-12-23:** phần PowerPoint đã **bỏ** theo yêu cầu (dùng rườm rà). Chỉ còn ảnh và video; phần PowerPoint bên dưới là lịch sử.
+
 Mục tiêu: người điều phối xếp mọi thứ vào Schedule và chiếu từ một app, không bật/tắt app ngoài.
 
 ## Điều cần biết trước khi chọn

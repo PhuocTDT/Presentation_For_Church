@@ -92,7 +92,7 @@ test('ảnh và video trong Schedule', { skip }, async () => {
     // Lịch trình chỉ lưu tên file; đọc lại giữ nguyên, tên có đường dẫn bị bỏ
     const saved = await app.ev(`JSON.stringify(schedule)`);
     assert.ok(!saved.includes(ud.replace(/\\/g, '\\\\')), 'không lưu đường dẫn');
-    assert.deepEqual(await app.ev(`normalizeScheduleList(JSON.parse(${JSON.stringify(saved)}).concat([{ type: 'video', files: ['../../x.mp4'], scheduleId: 9 }])).map(s => s.type)`), ['song', 'image', 'video']);
+    assert.deepEqual(await app.ev(`normalizeScheduleList(JSON.parse(${JSON.stringify(saved)}).concat([{ type: 'video', files: ['../../x.mp4'], scheduleId: 9 }, { type: 'pptx', files: ['cu.pptx'], scheduleId: 10 }])).map(s => s.type)`), ['song', 'image', 'video']);
     live.close();
     assert.deepEqual(app.exceptions, []);
   } finally {

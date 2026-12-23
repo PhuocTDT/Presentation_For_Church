@@ -82,8 +82,6 @@ function installPermissionPolicy() {
 }
 const YouTubeUtil = require('./src/youtube-util');
 const YtDownload = require('./src/youtube-download');
-const ScheduleMedia = require('./src/schedule-media');
-const { createPptController, MAX_SLIDES: PPT_MAX_SLIDES } = require('./src/ppt/ppt-controller');
 let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
 const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
 const { createObsServer, normalizeOptions: normalizeObsOptions } = require('./src/obs/server');
@@ -964,9 +962,8 @@ function syncLiveWindowToPreferredDisplay(reason = 'manual', force = false) {
       else liveWindow.show();
     }
 
-    // đang trình chiếu PowerPoint/WPS: cửa sổ Live phải nằm DƯỚI trình chiếu
-    liveWindow.setAlwaysOnTop(!pptCoversLive, 'screen-saver');
-    if (desired.shouldFullscreen && !pptCoversLive) {
+    liveWindow.setAlwaysOnTop(true, 'screen-saver');
+    if (desired.shouldFullscreen) {
       try {
         liveWindow.moveTop();
       } catch (e) {}
@@ -1455,8 +1452,6 @@ function createLiveWindow(anchorRect = null) {
     }
   });
   liveWindow.on('closed', () => {
-    pptCoversLive = false;
-    if (pptController) pptController.close();
     liveWindow = null;
     liveWindowTargetDisplayId = null;
     lastKnownMonitorCount = 0;
@@ -1466,145 +1461,6 @@ function createLiveWindow(anchorRect = null) {
       mainWindow.webContents.send('live-window-closed');
     }
   });
-}
-
-// ---- PowerPoint / WPS (mục Schedule "pptx", src/ppt/) ----
-// Chương trình ngoài tự vẽ trình chiếu lên TV; app chỉ ra lệnh và xếp thứ tự cửa sổ: trình chiếu nằm trên Screen Live,
-// bấm Clear hoặc chuyển mục thì Screen Live nổi lên lại.
-let pptController = null;
-let pptCoversLive = false;
-let pptOpenHidden = false;
-
-// Chỉ dùng cho test (bản chưa đóng gói): thay PowerShell bằng một script node giả.
-const pptFakeHost = () => (!app.isPackaged && process.env.PFC_PPT_FAKE_HOST) || '';
-const pptSupported = () => process.platform === 'win32' || !!pptFakeHost();
-
-function getPptController() {
-  if (pptController) return pptController;
-  const fake = pptFakeHost();
-  const script = path.join(__dirname.replace(/app\.asar(?=$|[\\/])/, 'app.asar.unpacked'), 'src', 'ppt', 'ppt-host.ps1');
-  pptController = createPptController(fake
-    ? { command: process.execPath, args: [fake], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, onEvent: onPptEvent, log: (m) => console.log('[PowerPoint]', m) }
-    : {
-      command: path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-      args: ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', script],
-      onEvent: onPptEvent, log: (m) => console.log('[PowerPoint]', m)
-    });
-  return pptController;
-}
-
-function setPptCoversLive(covers) {
-  pptCoversLive = covers;
-  if (!liveWindow || liveWindow.isDestroyed()) return;
-  liveWindow.setAlwaysOnTop(!covers, 'screen-saver');
-  if (!covers) { try { liveWindow.moveTop(); } catch (e) {} }
-}
-
-// Hình từng slide (Preview/Live): PowerPoint/WPS xuất PNG vào userData/ppt-thumbs/<khóa theo tên+cỡ+giờ sửa>.
-const PPT_THUMB_KEEP = 20;          // giữ hình của số bài gần nhất
-const thumbJobs = new Map();        // khóa → { name, dir, source }
-const thumbRoot = () => path.join(userDataPath, 'ppt-thumbs');
-const thumbUrl = (dir, i) => pathToFileURL(path.join(dir, `slide-${i}.png`)).toString();
-
-function thumbKey(file) {
-  const st = fs.statSync(file);
-  return require('crypto').createHash('sha1').update(`${path.basename(file)}|${st.size}|${st.mtimeMs}|w1920`).digest('hex').slice(0, 16);
-}
-
-function readThumbCache(dir) {
-  try {
-    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
-    const count = Math.min(PPT_MAX_SLIDES, Math.floor(Number(meta.count) || 0));
-    const urls = [];
-    for (let i = 1; i <= count; i++) {
-      if (!fs.existsSync(path.join(dir, `slide-${i}.png`))) return null;
-      urls.push(thumbUrl(dir, i));
-    }
-    return count ? { count, titles: Array.isArray(meta.titles) ? meta.titles.slice(0, count).map(String) : [], urls } : null;
-  } catch (e) { return null; }
-}
-
-function startThumbJob(name, file) {
-  const id = thumbKey(file);
-  const dir = path.join(thumbRoot(), id);
-  if (!thumbJobs.has(id)) {
-    fs.mkdirSync(dir, { recursive: true });
-    thumbJobs.set(id, { name, dir, source: '', count: 0, done: 0, titles: [] });
-  }
-  return { id, dir, job: thumbJobs.get(id) };
-}
-
-function pruneThumbs() {
-  try {
-    const dirs = fs.readdirSync(thumbRoot()).map((d) => path.join(thumbRoot(), d))
-      .filter((d) => !thumbJobs.has(path.basename(d)))
-      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
-    for (const d of dirs.slice(PPT_THUMB_KEEP)) fs.rmSync(d, { recursive: true, force: true });
-  } catch (e) { /* chưa có thư mục hoặc đang bị giữ */ }
-}
-
-function sendPptEvent(event) {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ppt-event', event);
-}
-
-function finishThumbJob(id, ok, cancelled, code = '') {
-  const job = thumbJobs.get(id);
-  if (!job) return;
-  thumbJobs.delete(id);
-  try {
-    if (job.source) fs.rmSync(job.source, { force: true });
-    if (ok && job.count) fs.writeFileSync(path.join(job.dir, 'meta.json'), JSON.stringify({ count: job.count, titles: job.titles }));
-  } catch (e) { console.warn('[PowerPoint] hình slide:', e.message); }
-  sendPptEvent({ ev: 'thumbs-done', name: job.name, ok, cancelled, code });
-  pruneThumbs();
-}
-
-function onPptThumbEvent(event) {
-  if (event.ev === 'thumbs-done') { finishThumbJob(event.id, event.ok, event.cancelled, event.code); return; }
-  const job = thumbJobs.get(event.id);
-  if (!job) return;
-  if (event.ev === 'thumbs') {
-    job.count = Math.min(PPT_MAX_SLIDES, event.count);
-    job.titles = event.titles;
-    sendPptEvent({ ev: 'thumbs', name: job.name, count: job.count, titles: job.titles });
-    if (!pptCoversLive) setTimeout(refocusMainWindow, 300);   // có bản mở hẳn cửa sổ khi đọc file
-  } else if (event.index >= 1 && event.index <= job.count) {
-    job.done = Math.max(job.done, event.index);
-    sendPptEvent({ ev: 'thumb', name: job.name, index: event.index, url: thumbUrl(job.dir, event.index) });
-  }
-}
-
-function onPptEvent(event) {
-  if (event.ev === 'thumbs' || event.ev === 'thumb' || event.ev === 'thumbs-done') { onPptThumbEvent(event); return; }
-  if (event.ev === 'error' && event.code === 'host-failed') for (const id of [...thumbJobs.keys()]) finishThumbJob(id, false, false);
-  if (event.ev === 'opened') {
-    if (!pptOpenHidden) setPptCoversLive(true);
-    setTimeout(refocusMainWindow, 300);   // PowerPoint vừa lấy bàn phím
-  } else if (event.ev === 'closed' || (event.ev === 'error' && event.code !== 'command-failed')) {
-    setPptCoversLive(false);
-  }
-  sendPptEvent(event);
-}
-
-// Renderer chỉ gửi TÊN file trong thư mục media.
-function presentationFile(name) {
-  if (ScheduleMedia.kindOf(name) !== 'pptx' || name !== path.basename(name)) return null;
-  const full = path.join(getMediaFolderPath(), name);
-  try { return fs.statSync(full).isFile() ? full : null; } catch (e) { return null; }
-}
-
-// Trình chiếu từ một BẢN SAO tạm: người dùng có thể đang mở bản trong thư mục media để sửa; nếu chiếu chính file đó,
-// lúc đóng trình chiếu có thể đóng luôn cửa sổ soạn thảo và mất phần chưa lưu. Tên bản sao không trùng file nào đang mở.
-function copyForShow(file) {
-  const dir = path.join(userDataPath, 'ppt-show');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const old of fs.readdirSync(dir)) {
-    try { fs.unlinkSync(path.join(dir, old)); } catch (e) { /* bản đang chiếu còn bị giữ: lần sau xóa */ }
-  }
-  const ext = path.extname(file);
-  const copy = path.join(dir, `${Date.now()}-${path.basename(file, ext).slice(0, 60)}${ext}`);
-  fs.copyFileSync(file, copy);
-  return copy;
 }
 
 // ---- Phụ đề dưới cho OBS (src/obs/) — cùng nội dung với Screen Live ----
@@ -1881,9 +1737,7 @@ function cleanupAndExit() {
       if (!w.isDestroyed()) w.destroy();
     } catch (e) {}
   }
-  const closingShow = pptController ? pptController.stop() : null;
-  if (closingShow) closingShow.then(() => app.exit(0));
-  else app.exit(0);
+  app.exit(0);
 }
 
 function stopBandComm() {
@@ -3224,8 +3078,7 @@ app.whenReady().then(() => {
     const dest = path.join(mediaPath, name);
     if (!fs.existsSync(dest)) fs.copyFileSync(p, dest);
     if (commServer && /\.(jpe?g|png)$/i.test(name)) commServer.syncBackgroundsToCloud(); // gom lại (debounce) nên import nhiều file vẫn chỉ 1 lượt
-    const type = ScheduleMedia.kindOf(name) === 'pptx' ? 'pptx' : isVideo(name) ? 'video' : 'image';
-    return { name, path: dest, url: pathToFileURL(dest).toString(), type, mimeType: getMediaMimeType(name) };
+    return { name, path: dest, url: pathToFileURL(dest).toString(), type: isVideo(name) ? 'video' : 'image', mimeType: getMediaMimeType(name) };
   };
 
   ipcMain.handle('import-media', async () => {
@@ -3239,7 +3092,7 @@ app.whenReady().then(() => {
     const out = [];
     for (const p of (Array.isArray(paths) ? paths : []).slice(0, 200)) {
       try {
-        if (typeof p !== 'string' || !path.isAbsolute(p) || !(isSupportedMedia(p) || ScheduleMedia.kindOf(path.basename(p)) === 'pptx') || !fs.statSync(p).isFile()) continue;
+        if (typeof p !== 'string' || !path.isAbsolute(p) || !isSupportedMedia(p) || !fs.statSync(p).isFile()) continue;
         out.push(importMediaFile(p));
       } catch (e) { console.warn('[Media] Không chép được file thả vào:', e.message); }
     }
@@ -3257,81 +3110,6 @@ app.whenReady().then(() => {
           return { name: f, path: fullPath, url: pathToFileURL(fullPath).toString(), type: isVideo(f) ? 'video' : 'image', mimeType: getMediaMimeType(f) };
         });
     } catch (e) { return []; }
-  });
-
-  ipcMain.handle('ppt-import', async () => {
-    const r = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'PowerPoint', extensions: ['pptx', 'ppt', 'ppsx', 'pps'] }] });
-    refocusMainWindow();
-    if (r.canceled) return [];
-    return r.filePaths.filter((p) => ScheduleMedia.kindOf(path.basename(p)) === 'pptx').map(importMediaFile);
-  });
-
-  ipcMain.handle('ppt-open', (_e, d) => {
-    if (!pptSupported()) return { ok: false, error: 'unsupported' };
-    const file = presentationFile(d && d.name);
-    if (!file) return { ok: false, error: 'missing-file' };
-    if (!liveWindow || liveWindow.isDestroyed()) return { ok: false, error: 'no-live' };
-    const desired = computeDesiredLiveWindowState();
-    // một màn hình: trình chiếu toàn màn sẽ che mất app
-    if (!desired || (!desired.shouldFullscreen && !pptFakeHost())) return { ok: false, error: 'one-screen' };
-    const rect = process.platform === 'win32' ? screen.dipToScreenRect(null, desired.bounds) : desired.bounds;
-    let copy;
-    try { copy = copyForShow(file); } catch (e) { console.warn('[PowerPoint] không chép được bản chiếu:', e.message); return { ok: false, error: 'open-failed' }; }
-    let thumbs = null;
-    try {
-      if (!readThumbCache(path.join(thumbRoot(), thumbKey(file)))) thumbs = startThumbJob(d.name, file);   // chưa có hình: xuất từ bài đang chiếu
-    } catch (e) { console.warn('[PowerPoint] hình slide:', e.message); }
-    getObsServer().clear();
-    pptOpenHidden = !!d.hidden;
-    getPptController().open({ path: copy, rect, slide: d.slide, hidden: pptOpenHidden, thumbs });
-    return { ok: true };
-  });
-
-  ipcMain.handle('ppt-thumbs', (_e, name) => {
-    if (!pptSupported()) return { ok: false, error: 'unsupported' };
-    const file = presentationFile(name);
-    if (!file) return { ok: false };
-    try {
-      const id = thumbKey(file);
-      const dir = path.join(thumbRoot(), id);
-      const cached = readThumbCache(dir);
-      if (cached) return { ok: true, pending: false, ...cached };
-      const running = thumbJobs.get(id);
-      if (running) {   // đang làm dở: trả phần đã có
-        // chỉ đưa hình đã báo xong: file đang ghi dở mà lên màn chiếu thì không được tải lại
-        const urls = Array.from({ length: running.count }, (_, i) => (i < running.done ? thumbUrl(dir, i + 1) : ''));
-        return { ok: true, pending: true, count: running.count, titles: running.titles, urls };
-      }
-      const { job } = startThumbJob(name, file);
-      job.source = path.join(dir, `src-${id}${path.extname(file)}`);   // PowerPoint không mở hai file trùng tên
-      fs.copyFileSync(file, job.source);
-      getPptController().thumbs({ id, path: job.source, dir });
-      return { ok: true, pending: true, count: 0, titles: [], urls: [] };
-    } catch (e) { console.warn('[PowerPoint] hình slide:', e.message); return { ok: false }; }
-  });
-
-  ipcMain.handle('ppt-command', (_e, d) => {
-    if (!pptController || !d || typeof d !== 'object') return false;
-    switch (d.action) {
-      case 'next': return pptController.next();
-      case 'prev': return pptController.prev();
-      case 'goto': return pptController.goto(d.slide);
-      case 'hide': pptOpenHidden = true; setPptCoversLive(false); return pptController.hide();
-      case 'show': {
-        pptOpenHidden = false;
-        const sent = pptController.show();
-        setTimeout(() => { if (!pptOpenHidden && sent) setPptCoversLive(true); }, 300);   // trình chiếu nổi lên rồi mới hạ Live
-        return sent;
-      }
-      case 'close': setPptCoversLive(false); return pptController.close();   // Live nổi lên TRƯỚC rồi mới đóng: không lộ desktop
-      default: return false;
-    }
-  });
-
-  ipcMain.handle('ppt-edit', async (_e, name) => {
-    const file = presentationFile(name);
-    if (!file) return false;
-    return !(await shell.openPath(file));   // mở bằng PowerPoint/WPS mặc định của máy
   });
 
   ipcMain.handle('list-displays', () => {

@@ -12,7 +12,6 @@
 - Trình chiếu trực tiếp qua cửa sổ Live (HDMI/VGA), tự chuyển sang TV khi cắm vào; một màn hình thì hiện khung nhỏ. Style Templates + custom font
 - Phụ đề dưới cho OBS khi phát trực tiếp (nút **OBS** ở khung Live): Browser Source nền trong suốt, cùng nội dung với màn chiếu
 - Tùy chỉnh font, màu sắc, kích thước, khung chữ, tự động fit text khi tràn khung
-- File PowerPoint trong Schedule (Windows, cần PowerPoint hoặc WPS Office): chiếu từng slide trên Screen Live và chuyển slide ngay trong app; tích "Giữ hiệu ứng" (cần hai màn hình) để PowerPoint/WPS trình chiếu kèm hiệu ứng và phông
 - Video YouTube trong Schedule (thử nghiệm, cần Internet): xem trước ở Screen Monitor rồi chiếu từ mốc bất kỳ, hoặc chỉ phát nhạc
 - Chọn giao diện (8 kiểu), ngôn ngữ Việt/Anh
 

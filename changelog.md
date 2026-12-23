@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-23 - Bỏ tính năng chiếu PowerPoint
+
+- Bỏ hẳn mục PowerPoint trong Schedule (nút +PPT, điều khiển PowerPoint/WPS, lưới hình slide) và bản thử `scripts/ppt-trial` vì quá rườm rà khi dùng. Ảnh và video vẫn thêm và chiếu như trước.
+- Lịch trình đã lưu có mục PowerPoint: mục đó được bỏ qua khi mở.
+- Các mục PowerPoint bên dưới chỉ còn là lịch sử. Phần sửa ngắt dòng của hộp Phụ đề OBS được giữ.
+
 ## [Chưa phát hành] 2026-12-23 - PowerPoint chiếu thẳng trên Screen Live; hộp OBS hết rớt chữ
 
 - **PowerPoint:** mặc định mỗi slide là một hình chiếu trên Screen Live, không mở cửa sổ trình chiếu của PowerPoint/WPS (chương trình chỉ chạy ở nền để xuất hình, nay ở 1920px). Cách này không có hiệu ứng, chuyển cảnh hay video trong slide.

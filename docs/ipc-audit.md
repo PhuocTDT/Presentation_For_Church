@@ -84,11 +84,6 @@ Mức rủi ro nếu renderer bị chiếm: **Cao** (đọc/ghi ngoài thư mụ
 | `youtube-resolve` | `link` | gọi mạng (oEmbed `youtube.com`) | `parseYouTubeId` (allowlist host, ID 11 ký tự), timeout 6s, giới hạn 64KB, lọc tiêu đề | Vừa | 🔍 | |
 | `live-send-youtube` | `{action,id,start,sec,vol}` | chuyển tiếp sang live window | Allowlist `action`, `isValidId`, ép kiểu và kẹp khoảng số | Thấp | 🔍 | |
 | `youtube-state` | `{state,cur,dur,err}` (từ Live) | chuyển tiếp sang operator | Chỉ nhận số, kẹp miền | Thấp | 🔍 | |
-| `ppt-import` | — (hộp thoại) | chép file vào thư mục media | Chỉ pptx/ppt/ppsx/pps | Thấp | 🔍 | |
-| `ppt-open` | `{name,slide,hidden}` | đọc file media, **chạy PowerShell**, mở file bằng PowerPoint/WPS | Tên file trần đúng loại trong thư mục media; PowerShell chạy script cố định của app, đường dẫn đi qua stdin (không ghép dòng lệnh); mở chỉ đọc, tắt macro nếu được | Vừa | 🔍 | `-ExecutionPolicy Bypass` cho đúng script này; script nằm cạnh app, không ở thư mục tạm. |
-| `ppt-command` | `{action,slide}` | gửi lệnh cho host | Allowlist `action`, ép và kẹp `slide` | Thấp | 🔍 | |
-| `ppt-thumbs` | `name` | chép file, chạy PowerShell, ghi PNG vào `userData/ppt-thumbs` | Cùng kiểm tra như `ppt-open`; tên thư mục là hash do main tính; renderer chỉ nhận URL `file://` của hình | Vừa | 🔍 | |
-| `ppt-edit` | `name` | `shell.openPath` file media | Cùng kiểm tra như `ppt-open` | Thấp | 🔍 | |
 
 ### 2.4 Kênh Band và tài khoản
 

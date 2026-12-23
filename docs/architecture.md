@@ -54,10 +54,6 @@ Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, med
 
 Mục Schedule `type:'youtube'` chỉ chiếu từ nút **GO LIVE ở Screen Monitor**. `index.html` dựng iframe xem trước; `live.html` phát video (hoặc chỉ hiện tên ở chế độ "Chỉ phát nhạc"). Lệnh đi qua IPC `live-send-youtube`; main lấy tên video qua oEmbed và gán `Referer` cho `youtube-nocookie.com`. Đây là phần duy nhất của màn chiếu cần Internet. Chi tiết: `docs/data-contracts.md` mục Schedule.
 
-### PowerPoint / WPS (chỉ Windows)
-
-Mục Schedule `type:'pptx'` mặc định chiếu hình từng slide (PowerPoint/WPS xuất ở nền) trên Screen Live. Tích "Giữ hiệu ứng" thì chương trình trình chiếu đã cài tự vẽ lên TV, app chỉ ra lệnh: `operator.js` → IPC `ppt-*` → `main.js` → `src/ppt/ppt-controller.js` → tiến trình `src/ppt/ppt-host.ps1` (COM) → PowerPoint/WPS. Main xếp thứ tự giữa cửa sổ trình chiếu và Screen Live. Chi tiết: `docs/data-contracts.md` mục Schedule.
-
 ### Màn chiếu và phụ đề OBS
 
 Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển khi cắm/rút TV. Cùng gói nội dung gửi cho Screen Live được đẩy vào máy chủ phụ đề cục bộ `src/obs/server.js` để OBS dùng làm Browser Source. Chi tiết: `docs/data-contracts.md`.
