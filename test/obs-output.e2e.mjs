@@ -55,6 +55,31 @@ test('bật phụ đề OBS → Live bài hát, Kinh Thánh, Clear đều đồn
     await sleep(400);
     assert.equal((await state(url)).text, '');
 
+    // Cỡ chữ chọn như Edit Song, nền chỉnh theo %: kiểm trên đúng trang Browser Source
+    await app.ev('clearLive()');   // bấm lại để bỏ Clear
+    await live({ id: 3, type: 'song', title: 'Bài', lyrics: 'Một dòng ngắn' });
+    await app.ev(`(async () => { openObsModal(); document.getElementById('obs-size-btn').click(); })()`);
+    assert.equal(await app.ev(`document.querySelectorAll('#obs-size-menu .size-dropdown-item').length`), await app.ev(`document.querySelectorAll('#size-dropdown-menu .size-dropdown-item').length`));
+    await app.ev(`[...document.querySelectorAll('#obs-size-menu .size-dropdown-item')].find((i) => i.textContent === '48').click()`);
+    await app.ev(`(() => { const n = document.getElementById('obs-band-value'); n.value = '30'; n.dispatchEvent(new Event('change')); })()`);
+    await sleep(400);
+    const s = await state(url);
+    assert.deepEqual([s.size, s.bandOpacity], [48, 30]);
+    assert.equal(await app.ev(`document.getElementById('obs-band').value`), '30');
+    await app.ev('openObsWindow()');
+    await sleep(2000);
+    const page = await app.attach(new RegExp('127\\.0\\.0\\.1:\\d+/'));
+    await page.ev(`document.documentElement.classList.remove('chroma')`);   // xem như Browser Source
+    const look = () => page.ev(`(() => ({ size: parseFloat(document.getElementById('text').style.fontSize) / innerHeight * 540, bg: getComputedStyle(document.getElementById('box')).backgroundColor }))()`);
+    let seen = await look();
+    assert.ok(Math.abs(seen.size - 48) < 0.5, JSON.stringify(seen));
+    assert.equal(seen.bg, 'rgba(0, 0, 0, 0.3)');
+    await app.ev('setObs({ bandOpacity: 0 })');
+    await sleep(400);
+    seen = await look();
+    assert.equal(seen.bg, 'rgba(0, 0, 0, 0)');
+    page.close();
+
     // Cài đặt chung lưu sau đó không được làm mất cấu hình phụ đề
     await app.ev('window.electronAPI.saveSettings({ ...globalSettings, obsOutput: undefined })');
     assert.equal((await app.ev('window.electronAPI.obsGetStatus()')).enabled, true);

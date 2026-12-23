@@ -11,7 +11,7 @@
     #wrap { position: fixed; left: 0; right: 0; bottom: 4vh; display: flex; justify-content: center; opacity: 0; transition: opacity .25s ease; }
     #wrap.on { opacity: 1; }
     #box { max-width: 92vw; box-sizing: border-box; padding: 1.4vh 2.6vw; border-radius: 1.6vh; }
-    #box.band { background: rgba(0, 0, 0, .64); }
+    #box.band { background: rgba(0, 0, 0, var(--band, .64)); }
     html.chroma #box.band { background: #101010; }
     #text { color: #fff; font-family: 'CMG Sans', 'Segoe UI', sans-serif; font-weight: 700; line-height: 1.32; text-align: center; white-space: pre-wrap; overflow-wrap: break-word; -webkit-text-stroke: .28vh #000; paint-order: stroke fill; }
   </style>

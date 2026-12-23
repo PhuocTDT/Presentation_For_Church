@@ -70,7 +70,7 @@ Settings hiện lưu trong `settings.json`. Các field quan trọng gồm:
 - `allowSingleDisplayLiveWindow` (`true`/`false`); cho phép mở `Screen Live` khi không có màn hình phụ và hiển thị đè lên monitor trong app
 - `liveDisplay` (`{ id, key }` hoặc `null` = tự động): màn hình chiếu người dùng chọn; `key` = `label|rộngxcao|internal` để nhận lại khi Windows đổi `id`
 - `liveWindowUserBounds` (`x`, `y`, `width`, `height`) hoặc `null`; **do main quản lý** (renderer gửi lên bị bỏ qua), chỉ ghi khi người dùng tự kéo cửa sổ Live nhỏ. Khóa cũ `liveWindowBounds` bị xóa khi nạp
-- `obsOutput` (`{ enabled, band, size: 's'|'m'|'l' }`); **do main quản lý**, đổi qua IPC `obs-set`
+- `obsOutput` (`{ enabled, size: 8..250, bandOpacity: 0..100 }`; `size` là cỡ chữ trên khung 960×540 như Edit Song, `bandOpacity` là % độ đậm nền sau chữ, 0 = không nền; cài đặt cũ `size: 's'|'m'|'l'`, `band` được đọc thành 23/28/35 và 64/0); **do main quản lý**, đổi qua IPC `obs-set`
 
 ## Màn chiếu (Screen Live) và phụ đề dưới cho OBS
 

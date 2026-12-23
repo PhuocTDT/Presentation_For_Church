@@ -23,6 +23,26 @@ function cleanString(v, max) {
   return typeof v === 'string' ? v.slice(0, max) : '';
 }
 
+// size: cỡ chữ theo khung 960×540, cùng đơn vị với Edit Song. bandOpacity: độ đậm nền sau chữ (%, 0 = không nền).
+const DEFAULT_OPTIONS = { size: 28, bandOpacity: 64 };
+const LEGACY_SIZES = { s: 23, m: 28, l: 35 };   // cài đặt bản cũ: 'Nhỏ' / 'Vừa' / 'Lớn'
+
+function clampInt(v, min, max, fallback) {
+  const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Math.round(Number(v)) : NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+/** Gộp tuỳ chọn mới vào `base`; giá trị sai thì giữ nguyên. Đọc được cả dạng cũ { size: 's'|'m'|'l', band }. */
+function normalizeOptions(raw, base = DEFAULT_OPTIONS) {
+  const o = raw || {};
+  const legacy = Object.prototype.hasOwnProperty.call(LEGACY_SIZES, o.size) ? LEGACY_SIZES[o.size] : null;
+  const fallbackBand = o.band === false ? 0 : base.bandOpacity;
+  return {
+    size: legacy || clampInt(o.size, 8, 250, base.size),
+    bandOpacity: clampInt(o.bandOpacity, 0, 100, fallbackBand)
+  };
+}
+
 function cssString(v) {
   return String(v).replace(/[\\']/g, '\\$&').replace(/[\r\n<>]/g, ' ');
 }
@@ -43,7 +63,7 @@ function createObsServer({ rootDir, listCustomFonts = () => [], port = DEFAULT_P
   let boundPort = 0;
   const clients = new Set();
   let state = { text: '', fontFamily: '' };
-  let options = { band: true, size: 'm' };
+  let options = { ...DEFAULT_OPTIONS };
 
   const obsDir = path.join(rootDir, 'src', 'obs');
   const read = (file) => fs.readFileSync(file);
@@ -162,8 +182,7 @@ function createObsServer({ rootDir, listCustomFonts = () => [], port = DEFAULT_P
     update(data) { state = reduceState(state, data); broadcast(); },
     clear() { state = { ...state, text: '' }; broadcast(); },
     setOptions(next) {
-      if (next && typeof next.band === 'boolean') options.band = next.band;
-      if (next && ['s', 'm', 'l'].includes(next.size)) options.size = next.size;
+      options = normalizeOptions(next, options);
       broadcast();
     },
     get url() { return server ? `http://127.0.0.1:${boundPort}/` : ''; },
@@ -172,4 +191,4 @@ function createObsServer({ rootDir, listCustomFonts = () => [], port = DEFAULT_P
   };
 }
 
-module.exports = { createObsServer, reduceState, DEFAULT_PORT };
+module.exports = { createObsServer, reduceState, normalizeOptions, DEFAULT_PORT };

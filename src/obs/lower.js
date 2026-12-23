@@ -1,16 +1,17 @@
-// Trang phụ đề dưới: nhận trạng thái qua SSE, co chữ để khối không cao quá 1/3 khung hình.
+// Trang phụ đề dưới: nhận trạng thái qua SSE. Cỡ chữ theo khung 960×540 (như Edit Song); chữ chỉ tự co khi khối
+// cao quá nửa khung hình.
 (function () {
   'use strict';
   var wrap = document.getElementById('wrap');
   var box = document.getElementById('box');
   var text = document.getElementById('text');
-  var SIZES = { s: 4.2, m: 5.2, l: 6.4 };   // % chiều cao khung hình
-  var MAX_HEIGHT = 0.34;
-  var last = { text: '', size: 'm' };
+  var BASE_HEIGHT = 540;
+  var MAX_HEIGHT = 0.5;
+  var last = { text: '', size: 28 };
   if (/[?&]chroma=1/.test(location.search)) document.documentElement.classList.add('chroma');
 
   function fit() {
-    var size = (SIZES[last.size] || SIZES.m) * window.innerHeight / 100;
+    var size = (Number(last.size) || 28) * window.innerHeight / BASE_HEIGHT;
     var min = window.innerHeight * 0.022;
     text.style.fontSize = size + 'px';
     while (box.offsetHeight > window.innerHeight * MAX_HEIGHT && size > min) {
@@ -22,7 +23,10 @@
   function render(state) {
     last = state;
     var content = String(state.text || '').trim();
-    box.classList.toggle('band', state.band !== false);
+    var band = Number(state.bandOpacity);
+    if (!isFinite(band)) band = 64;
+    box.classList.toggle('band', band > 0);
+    box.style.setProperty('--band', String(Math.min(100, Math.max(0, band)) / 100));
     wrap.classList.toggle('on', !!content);
     if (!content) return;   // giữ chữ cũ để mờ dần, không nháy khung rỗng
     text.textContent = content;

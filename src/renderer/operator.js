@@ -7478,13 +7478,15 @@ async function fillLiveDisplayOptions() {
 }
 
 let obsPollTimer = null;
-function renderObs(status) {
+function renderObs(status, force) {
     if (!status) return;
     document.getElementById('obs-enabled').checked = status.enabled;
     document.getElementById('obs-body').style.display = status.enabled ? '' : 'none';
     document.getElementById('obs-url').value = status.url;
-    document.getElementById('obs-size').value = status.size;
-    document.getElementById('obs-band').checked = status.band;
+    const size = document.getElementById('obs-size'), band = document.getElementById('obs-band'), bandValue = document.getElementById('obs-band-value');
+    // hộp thoại hỏi lại trạng thái mỗi 2 giây: không ghi đè ô đang gõ / đang kéo
+    if (force || document.activeElement !== size) size.value = status.size;
+    if (force || (document.activeElement !== band && document.activeElement !== bandValue)) band.value = bandValue.value = status.bandOpacity;
     document.getElementById('obs-state').textContent = status.error
         ? 'Không mở được: ' + status.error
         : status.clients > 0 ? 'OBS đang kết nối.' : 'Chưa có OBS nào kết nối.';
@@ -7492,12 +7494,35 @@ function renderObs(status) {
     document.getElementById('btn-obs').classList.toggle('ring-emerald-300', status.enabled);
 }
 async function refreshObs() { renderObs(await window.electronAPI.obsGetStatus()); }
-async function setObs(patch) { renderObs(await window.electronAPI.obsSet(patch)); }
+async function setObs(patch) { renderObs(await window.electronAPI.obsSet(patch), true); }
 async function openObsWindow() { renderObs(await window.electronAPI.obsOpenWindow()); }
 async function copyObsUrl() {
     await navigator.clipboard.writeText(document.getElementById('obs-url').value);
     showLiveNotice('Đã sao chép địa chỉ phụ đề.');
 }
+function toggleObsSizeMenu(open) {
+    document.getElementById('obs-size-menu').style.display = open ? 'block' : 'none';
+    document.getElementById('obs-size-btn').setAttribute('aria-expanded', String(open));
+}
+// Cỡ chữ: ô số + đúng danh sách cỡ của Edit Song. Nền sau chữ: phần trăm tự chỉnh.
+(function initObsControls() {
+    const menu = document.getElementById('obs-size-menu');
+    document.querySelectorAll('#size-dropdown-menu .size-dropdown-item').forEach((source) => {
+        const value = Number(source.textContent);
+        const item = document.createElement('div');
+        item.className = 'size-dropdown-item';
+        item.textContent = String(value);
+        item.addEventListener('click', () => { toggleObsSizeMenu(false); setObs({ size: value }); });
+        menu.appendChild(item);
+    });
+    document.getElementById('obs-size-btn').addEventListener('click', () => toggleObsSizeMenu(menu.style.display !== 'block'));
+    window.addEventListener('mousedown', (e) => { if (!document.getElementById('obs-size-control').contains(e.target)) toggleObsSizeMenu(false); });
+    document.getElementById('obs-size').addEventListener('change', (e) => setObs({ size: e.target.value }));
+    const band = document.getElementById('obs-band'), bandValue = document.getElementById('obs-band-value');
+    band.addEventListener('input', () => { bandValue.value = band.value; });
+    band.addEventListener('change', () => setObs({ bandOpacity: Number(band.value) }));
+    bandValue.addEventListener('change', () => setObs({ bandOpacity: bandValue.value }));
+})();
 function openObsModal() {
     document.getElementById('obs-modal').style.display = 'flex';
     refreshObs();
@@ -7506,6 +7531,7 @@ function openObsModal() {
 }
 function closeObsModal() {
     clearInterval(obsPollTimer);
+    toggleObsSizeMenu(false);
     document.getElementById('obs-modal').style.display = 'none';
 }
 refreshObs().catch(() => {});

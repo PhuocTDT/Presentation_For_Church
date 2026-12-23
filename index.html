@@ -812,6 +812,10 @@
             cursor: pointer;
         }
 
+        /* Hộp OBS: danh sách cỡ chữ mở lên trên để không bị khung cuộn của hộp thoại cắt mất */
+        #obs-size-menu { top: auto; bottom: 100%; max-height: 170px; text-align: center; }
+        #obs-size-btn { border-top: none; border-right: none; border-bottom: none; background: transparent; padding: 0; }
+
         .size-dropdown-item:hover {
             background: #0078d7;
             color: white;
@@ -3586,14 +3590,26 @@
                     </div>
                     <div class="text-[11px] text-slate-500">Trong OBS: Sources → + → Browser → dán địa chỉ trên, Width 1920, Height 1080. Nền trong suốt sẵn.</div>
                     <div class="flex flex-wrap items-center gap-3">
-                        <label class="flex items-center gap-1">Cỡ chữ
-                            <select id="obs-size" class="border border-win-border rounded pl-2 pr-8 py-0.5"  data-on-change="setObs-size-this-value">
-                                <option value="s">Nhỏ</option><option value="m">Vừa</option><option value="l">Lớn</option>
-                            </select>
-                        </label>
-                        <label class="flex items-center gap-1"><input type="checkbox" id="obs-band"  data-on-change="setObs-band-this-checked"> Nền mờ sau chữ</label>
+                        <div class="flex items-center gap-1">
+                            <label for="obs-size">Cỡ chữ</label>
+                            <div class="hybrid-size-control" id="obs-size-control">
+                                <input type="number" id="obs-size" class="hybrid-size-input" min="8" max="250">
+                                <span style="font-size:10px;color:#666;padding:0 2px;user-select:none;">px</span>
+                                <button type="button" class="hybrid-size-btn" id="obs-size-btn" aria-label="Chọn cỡ chữ" aria-haspopup="true" aria-expanded="false">
+                                    <span class="material-symbols-outlined text-[14px]">arrow_drop_down</span>
+                                </button>
+                                <div class="size-dropdown" id="obs-size-menu"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="obs-band">Nền sau chữ</label>
+                            <input type="range" id="obs-band" min="0" max="100" step="1" class="w-28">
+                            <input type="number" id="obs-band-value" min="0" max="100" aria-label="Độ đậm nền sau chữ" class="w-14 border border-win-border rounded px-1 py-0.5 text-center">
+                            <span>%</span>
+                        </div>
                         <button type="button" class="ml-auto px-3 py-1 rounded border border-win-border bg-slate-50"  data-on-click="openObsWindow">Mở cửa sổ nền xanh</button>
                     </div>
+                    <div class="text-[11px] text-slate-500">Nền 0% là không có nền. Cửa sổ nền xanh luôn dùng nền đặc để lọc màu sạch.</div>
                     <div id="obs-state" class="text-[11px] text-slate-500" role="status"></div>
                 </div>
             </div>

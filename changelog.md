@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-23 - Phụ đề OBS: tự chỉnh cỡ chữ và độ đậm nền
+
+- **Cỡ chữ** chọn như trong Edit Song (gõ số hoặc chọn trong danh sách, cùng đơn vị px) thay cho Nhỏ/Vừa/Lớn. Chữ chỉ tự co khi khối phụ đề cao quá nửa khung hình (trước là 1/3).
+- **Nền sau chữ** chỉnh theo % (thanh kéo hoặc gõ số, 0% = không nền) thay cho ô bật/tắt với độ đậm cố định. Cửa sổ nền xanh vẫn dùng nền đặc.
+- Cài đặt cũ được giữ tương đương.
+
 ## [Chưa phát hành] 2026-12-22 - Rà soát: sửa tải YouTube trong bản cài đặt và PowerPoint
 
 - **Tải video YouTube trong bản đóng gói:** app dùng chính file chạy của mình làm trình JavaScript cho yt-dlp, nhưng bản đóng gói đã tắt chế độ đó (đã kiểm: mở như app bình thường). Giờ tải thêm **Node.js chính thức từ nodejs.org**, đối chiếu SHA-256; hộp xác nhận ghi 3 công cụ, khoảng 320 MB. Máy đã tải công cụ cũ sẽ được hỏi tải thêm một lần.

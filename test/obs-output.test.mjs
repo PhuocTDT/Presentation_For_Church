@@ -56,10 +56,10 @@ test('trang phụ đề nhận đúng nội dung; chặn đường dẫn lạ, H
     server.update({ text: 'Giăng 3:16\nVì Đức Chúa Trời yêu thương thế gian' });
     await sleep(100);
     assert.equal(lastState(sse.read()).text, 'Giăng 3:16\nVì Đức Chúa Trời yêu thương thế gian');
-    server.setOptions({ size: 'l', band: false });
+    server.setOptions({ size: 40, bandOpacity: 30 });
     server.clear();
     await sleep(100);
-    assert.deepEqual(lastState(sse.read()), { text: '', fontFamily: '', band: false, size: 'l' });
+    assert.deepEqual(lastState(sse.read()), { text: '', fontFamily: '', size: 40, bandOpacity: 30 });
     assert.equal(server.clientCount, 1);
     sse.close();
 
@@ -82,4 +82,15 @@ test('cổng mặc định bận thì dùng cổng kế tiếp', async () => {
   } finally {
     a.stop(); b.stop();
   }
+});
+
+test('tuỳ chọn: cỡ chữ và % nền bị kẹp trong khoảng, giá trị sai giữ nguyên, đọc được cài đặt cũ', () => {
+  const { normalizeOptions } = createRequire(import.meta.url)('../src/obs/server.js');
+  assert.deepEqual(normalizeOptions(undefined), { size: 28, bandOpacity: 64 });
+  assert.deepEqual(normalizeOptions({ size: 's', band: false }), { size: 23, bandOpacity: 0 });
+  assert.deepEqual(normalizeOptions({ size: 'l', band: true }), { size: 35, bandOpacity: 64 });
+  assert.deepEqual(normalizeOptions({ size: 999, bandOpacity: -5 }), { size: 250, bandOpacity: 0 });
+  assert.deepEqual(normalizeOptions({ size: '72', bandOpacity: '35.6' }), { size: 72, bandOpacity: 36 });
+  const base = { size: 48, bandOpacity: 10 };
+  for (const bad of ['', 'constructor', null, {}, true, NaN]) assert.deepEqual(normalizeOptions({ size: bad, bandOpacity: bad }, base), base, String(bad));
 });

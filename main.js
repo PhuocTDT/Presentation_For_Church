@@ -86,7 +86,7 @@ const ScheduleMedia = require('./src/schedule-media');
 const { createPptController, MAX_SLIDES: PPT_MAX_SLIDES } = require('./src/ppt/ppt-controller');
 let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
 const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
-const { createObsServer } = require('./src/obs/server');
+const { createObsServer, normalizeOptions: normalizeObsOptions } = require('./src/obs/server');
 const YT_EMBED_REFERER = 'https://worship-official.link/';
 
 
@@ -1613,7 +1613,7 @@ let obsError = '';
 
 function obsSettings() {
   const o = (globalSettings && globalSettings.obsOutput) || {};
-  return { enabled: o.enabled === true, band: o.band !== false, size: ['s', 'm', 'l'].includes(o.size) ? o.size : 'm' };
+  return { enabled: o.enabled === true, ...normalizeObsOptions(o) };
 }
 
 function getObsServer() {
@@ -1647,8 +1647,7 @@ function obsStatus() {
 async function setObsSettings(patch) {
   const next = { ...obsSettings() };
   if (patch && typeof patch.enabled === 'boolean') next.enabled = patch.enabled;
-  if (patch && typeof patch.band === 'boolean') next.band = patch.band;
-  if (patch && ['s', 'm', 'l'].includes(patch.size)) next.size = patch.size;
+  Object.assign(next, normalizeObsOptions(patch, next));
   globalSettings = { ...(globalSettings || {}), obsOutput: next };
   if (settingsFilePath) safeWriteSync(settingsFilePath, globalSettings);
   await applyObsSettings();
