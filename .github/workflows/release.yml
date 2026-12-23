@@ -1,0 +1,60 @@
+name: Release
+
+# Bấm tay: tab Actions → Release → Run workflow (nhánh main).
+# Build bản Windows rồi tạo GitHub Release NHÁP; người dùng kiểm tra và tự bấm Publish.
+# Phiên bản lấy từ package.json, ghi chú từ docs/release-notes/v<phiên bản>.md (dòng đầu là tiêu đề).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Kiểm tra trước khi build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Chỉ phát hành từ nhánh main.' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $notes = "docs/release-notes/v$version.md"
+          if (-not (Test-Path $notes)) { throw "Thiếu ghi chú phát hành: $notes" }
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == `"v$version`") | .id"
+          if ($LASTEXITCODE -ne 0) { throw 'Không đọc được danh sách release.' }
+          if ($existing) { throw "Đã có release (hoặc bản nháp) v$version. Xóa bản nháp cũ hoặc tăng phiên bản rồi chạy lại." }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Unit test
+        run: node --test test/*.test.mjs
+
+      - name: Build Setup và Portable
+        run: npm run build:win -- --publish never
+
+      - name: Tạo release nháp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @(
+            "dist/Presentation.For.Church.Setup.$env:VERSION.exe",
+            "dist/Presentation.For.Church.Setup.$env:VERSION.exe.blockmap",
+            "dist/Presentation.For.Church.Portable.$env:VERSION.exe"
+          )
+          foreach ($f in $files) { if (-not (Test-Path $f)) { throw "Thiếu file build: $f" } }
+          $lines = Get-Content "docs/release-notes/v$env:VERSION.md" -Encoding utf8
+          $title = $lines[0].Trim()
+          $lines | Select-Object -Skip 1 | Set-Content release-body.md -Encoding utf8
+          gh release create "v$env:VERSION" @files --draft --target $env:GITHUB_SHA --title $title --notes-file release-body.md
+          if ($LASTEXITCODE -ne 0) { throw 'Tạo release thất bại.' }
