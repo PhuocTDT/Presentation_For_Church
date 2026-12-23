@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-23 - Phát hành bằng GitHub Actions
+
+- Thêm `.github/workflows/release.yml` (bấm tay, chỉ từ `main`): build Setup + Portable trên Windows, chạy unit test, tạo release **nháp** với ghi chú lấy từ `docs/release-notes/v<phiên bản>.md`.
+
 ## [3.5.0] - 2026-12-23 - Ảnh/video trong Schedule, tải video YouTube, phụ đề OBS, vá bảo mật
 
 - Bản phát hành gồm các mục `[3.5.0]` bên dưới. Các mục về PowerPoint chỉ là lịch sử: tính năng đã bỏ trước khi phát hành.
