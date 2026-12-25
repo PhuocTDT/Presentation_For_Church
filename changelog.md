@@ -6,8 +6,8 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 - Rà 286 bài, sửa 143 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
 - Sửa thêm theo người dùng xác nhận: "Trời chang nắng", "Hiển vinh", bổ sung hai câu hát bị cụt.
-- Theo yêu cầu người dùng: bỏ nhãn đoạn (Verse, Chorus, Bridge, Điệp khúc, ĐK); ghi số lần lặp thống nhất kiểu `(x2)`; xóa 16 bản trùng, giữ bản đúng hơn (286 → 270 bài).
-- Bản rút gọn của bài dài hơn và các liên khúc vẫn giữ. File này không nằm trong bản phát hành.
+- Theo yêu cầu người dùng: bỏ nhãn đoạn (Verse, Chorus, Bridge, Điệp khúc, ĐK); ghi số lần lặp thống nhất kiểu `(x2)`; xóa 12 bản trùng và 5 bản rút gọn (286 → 269 bài).
+- Các bản khác lời của cùng một bài và các liên khúc vẫn giữ. File này không nằm trong bản phát hành.
 
 ## [Chưa phát hành] 2026-12-23 - Phát hành bằng GitHub Actions
 

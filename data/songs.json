@@ -526,6 +526,20 @@
     "background": null
   },
   {
+    "id": 1778231805117,
+    "title": "Con quyết tiến bước trên đường Chúa đã chọn, cho đến lúc Chúa yêu trở lại bên con.",
+    "lyrics": "Con quyết tiến bước trên đường Chúa đã chọn, cho đến lúc Chúa yêu trở lại bên con.\n\nDẫu đường hẹp và chông gai. Thập tự giá vác trên mình hoài.\n\nCon biết trước cuối con đường dấn thân này, con sẽ thấy Chúa yêu trở lại bên con.\n\nChúa nhân từ, đầy hiển vinh. Ngài vui đón rước con vào lòng.\n\nTrước lúc Chúa Cứu Thế trở lại thế gian, con xin dâng đời con chăm lo công việc Cha.\n\nĐến lúc Chúa Cứu Thế trở lại thế gian, con xin dâng lòng con ngợi khen Giê-xu\n\nNgài là Đấng con hằng chúc tôn. Giê-xu Christ là Vua hiển vinh\n\nNgài là Đấng con hằng chúc tôn. Trên trần gian Cứu Chúa đời đời.",
+    "type": "song",
+    "style": {
+      "fontSize": "120pt",
+      "color": "#ffffff",
+      "textAlign": "center",
+      "fontWeight": "bold",
+      "fontFamily": "Times New Roman"
+    },
+    "background": null
+  },
+  {
     "id": 1778231805118,
     "title": "Con quyết tiến bước trên đường Chúa đã chọn, cho đến lúc Chúa yêu trở lại vinh quang.",
     "lyrics": "Con quyết tiến bước trên đường Chúa đã chọn, cho đến lúc Chúa yêu trở lại vinh quang.\n\nDẫu đường hẹp và chông gai, thập tự giá vác trên mình hoài.\n\nCon biết trước cuối con đường dấn thân này, con sẽ thấy Chúa yêu trở lại bên con.\n\nChúa nhân từ đầy hiển vinh. Ngài vui đón rước con vào lòng.\n\nTrước lúc Chúa Cứu Thế trở lại thế gian, con xin dâng đời con chăm lo công việc Cha.\n\nĐến lúc Chúa Cứu Thế trở lại thế gian, con xin dâng lòng con ngợi khen Giê-xu.\n\nNgài là Đấng con hằng dấu yêu. Giê-xu Christ là Vua hiển vinh.\n\nNgài là Đấng con hằng dấu yêu. Trên trần gian, Cứu Chúa đời đời.",
@@ -823,6 +837,20 @@
     "id": 1778231805147,
     "title": "Danh Ngài là Giê-hô-va, Danh Ngài là toàn năng. Vì điều chi khó quá cho Danh Ngài",
     "lyrics": "Danh Ngài là Giê-hô-va, Danh Ngài là toàn năng. Vì điều chi khó quá cho Danh Ngài\n\nMọi điều nhân thế lo lắng nhưng nào có chi khó. Giê-hô-va năng quyền đến muôn đời.\n\nNgài là Đức Chúa Trời, Đấng hiển có và còn đến đời đời.\n\nNgài là An-pha và O-mê-ga, là đầu tiên và cuối cùng còn nguyên.",
+    "type": "song",
+    "style": {
+      "fontSize": "120pt",
+      "color": "#ffffff",
+      "textAlign": "center",
+      "fontWeight": "bold",
+      "fontFamily": "Times New Roman"
+    },
+    "background": null
+  },
+  {
+    "id": 1778231805148,
+    "title": "Danh Ngài là Giê-hô-va, danh Ngài là toàn năng vì điều chi khó quá cho danh Ngài",
+    "lyrics": "Danh Ngài là Giê-hô-va, danh Ngài là toàn năng vì điều chi khó quá cho danh Ngài\n\nMọi điều nhân thế lo lắng nhưng nào có chi khó cho Giê-hô-va năng quyền đến muôn đời\n\nNgài là Đức Chúa Trời đấng hiển có và còn đến đời đời\nNgài là Anpha và Omega là đầu tiên và cuối cùng còn nguyên",
     "type": "song",
     "style": {
       "fontSize": "120pt",
@@ -1337,20 +1365,6 @@
     "background": null
   },
   {
-    "id": 1778231805196,
-    "title": "Halle-lu-jah, ngợi Đấng đã tìm chuộc mua con",
-    "lyrics": "Halle-lu-jah, ngợi Đấng đã tìm chuộc mua con\nHalle-lu-jah, sự chết chẳng còn buộc trên con\n\nChúa phá tan mọi xiềng xích ấy\nNày sự cứu trong danh của Ngài\nGiê-su Christ, Đấng sống muôn đời\n\nNgày sự sáng đã đến, từ nơi chỗ đóng niêm\nNọc sự chết đã hết Chúa đã sống lại\nNgài gầm vang tiếng thét, kìa sư tử Giu-đa\ncông bố ma quyền chẳng thể áp trên tôi (x2)\nGiê-su ơi Ngài đã đắc thắng rồi (x2)",
-    "type": "song",
-    "style": {
-      "fontSize": "120pt",
-      "color": "#ffffff",
-      "textAlign": "center",
-      "fontWeight": "bold",
-      "fontFamily": "Times New Roman"
-    },
-    "background": null
-  },
-  {
     "id": 1778231805197,
     "title": "Huyền diệu thay đêm nay muôn ngàn ánh sao rạng ngời. Hòa cùng câu hát thiên thần báo tin vui mừng.",
     "lyrics": "Huyền diệu thay đêm nay muôn ngàn ánh sao rạng ngời. Hòa cùng câu hát thiên thần báo tin vui mừng.\n\nBình an cho muôn dân trời cao vinh hiển Danh Ngài, hạnh phúc đến cho trần gian Giê-xu ra đời.\n\nHuyền diệu thay đêm nay Con trời Giáng sinh làm người. Ngài vào dương thế đem nguồn phước ân cho người.\n\nMọi buồn lo trong tôi từ nay đã khuất xa rồi. Vì Chúa đến ban niềm vui cho lòng tươi mới.\n\nHát mừng Chúa Giê-xu vừa ra đời. Ngài đến ban cho niềm hi vọng, cho khắp muôn dân được sống an vui.\n\nNào ta hát mừng, Chúa Giáng Sinh làm Con người. Ngài đến xóa đi mọi lo âu. Và Chúa đến đem tình yêu cho người hôm nay.",
@@ -1522,20 +1536,6 @@
     "id": 1778231805214,
     "title": "Hằng ngày tôi tiếp bước với Chúa, suốt lối đi trong đời",
     "lyrics": "Hằng ngày tôi tiếp bước với Chúa, suốt lối đi trong đời\n\nHằng ngày tôi tiến bước với Chúa, với tiếng ca rộn vang\n\nDầu bầu trời mây xám với bóng tối, suốt lối đi trần gian\n\nTôi đã quyết tiến bước với Chúa, biết Chúa không thay dời\n\nGiê-xu là bạn thân\nSống mãi mãi với tôi\nTôi không còn lo âu\nKhi tôi bước theo Ngài",
-    "type": "song",
-    "style": {
-      "fontSize": "120pt",
-      "color": "#ffffff",
-      "textAlign": "center",
-      "fontWeight": "bold",
-      "fontFamily": "Times New Roman"
-    },
-    "background": null
-  },
-  {
-    "id": 1778231805215,
-    "title": "Hồn ngợi khen Chúa, Cứu Chúa tôi Đức Chúa Trời",
-    "lyrics": "Hồn ngợi khen Chúa, Cứu Chúa tôi Đức Chúa Trời\nLớn bấy duy Ngài, quyền bính thay Ngài\n\nHồn ngợi khen Chúa, Cứu Chúa tôi Đức Chúa Trời\nDuy Ngài đại năng, cao cả quyền oai\n\nKhi xem muôn vật do tay Thiên Chúa sáng tạo chúng\nCứu Chúa của tôi, lòng cảm xúc bao kinh sợ\n\nTôi xem sao trời, tôi nghe muôn tiếng sấm rền rĩ\nKhắp khắp đó đây, quyền của Chúa ôi vô bờ\n\nKhi tôi lên ngọn non cao trông xuống dưới vực thẳm\nSuối róc rách reo hoà tấu khúc ca êm đềm\n\nTôi vô sâu rừng, muôn cây chen chúc cỏ mọc xanh\nRíu rít tiếng chim mừng hót khúc ca thanh bình",
     "type": "song",
     "style": {
       "fontSize": "120pt",
@@ -1760,6 +1760,20 @@
     "id": 1778231805238,
     "title": "Lòng nguyện xin Thánh Linh của Chúa đầy dẫy trong con, con sẽ hát Ha-lê-lu-gia.",
     "lyrics": "Lòng nguyện xin Thánh Linh của Chúa đầy dẫy trong con, con sẽ hát Ha-lê-lu-gia.\n\nCon sẽ hát, con sẽ hát, con sẽ hát Ha-lê-lu-gia\nCon sẽ hát, con sẽ hát, con sẽ hát Ha-lê-lu-gia",
+    "type": "song",
+    "style": {
+      "fontSize": "120pt",
+      "color": "#ffffff",
+      "textAlign": "center",
+      "fontWeight": "bold",
+      "fontFamily": "Times New Roman"
+    },
+    "background": null
+  },
+  {
+    "id": 1778231805240,
+    "title": "Lòng nguyện xin Thánh Linh tràn tuôn",
+    "lyrics": "Lòng nguyện xin Thánh Linh tràn tuôn\nThánh Linh tràn tuôn\ntrên khắp lòng này",
     "type": "song",
     "style": {
       "fontSize": "120pt",
@@ -2285,20 +2299,6 @@
     "background": null
   },
   {
-    "id": 1778231805286,
-    "title": "Ngài là Chúa các chúa, là Vua muôn vua. Giê-xu vinh hiển thay Ngài.",
-    "lyrics": "Ngài là Chúa các chúa, là Vua muôn vua. Giê-xu vinh hiển thay Ngài.\n\nThập tự giá Chúa gánh chịu thay cho con. Giê-xu yêu ơi Ngài vĩ đại thay\n\nLòng con yêu Ngài, và suy tôn Ngài. Giê-xu muôn đời, Giê-xu muôn đời!",
-    "type": "song",
-    "style": {
-      "fontSize": "120pt",
-      "color": "#ffffff",
-      "textAlign": "center",
-      "fontWeight": "bold",
-      "fontFamily": "Times New Roman"
-    },
-    "background": null
-  },
-  {
     "id": 1778231805288,
     "title": "Ngài là Giê-hô-va, Chúa của cả vũ trụ. Ngài là Giê-hô-va, Cha yêu Đấng chí cao.",
     "lyrics": "Ngài là Giê-hô-va, Chúa của cả vũ trụ. Ngài là Giê-hô-va, Cha yêu Đấng chí cao.\n\nChúa thánh Giê-hô-va, vầng đá của bao thời đại. Ngài là Giê-hô-va, đáng tôn vinh thay Danh Ngài.\n\nHát Ha-lê-lu-gia!\nHát Ha-lê-lu-gia!\nHát Ha-lê-lu-gia!\nHát Ha-lê-lu-gia!\n\nChúa Thánh Giê-hô-va, Vầng Đá của bao thời đại. Ngài là Giê-hô-va, đáng tôn vinh thay Danh Ngài.",
@@ -2526,6 +2526,20 @@
     "id": 1778231805309,
     "title": "Nào cùng đến tôn thờ vua bằng tất cả tâm linh này",
     "lyrics": "Nào cùng đến tôn thờ vua bằng tất cả tâm linh này\nJesus Chúa oai quyền thay, danh Cha hiển vinh muôn đời (x2)\n\nJe-sus danh Ngài đáng ca ngợi\nJe-sus ôi thật danh diệu kỳ\nDanh đầy vinh quang\nDanh đầy tôn nghiêm\nDanh đầy đắc thắng\n\nJe-sus Vua đầy dẫy năng quyền\nMuôn nước quy phục dưới chân Ngài\nDâng lời suy tôn\nDâng lời ca khen\nHa-lê-lu-gia\n\nHa-lê-lu-gia, Ha-lê-lu-gia\nHỡi linh hồn ta\nHãy ca ngợi chúc tôn Je-sus",
+    "type": "song",
+    "style": {
+      "fontSize": "120pt",
+      "color": "#ffffff",
+      "textAlign": "center",
+      "fontWeight": "bold",
+      "fontFamily": "Times New Roman"
+    },
+    "background": null
+  },
+  {
+    "id": 1778231805310,
+    "title": "Nào ta hát vui mừng, cùng cất tiếng vang lừng! Tôi sẽ cùng hát vang tụng ca Ngài.",
+    "lyrics": "Nào ta hát vui mừng, cùng cất tiếng vang lừng! Tôi sẽ cùng hát vang tụng ca Ngài.\n\nTôi sẽ tụng ca, tôi sẽ cùng hát vang tụng ca Ngài! (x2)\n\nHa-lê-lu-gia!\nHa-lê-lu-gia!\nHa-lê-lu-gia!",
     "type": "song",
     "style": {
       "fontSize": "120pt",
@@ -3081,20 +3095,6 @@
     "background": null
   },
   {
-    "id": 1778231805361,
-    "title": "Tuyệt thay là Chúa con!",
-    "lyrics": "Tuyệt thay là Chúa con!\nHát lên ca ngợi Ngài:\nThật lớn thay! Nguyện chúc tôn vua Giê-xu:\nthật lớn và đáng tôn!",
-    "type": "song",
-    "style": {
-      "fontSize": "120pt",
-      "color": "#ffffff",
-      "textAlign": "center",
-      "fontWeight": "bold",
-      "fontFamily": "Times New Roman"
-    },
-    "background": null
-  },
-  {
     "id": 1778231805362,
     "title": "Tình yêu Thiên Chúa đến muôn đời, và muôn dân khát khao mong đợi. Xin ban trên con, Cha ơi!",
     "lyrics": "Tình yêu Thiên Chúa đến muôn đời, và muôn dân khát khao mong đợi. Xin ban trên con, Cha ơi!\n\nTình Yêu Cha thứ tha muôn tội, tràn dâng trên khắp muôn muôn người.\nĐem hy vọng tràn tuôn.\n\nGiê-xu làm đổi dời cả núi đồi. Danh Cha quyền năng để cứu người, đầy quyền năng để cứu con.\n\nVua Giê-xu Ngài bằng lòng hy sinh mình. Tha bao tội con bởi huyết Ngài và phục sinh rất hiển vinh.\n\nTừ nơi tăm tối không hy vọng, Ngài đưa tay nắm con quay về. Con nay sanh lại rồi.\n\nNguyện vâng theo ý Cha muôn đời, và luôn theo Chúa đến suốt đời. Con xin đầu phục Cha.\n\nGiê-xu làm đổi dời cả núi đồi. Danh Cha quyền năng để cứu người, đầy quyền năng để cứu con.\n\nVua Giê-xu Ngài bằng lòng hy sinh mình. Tha bao tội con bởi huyết Ngài và phục sinh rất hiển vinh.\n\nChiếu sáng khắp nơi, cho mọi người thấy Ngài.\nVà cùng tôn vinh Giê-xu, danh Ngài vinh hiển thay! Giê-xu!",
@@ -3280,20 +3280,6 @@
     "id": 1778231805378,
     "title": "Trao tất cả yếu đuối lên cho Giê-su. Trao tất cả âu lo trong tay Chúa",
     "lyrics": "Trao tất cả yếu đuối lên cho Giê-su. Trao tất cả âu lo trong tay Chúa\n\nLau ráo hết những giọt lệ trong cánh tay nhân từ. Bình an Chúa khiến con nhẹ nhàng\n\nOh Chúa tốt lành, đổ phước thiêng trong Giê-su.\nNgài đã phó trọn hết thảy nơi thập hình\n\nDù sóng gió hay ba đào, con vẫn nghỉ yên trong cánh.\nTrong ơn yêu thương của Giê-su\n\nMọi phước lớn của Chúa thế gian chẳng so. Niềm vui trong tâm linh như dòng thác.\n\nNếm biết Chúa thật ngọt ngào đã khát trong tấm lòng. Bình an Chúa khiến con nhẹ nhàng.\n\nChạy đến với Jesus hy vọng đời con. Hoàn tất hết tất cả những Lời phán.\n\nÂn điển Chúa luôn tràn nơi trái tim của Ngài. Bình an Chúa khiến con nhẹ nhàng",
-    "type": "song",
-    "style": {
-      "fontSize": "120pt",
-      "color": "#ffffff",
-      "textAlign": "center",
-      "fontWeight": "bold",
-      "fontFamily": "Times New Roman"
-    },
-    "background": null
-  },
-  {
-    "id": 1778231805380,
-    "title": "Vang lên bài ca! tôn ngợi Cha hỡi muôn loài.",
-    "lyrics": "Vang lên bài ca! tôn ngợi Cha hỡi muôn loài.\nOai nghi quyền năng và vinh hiển thay Giê-xu!\n\nNon cao đại dương kia như muốn chúc tôn Ngài.\nHa-lê-lu-gia!\nCa khen Chúa!\n\nTôn vinh Giê-xu, Chúa tạo hóa, Đấng cứu chuộc\nCon luôn ngợi khen, tình yêu Chúa sâu rộng thay.\n\nKhông chi làm con vui mừng hơn hứa ngôn Ngài cho con!",
     "type": "song",
     "style": {
       "fontSize": "120pt",
