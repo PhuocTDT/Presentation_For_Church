@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
+
+- Rà 286 bài, sửa 140 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
+- Chỗ còn nghi ngờ (lời hát cụt, nhãn Verse/Chorus, bài trùng) giữ nguyên. File này không nằm trong bản phát hành.
+
 ## [Chưa phát hành] 2026-12-23 - Phát hành bằng GitHub Actions
 
 - Thêm `.github/workflows/release.yml` (bấm tay, chỉ từ `main`): build Setup + Portable trên Windows, chạy unit test, tạo release **nháp** với ghi chú lấy từ `docs/release-notes/v<phiên bản>.md`.
