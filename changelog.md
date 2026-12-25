@@ -4,7 +4,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 ## [Chưa phát hành] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
 
-- Rà 286 bài, sửa 140 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
+- Rà 286 bài, sửa 143 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
 - Sửa thêm theo người dùng xác nhận: "Trời chang nắng", "Hiển vinh", bổ sung hai câu hát bị cụt.
 - Chỗ còn nghi ngờ (vài câu chữ, nhãn Verse/Chorus, bài trùng) giữ nguyên. File này không nằm trong bản phát hành.
 
