@@ -2737,12 +2737,13 @@ function replaceWordBoundaries(source, find, replacement) {
     return source.replace(new RegExp(`\\b${escaped}\\b`, 'g'), replacement);
 }
 
+// Tên gọi khác đã chuẩn hóa sẵn; chỉ chạy regex khi dòng có chứa tên đó (đa số dòng lời không có).
+const SEARCH_ALIAS_LIST = SEARCH_ALIAS_GROUPS.flatMap(group => group.aliases.map(alias => ({ find: normalizeSearchBase(alias), to: group.canonical })));
+
 function applySearchAliases(normalized) {
     let value = normalized;
-    SEARCH_ALIAS_GROUPS.forEach(group => {
-        group.aliases.forEach(alias => {
-            value = replaceWordBoundaries(value, normalizeSearchBase(alias), group.canonical);
-        });
+    SEARCH_ALIAS_LIST.forEach(({ find, to }) => {
+        if (value.includes(find)) value = replaceWordBoundaries(value, find, to);
     });
 
     value = replaceWordBoundaries(value, 'jesus', 'giexu');
@@ -2960,7 +2961,22 @@ function renderHighlightedSnippet(line, query) {
     };
 }
 
+// Nhớ kết quả theo từng dòng chữ: gõ tiếp ký tự sau không phải chuẩn hóa lại cả thư viện.
+const matchVariantCache = { full: new Map(), noCompact: new Map() };
+const MATCH_VARIANT_CACHE_MAX = 40000;
+
 function getMatchVariants(str, options = {}) {
+    const cache = options.allowCompact === false ? matchVariantCache.noCompact : matchVariantCache.full;
+    let variants = cache.get(str);
+    if (!variants) {
+        variants = computeMatchVariants(str, options);
+        if (cache.size >= MATCH_VARIANT_CACHE_MAX) cache.clear();
+        cache.set(str, variants);
+    }
+    return variants;
+}
+
+function computeMatchVariants(str, options) {
     if (options.allowCompact === false) {
         const base = normalizeSearchBase(str);
         if (!base) return [];
@@ -3018,14 +3034,8 @@ function getSearchScore(item, query, options = {}) {
     return 0;
 }
 
-function truncateTitleWords(title, maxWords = 9) {
-    const words = String(title || '').trim().split(/\s+/).filter(Boolean);
-    if (words.length <= maxWords) return String(title || '').trim();
-    return `${words.slice(0, maxWords).join(' ')}....`;
-}
-
 function formatSongListTitle(item, songNumber) {
-    const displayTitle = truncateTitleWords(item.title);
+    const displayTitle = String(item.title || '').trim();   // dài quá thì CSS cắt "…" theo bề rộng cột
     if (!songNumber) return displayTitle;
     return `${songNumber} - ${displayTitle}`;
 }
@@ -3109,9 +3119,45 @@ function handleMainImport() {
     }
 }
 
+// Vẽ danh sách theo từng đợt: đủ lấp khung nhìn trước, cuộn gần tới cuối thì vẽ tiếp. Vẽ lại thì giữ chỗ đang cuộn.
+const LIBRARY_ROW_CHUNK = 60;
+let libraryRowObserver = null;
+let libraryScrollTop = 0;
+let libraryListKey = '';
+
+function renderLibraryRows(tbody, entries, buildRow) {
+    const box = tbody.closest('table').parentElement;
+    let drawn = 0;
+    const drawChunk = () => {
+        const part = document.createDocumentFragment();
+        entries.slice(drawn, drawn + LIBRARY_ROW_CHUNK).forEach(entry => part.appendChild(buildRow(entry)));
+        drawn += LIBRARY_ROW_CHUNK;
+        tbody.appendChild(part);
+    };
+    const observer = libraryRowObserver = new IntersectionObserver(seen => {
+        if (!seen.some(e => e.isIntersecting)) return;
+        observer.disconnect();
+        drawChunk();
+        applyLibrarySelection();
+        if (drawn < entries.length) observer.observe(tbody.lastElementChild);
+    }, { root: box, rootMargin: '600px 0px' });
+
+    drawChunk();
+    while (drawn < entries.length && libraryScrollTop > 0 && box.scrollHeight < libraryScrollTop + box.clientHeight) drawChunk();
+    if (libraryScrollTop > 0) box.scrollTop = libraryScrollTop;
+    applyLibrarySelection();
+    if (drawn < entries.length) observer.observe(tbody.lastElementChild);
+}
+
 function renderLibrary() {
     const tbody = document.querySelector('tbody');
     if (!tbody) return;
+    const scrollBox = tbody.closest('table').parentElement;
+    const listKey = currentLibraryTab + '|' + document.getElementById('library-search').value.trim();
+    libraryScrollTop = listKey === libraryListKey ? scrollBox.scrollTop : 0;   // đổi từ khóa/tab thì về đầu danh sách
+    libraryListKey = listKey;
+    scrollBox.scrollTop = libraryScrollTop;
+    if (libraryRowObserver) libraryRowObserver.disconnect();
     tbody.innerHTML = '';
     syncLibraryHeaderActions();
 
@@ -3146,7 +3192,7 @@ function renderLibrary() {
                 : emptyLibraryHintHtml('songs');
             return;
         }
-        sorted.forEach(({ item, songNumber }) => {
+        renderLibraryRows(tbody, sorted, ({ item, songNumber }) => {
             const tr = document.createElement('tr');
             tr.className = 'cursor-pointer select-none';
             tr.dataset.libraryKey = getLibraryItemKey(item);
@@ -3155,7 +3201,7 @@ function renderLibrary() {
             tr.innerHTML = `<td class="px-3 py-1.5">
                 <div class="group flex items-start gap-2">
                     <div class="min-w-0 flex-1">
-                        <div class="text-[11px] font-medium text-slate-900 dark:text-slate-100 transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-400" title="${escapeHtml(`${songNumber ? `${songNumber} - ` : ''}${item.title}`)}">${escapeHtml(displayTitle)}</div>
+                        <div class="truncate text-[11px] font-medium text-slate-900 dark:text-slate-100 transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-400" title="${escapeHtml(`${songNumber ? `${songNumber} - ` : ''}${item.title}`)}">${escapeHtml(displayTitle)}</div>
                         ${snippet ? `<div class="text-[9px] text-indigo-400 mt-0.5 truncate">${snippet.highlightedHtml}</div>` : ''}
                     </div>
                     <button type="button" class="library-add-hint shrink-0 opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto" title="Thêm vào schedule">+</button>
@@ -3173,9 +3219,8 @@ function renderLibrary() {
                     addToSchedule(item);
                 };
             }
-            tbody.appendChild(tr);
+            return tr;
         });
-        applyLibrarySelection();
     } else {
         const filtered = query
             ? bibleLibrary
@@ -3196,7 +3241,7 @@ function renderLibrary() {
                 : '<tr><td class="px-4 py-2 text-[10px] text-slate-400">Không tìm thấy chương nào.</td></tr>';
             return;
         }
-        sorted.forEach(({ item }) => {
+        renderLibraryRows(tbody, sorted, ({ item }) => {
             const tr = document.createElement('tr');
             tr.className = 'cursor-pointer select-none';
             tr.dataset.libraryKey = getLibraryItemKey(item);
@@ -3222,9 +3267,8 @@ function renderLibrary() {
                     addToSchedule(item);
                 };
             }
-            tbody.appendChild(tr);
+            return tr;
         });
-        applyLibrarySelection();
     }
 }
 
@@ -6355,9 +6399,24 @@ async function importMedia() {
     }
 }
 
+// Ô Media chỉ nạp ảnh/video khi nằm trong hoặc gần khung nhìn; video cuộn đi xa thì nhả ra để đỡ RAM.
+let mediaThumbObserver = null;
+
+function toggleMediaThumb(el, show) {
+    if (show) {
+        if (!el.getAttribute('src')) el.src = el.dataset.src;
+    } else if (el.tagName === 'VIDEO' && el.getAttribute('src')) {
+        el.removeAttribute('src');
+        el.load();
+    }
+}
+
 function renderMedia() {
     const container = document.querySelector('#media-library-container .grid');
     if (!container) return;
+    if (mediaThumbObserver) mediaThumbObserver.disconnect();
+    mediaThumbObserver = new IntersectionObserver(seen => seen.forEach(e => toggleMediaThumb(e.target, e.isIntersecting)),
+        { root: document.getElementById('media-library-container'), rootMargin: '300px 0px' });
     container.innerHTML = '';
     if (mediaLibrary.length === 0) {
         container.innerHTML = `
@@ -6371,18 +6430,15 @@ function renderMedia() {
     mediaLibrary.forEach(item => {
         const div = document.createElement('div');
         const url = item.url || `app-media://${encodeURIComponent(item.name)}`;
-        const mimeType = item.mimeType || (item.type === 'video' ? 'video/mp4' : '');
         div.className = 'aspect-video rounded-md overflow-hidden relative border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-primary transition-all';
         if (item.type === 'video') {
             div.innerHTML = `
-            <video class="w-full h-full object-cover" muted playsinline preload="metadata">
-                <source src="${url}" type="${mimeType}" />
-            </video>
+            <video class="w-full h-full object-cover" muted playsinline preload="metadata" data-src="${escapeHtml(url)}"></video>
             <span class="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold bg-black/20">VIDEO</span>
         `;
         } else {
             div.innerHTML = `
-            <img class="w-full h-full object-cover" src="${url}"/>
+            <img class="w-full h-full object-cover" data-src="${escapeHtml(url)}"/>
         `;
             div.querySelector('img').addEventListener('error', (e) => { e.target.style.visibility = 'hidden'; });
         }
@@ -6398,6 +6454,7 @@ function renderMedia() {
             setLiveBackgroundFromMedia(item);
         };
         container.appendChild(div);
+        mediaThumbObserver.observe(div.querySelector('video, img'));
     });
 }
 

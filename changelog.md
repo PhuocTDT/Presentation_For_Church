@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-28 - Library và Media nhẹ hơn
+
+- Tìm trong Library nhanh hơn khoảng 10 lần (269 bài: từ 400–470 ms còn 24–52 ms mỗi lần, đo trên máy test). Kết quả tìm không đổi (so 20 từ khóa với bản cũ).
+- Library vẽ 60 mục đầu, cuộn gần tới cuối thì vẽ tiếp. Đổi từ khóa thì về đầu danh sách.
+- Tab Media chỉ nạp ảnh/video của ô đang nằm trong hoặc gần khung nhìn; video cuộn đi xa được nhả ra.
+- Tựa bài dài trong Library luôn một dòng, cắt "…" theo bề rộng cột; rê chuột thấy tên đầy đủ (trước đây cắt theo 9 từ nên vẫn có bài rớt hai dòng).
+- Test: `test/library-media-lazy.e2e.mjs`, `test/library-title.e2e.mjs`.
+
 ## [Chưa phát hành] 2026-12-28 - Bản Android thử nghiệm
 
 - Thêm `mobile/`: app Android dùng máy tính bảng làm bảng điều khiển, chiếu ra TV qua HDMI bằng chính `live.html`. Có: danh sách lời/ảnh/video/YouTube (thêm, sửa, nhân đôi, sắp xếp, xóa có hoàn tác), GO LIVE, tiến/lùi, Clear, nền, phụ đề OBS qua Wi-Fi. Chưa có: thư viện bài hát, Kinh Thánh, nhập/xuất với desktop, Kênh Band.
