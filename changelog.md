@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-28 - Chữ tự co luôn lấp đầy khung
+
+- Trước đây bài hát bị ép về tối đa 5 dòng nên chữ co nhỏ dù khung còn trống; Kinh Thánh và bài hát cũng để hở khi chữ vừa nhảy dòng. Nay `src/editor/text-fit.js` bỏ giới hạn số dòng, lấy cỡ lớn nhất còn vừa, chia câu dài thành các dòng đều nhau, rồi giãn dòng (tối đa 2.0) để lấp phần còn lại. Chữ ngắn vẫn giữ đúng cỡ đã đặt.
+- Khung chữ kéo tay xuống thấp: chữ co lại thay vì tràn khỏi đáy màn chiếu.
+- Bỏ cờ `paragraph` trong gói gửi Screen Live (không còn cần).
+- Trang `/setlist/` dùng cùng thuật toán (`comm/setlist/text-fit.js`, bản sao). **Cần `npx wrangler deploy` ở `cloud/worker/`** để trang web nhận.
+
 ## [Chưa phát hành] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
 
 - Rà 286 bài, sửa 143 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).

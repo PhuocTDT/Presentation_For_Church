@@ -16,3 +16,9 @@ test('groupLines: các mảnh cùng dòng (kể cả cỡ chữ khác nhau) tín
   assert.equal(TF.groupLines([R(168, 80), R(0, 80), R(84, 80), R(10, 0), R(90, 80, 0)]), 3);
   assert.equal(TF.SAFE_BOTTOM, 488);
 });
+
+test('bản sao cho trang /setlist/ giống hệt bản gốc', async () => {
+  const fs = await import('node:fs');
+  const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.equal(read('../comm/setlist/text-fit.js'), read('../src/editor/text-fit.js'));
+});

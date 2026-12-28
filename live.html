@@ -319,7 +319,6 @@
                 fontSize: parsePixelValue(s.fontSize, 80),
                 strokeWidth: s.textStrokeWidth, strokeColor: s.textStrokeColor,
                 autoFit: s.autoFitText !== false,
-                maxLines: paragraphText ? Infinity : 5,   // Kinh Thánh chỉ co theo khung; bài hát tối đa 5 dòng (màn chiếu không hiện hợp âm)
                 reserveNextVerse: reserveNextVerse && !(s.textBox && s.textBox.top != null),
                 safeBottom: NEXT_VERSE_SAFE_BOTTOM
             });
@@ -423,7 +422,6 @@
 
         // Chữ đang hiện + định dạng giàu (màu/cỡ riêng/nền brush-marker/hoạt ảnh). Cùng bộ render với xem trước ở cửa sổ chính.
         let currentText = '', currentRich = null, renderSeq = 0;
-        let paragraphText = false;   // câu Kinh Thánh: một đoạn văn tự xuống dòng
         function paintText(text, rich, animate) {
             const el = document.getElementById('lyrics-text');
             const parts = rich ? RichModel.sanitizeParts(rich, text) : null;   // dữ liệu qua IPC vẫn được lọc theo danh sách cho phép
@@ -548,7 +546,6 @@
                 const r = !!data.reserveNextVerse;
                 if (r !== reserveNextVerse) { reserveNextVerse = r; reserveChanged = true; }
             }
-            if (data && typeof data.text === 'string') paragraphText = !!data.paragraph;
             if (data && data.style) {
                 applyStyle(data.style);
             }

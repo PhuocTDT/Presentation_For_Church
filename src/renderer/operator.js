@@ -3584,7 +3584,6 @@ function openSongEditor(title, song = null) {
     console.log('Opening Block Editor:', title, song);
     seBibleMode = !!((song && song.type === 'bible') || String(title).includes('Bible'));   // Kinh Thánh: không có định dạng giàu
     seActive = null; seCurBlock = null;
-    document.getElementById('editor-preview-text').dataset.paragraph = seBibleMode ? '1' : '';
     document.getElementById('modal-title').innerText = title;
     document.getElementById('song-title').value = song ? song.title : '';
     const modal = document.getElementById('song-editor-modal');
@@ -6131,15 +6130,11 @@ function fitTextToBox(el, textBox, styleOverride = null) {
     if (!el || !textBox) return;
     const style = normalizeSlideStyle(styleOverride || {});
     // Thuật toán DÙNG CHUNG với live.html (src/editor/text-fit.js) ⇒ cùng cỡ chữ, cùng chỗ ngắt dòng với màn chiếu.
-    // Giới hạn: tối đa 5 dòng; khung đang HIỆN hợp âm + next verse bật thì 4 (màn chiếu không bao giờ hiện hợp âm → 5).
-    const hasChords = el.innerHTML.includes('chord-mark');
     const isNextVerseOn = !!globalSettings.showNextVerse;
     TextFit.fit(el, textBox, {
         fontSize: parsePixelValue(style.fontSize, 80),
         strokeWidth: style.textStrokeWidth, strokeColor: style.textStrokeColor,
         autoFit: style.autoFitText !== false,
-        // Kinh Thánh là đoạn văn tự xuống dòng: giới hạn số dòng sẽ co chữ dù khung còn trống → chỉ co theo khung.
-        maxLines: el.dataset.paragraph === '1' ? Infinity : ((hasChords && isNextVerseOn) ? 4 : 5),
         reserveNextVerse: isNextVerseOn && !(style.textBox && style.textBox.top != null),
         safeBottom: NEXT_VERSE_SAFE_BOTTOM
     });
@@ -6246,7 +6241,6 @@ function updateMediaMonitorOutput(content, nextVerse = '') {
     const mediaText = document.getElementById('media-monitor-lyrics-text');
     if (mediaText) {
         const liveSlide = liveSlides && liveSlides[currentLiveIndex];
-        mediaText.dataset.paragraph = liveSlide && liveSlide.isBible ? '1' : '';
         if (!paintRichText(mediaText, content || '', liveSlide && liveSlide.content === content ? liveSlide.rich : null, currentLiveStyle)) {
             RichRender.clear(mediaText);
             mediaText.innerHTML = renderChordsHTML(content || '');
@@ -6294,7 +6288,6 @@ function updatePreviewOutput(content) {
     const previewText = document.getElementById('preview-lyrics-text');
     if (previewText) {
         const curSlide = currentSlides && currentSlides[currentPreviewIndex];
-        previewText.dataset.paragraph = curSlide && curSlide.isBible ? '1' : '';
         if (!paintRichText(previewText, content, curSlide && curSlide.content === content ? curSlide.rich : null, currentPreviewStyle)) {
             RichRender.clear(previewText);
             previewText.innerHTML = renderChordsHTML(content);
@@ -6572,10 +6565,6 @@ function sendToLiveWindow(data) {
     if (typeof data.text === 'string' && data.text && data.rich === undefined) {
         const cur = liveSlides && liveSlides[currentLiveIndex];
         if (cur && cur.content === data.text) data = { ...data, rich: cur.rich || null };
-    }
-    if (typeof data.text === 'string' && data.text) {
-        const cur = liveSlides && liveSlides[currentLiveIndex];
-        data = { ...data, paragraph: !!(cur && cur.isBible && cur.content === data.text) };
     }
     // Gói đổi nội dung cũng quyết định lớp ảnh: chỉ slide ảnh đang chiếu (và không Clear) mới có; còn lại thì gỡ.
     if (typeof data.text === 'string') {
