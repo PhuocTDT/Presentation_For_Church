@@ -109,6 +109,13 @@ test('chiếu lời: xem trước rồi GO LIVE, tiến/lùi, Clear, cắm lại
   await page.tap('#clear'); assert.equal(await a.lastText(), 'Ha-lê-lu-gia');
   await page.evaluate(() => { window.sent.length = 0; }); await a.say({ ev: 'tv.ready' });
   assert.equal(await a.lastText(), 'Ha-lê-lu-gia', 'cắm lại TV hiện đúng chỗ cũ');
+  // WebView sập rồi mở lại: chiếu tiếp mục cũ; TV còn sống thì không gửi lại. Mở app mới thì không tự chiếu.
+  for (const [flags, want] of [[{ resume: true, keepTv: false }, 'Ha-lê-lu-gia'], [{ resume: true, keepTv: true }, undefined], [{ resume: false, keepTv: false }, '']]) {
+    await page.evaluate(() => localStorage.setItem('pfc.live', JSON.stringify({ id: 'a', idx: 1, cleared: false })));
+    await page.reload(); await page.waitForTimeout(400);
+    await a.say({ ev: 'version', name: '1', webview: '1', ...flags }); await a.say({ ev: 'tv', connected: true, on: true, ready: true, name: 'HDMI', w: 1, h: 1 }); await a.say({ ev: 'tv.ready' });
+    assert.equal(await a.lastText(), want, JSON.stringify(flags));
+  }
   assert.deepEqual(a.errors, []); await a.close();
 });
 

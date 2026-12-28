@@ -60,6 +60,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private SharedPreferences prefs;
     private String obsText = "", obsFont = "", obsError = "";
     private boolean keyboardOpen;
+    private boolean webCrashed;
     private boolean tvShowing;   // màn TV hiện tại đã nhận nội dung từ bảng điều khiển
 
     @Override protected void onCreate(Bundle state) {
@@ -100,7 +101,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         web = new WebView(this);
         Webs.setup(web, new Webs.Client(content) {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                root.removeView(web); web.destroy(); reply = null; createWeb(); return true;   // màn TV vẫn giữ nguyên
+                root.removeView(web); web.destroy(); reply = null; webCrashed = true; createWeb(); return true;   // mở lại rồi chiếu tiếp mục đang chiếu
             }
         });
         web.setBackgroundColor(Color.rgb(20, 22, 28));
@@ -148,7 +149,8 @@ public class MainActivity extends Activity implements TvStage.Listener {
         switch (m.optString("op")) {
             case "hello": {
                 PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this);
-                send(json("ev", "version", "name", BuildConfig.VERSION_NAME, "webview", p == null ? "?" : p.versionName, "resume", tv.isReady() && tvShowing));
+                send(json("ev", "version", "name", BuildConfig.VERSION_NAME, "webview", p == null ? "?" : p.versionName, "resume", tvShowing || webCrashed, "keepTv", tv.isReady() && tvShowing));
+                webCrashed = false;
                 sendMedia(null, null, null);
                 onTvChanged();
                 sendObs();

@@ -399,7 +399,7 @@
       case 'kb': if (!m.open) KbdGuard.close(); break;   // bàn phím đóng bằng nút Back: bỏ con trỏ, để lần chạm sau không bị nuốt
       case 'back': onBack(); break;
       case 'version':
-        if (m.resume) { var was = load('pfc.live', null); if (was && byId(was.id)) { live = was; keepTv = true; render(); toFrame('monitor', 'content', contentOf(byId(live.id), live.idx, live.cleared)); } }   // bảng điều khiển vừa tải lại, TV vẫn đang chiếu: giữ nguyên
+        if (m.resume) { var was = load('pfc.live', null); if (was && byId(was.id)) { live = was; keepTv = !!m.keepTv; render(); toFrame('monitor', 'content', contentOf(byId(live.id), live.idx, live.cleared)); } }   // trang vừa tải lại (WebView sập): chiếu tiếp mục cũ; TV còn đang chiếu thì không đụng vào
         $('version').textContent = 'Phiên bản ' + m.name + ' · WebView ' + m.webview; break;
       case 'toast': toast(m.text); break;
     }
