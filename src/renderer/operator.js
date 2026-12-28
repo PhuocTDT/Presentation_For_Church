@@ -2307,9 +2307,9 @@ function openSettings() {
                 var elCode = document.getElementById('stgBandRoomCode');
                 if (elCode) elCode.value = roomCode || '—';
                 var elMobile = document.getElementById('stgBandMobileLink');
-                if (elMobile) elMobile.value = roomCode ? ('https://channel.worship-official.link/m/?room=' + encodeURIComponent(roomCode)) : 'https://channel.worship-official.link/m/';
+                if (elMobile) elMobile.value = AppConfig.mobileUrl(roomCode);
                 var elComposer = document.getElementById('stgBandComposerLink');
-                if (elComposer) elComposer.value = roomCode ? ('https://channel.worship-official.link/setlist/?room=' + encodeURIComponent(roomCode)) : '';
+                if (elComposer) elComposer.value = roomCode ? AppConfig.setlistUrl(roomCode) : '';
 
             }).catch(function () {});
         }

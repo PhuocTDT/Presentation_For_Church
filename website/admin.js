@@ -3,7 +3,7 @@
  * Controller: login, data fetching, tables, detail panel, modals
  */
 
-const IDENTITY_API = 'https://identity.worship-official.link';
+const IDENTITY_API = window.SITE_CONFIG.IDENTITY_API;
 const ADMIN_KEY_STORAGE = 'worship_admin_key';
 
 // ============================================================

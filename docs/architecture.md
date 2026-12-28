@@ -87,6 +87,8 @@ Main chọn màn cho Screen Live bằng `src/live-display.js` và tự chuyển 
 | `cloud/worker/src/worker.js` | Endpoint HTTP của relay (KV/R2), xác thực operator qua Durable Object |
 | `cloud/worker/src/room-relay.js` | Durable Object: realtime, tài khoản thành viên, hồ sơ, `songInbox`, `bgManifest`, `/admin/verify`, `/admin/purge` |
 | `cloud/identity/src/worker.js` | Cầu nối AWS Cognito (SigV4), quản trị operator/phòng/thành viên, gửi mail |
+| `src/app-config.js`, `website/config.js` | Nơi duy nhất khai báo địa chỉ dịch vụ và liên hệ hỗ trợ |
+| `mobile/` | Bản Android (xem `mobile/README.md`); dùng chung `live.html` và `src/` |
 | `comm/mobile/`, `comm/setlist/` | Trang web cho điện thoại ban hát / soạn setlist |
 | `scripts/` | `fetch-google-fonts.js`, `make-store-screenshots.mjs`, `check-privacy-page.js`, `kill-running.js` |
 | `test/` | Test unit (`*.test.mjs`) và e2e chạy app Electron thật (`*.e2e.mjs`, helper `_e2e-app.mjs`) |

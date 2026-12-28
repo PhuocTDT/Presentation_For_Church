@@ -377,7 +377,7 @@ export class RoomRelay {
       if (!raw) return false;
       const owner = String((JSON.parse(raw) || {}).operatorEmail || '').trim().toLowerCase();
       if (!owner) return false;
-      if (!this.cognitoVerifier) this.cognitoVerifier = createCognitoVerifier();
+      if (!this.cognitoVerifier) this.cognitoVerifier = createCognitoVerifier(this.env);
       const payload = await this.cognitoVerifier.verifyIdToken(bearerToken).catch(() => null);
       const email = String((payload && payload.email) || '').trim().toLowerCase();
       return !!email && email === owner;
@@ -794,7 +794,7 @@ export class RoomRelay {
       if (blockedSec > 0) {
         return json({ error: 'Thử sai quá nhiều lần, vui lòng đợi ' + blockedSec + 's rồi thử lại' }, 429, { 'Retry-After': String(blockedSec) });
       }
-      if (!this.cognitoVerifier) this.cognitoVerifier = createCognitoVerifier();
+      if (!this.cognitoVerifier) this.cognitoVerifier = createCognitoVerifier(this.env);
       let payload;
       try {
         payload = await this.cognitoVerifier.verifyIdToken(body.idToken);

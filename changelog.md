@@ -2,6 +2,19 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-28 - Bản Android thử nghiệm
+
+- Thêm `mobile/`: app Android dùng máy tính bảng làm bảng điều khiển, chiếu ra TV qua HDMI bằng chính `live.html`. Có: danh sách lời/ảnh/video/YouTube (thêm, sửa, nhân đôi, sắp xếp, xóa có hoàn tác), GO LIVE, tiến/lùi, Clear, nền, phụ đề OBS qua Wi-Fi. Chưa có: thư viện bài hát, Kinh Thánh, nhập/xuất với desktop, Kênh Band.
+- Đang tìm kiếm mà chạm ra ngoài: chỉ đóng bàn phím, không chọn hay chiếu mục bên dưới.
+- Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
+
+## [Chưa phát hành] 2026-12-28 - Dọn repo, gom địa chỉ viết cứng
+
+- Địa chỉ dịch vụ và liên hệ hỗ trợ chỉ còn khai báo ở `src/app-config.js` (app) và `website/config.js` (3 trang web); trước đây lặp lại ở 9 file. `test/app-config.test.mjs` chặn viết cứng trở lại.
+- Relay đọc cấu hình Cognito từ `[vars]` trong `cloud/worker/wrangler.toml` thay vì ghi trong mã; thiếu cấu hình thì từ chối đăng nhập.
+- Xóa file không còn dùng: `swot_architecture_analysis.md`, `website/assets/images/app-icon.png`, `app-icon.jpg`; bỏ dòng `cloudflared` cũ trong `.gitignore`.
+- **Deploy lại** `cloud/worker/` và `cloud/website/` để nhận thay đổi.
+
 ## [Chưa phát hành] 2026-12-28 - Chữ tự co luôn lấp đầy khung
 
 - Trước đây bài hát bị ép về tối đa 5 dòng nên chữ co nhỏ dù khung còn trống; Kinh Thánh và bài hát cũng để hở khi chữ vừa nhảy dòng. Nay `src/editor/text-fit.js` bỏ giới hạn số dòng, lấy cỡ lớn nhất còn vừa, chia câu dài thành các dòng đều nhau, rồi giãn dòng (tối đa 2.0) để lấp phần còn lại. Chữ ngắn vẫn giữ đúng cỡ đã đặt.

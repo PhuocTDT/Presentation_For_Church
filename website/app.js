@@ -776,7 +776,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ========================================================================
      9. Operator Portal & Kênh Band Management (#get-account / #auth-portal)
      ======================================================================== */
-  const IDENTITY_API_BASE = 'https://identity.worship-official.link';
+  const IDENTITY_API_BASE = window.SITE_CONFIG.IDENTITY_API;
   const OP_SESSION_KEY = 'kenhband_operator_session';
 
   // Tabs & Views
@@ -1339,7 +1339,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dashRoomPassword.textContent = isPasswordMasked ? '••••••' : (room.password || '');
     }
 
-    const joinUrl = `https://channel.worship-official.link/m/?room=${room.code || ''}`;
+    const joinUrl = `${window.SITE_CONFIG.CHANNEL}/m/?room=${room.code || ''}`;
     if (dashJoinLink) dashJoinLink.textContent = joinUrl;
   }
 

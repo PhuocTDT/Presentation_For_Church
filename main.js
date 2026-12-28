@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { pathToFileURL, fileURLToPath } = require('url');
+const APP_CONFIG = require('./src/app-config');
 const { validateItem, migrateItem } = require('./src/schema');
 const { createStore: createBandCommStore } = require('./src/band-comm/store');
 const { createOperatorAuthStore } = require('./src/band-comm/operator-auth');
@@ -85,7 +86,7 @@ const YtDownload = require('./src/youtube-download');
 let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
 const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
 const { createObsServer, normalizeOptions: normalizeObsOptions } = require('./src/obs/server');
-const YT_EMBED_REFERER = 'https://worship-official.link/';
+const YT_EMBED_REFERER = APP_CONFIG.WEBSITE + '/';
 
 
 // CPU Usage helper
@@ -167,7 +168,7 @@ if (!app.isPackaged) {
 // Worker "band-identity" (cloud/identity/) — nơi DUY NHẤT giữ AWS credentials
 // cho đăng nhập Cognito trung tâm; main process gọi thẳng, không qua comm
 // server local (giống hệt cách comm/mobile/app.js gọi cho band member).
-const IDENTITY_API_BASE = 'https://identity.worship-official.link';
+const IDENTITY_API_BASE = APP_CONFIG.IDENTITY;
 
 // 2. Global State
 let userDataPath, songsFilePath, bibleFilePath, settingsFilePath, defaultMediaFolderPath, userBibleDataPath, bibleVersionRegistryPath, styleTemplatesPath, customFontsPath, customFontsDir;
@@ -1995,8 +1996,8 @@ function setupMenu(win) {
     {
       label: 'Trợ giúp',
       submenu: [
-        { label: 'Chính sách riêng tư', click: () => openExternalSafe('https://worship-official.link/privacy') },
-        { label: 'Liên hệ hỗ trợ', click: () => openExternalSafe('mailto:tdtp2005@gmail.com') }
+        { label: 'Chính sách riêng tư', click: () => openExternalSafe(APP_CONFIG.PRIVACY_URL) },
+        { label: 'Liên hệ hỗ trợ', click: () => openExternalSafe('mailto:' + APP_CONFIG.SUPPORT.email) }
       ]
     }
   ];

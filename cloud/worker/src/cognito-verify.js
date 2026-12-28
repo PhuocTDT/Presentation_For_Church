@@ -7,11 +7,6 @@
 // dependency mới, đúng tinh thần accounts.js/cognito-jwks.js gốc) — tự verify
 // RS256 bằng Web Crypto (`crypto.subtle`).
 
-const REGION = 'ap-southeast-2';
-const USER_POOL_ID = 'ap-southeast-2_AaE3NUC4f';   // account AWS 966000660990 (chuyển từ 717090908088 ngày 2026-11-19)
-const CLIENT_ID = '5tealv7v8bos88jt2bi16ppjv7';
-const ISSUER = `https://cognito-idp.${REGION}.amazonaws.com/${USER_POOL_ID}`;
-const JWKS_URL = `${ISSUER}/.well-known/jwks.json`;
 const JWKS_TTL_MS = 24 * 60 * 60 * 1000;
 
 function b64urlToBytes(s) {
@@ -26,7 +21,11 @@ function b64urlToJson(s) {
   return JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
 }
 
-export function createCognitoVerifier() {
+// env: AWS_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID trong [vars] của wrangler.toml, phải trùng cloud/identity/wrangler.toml.
+export function createCognitoVerifier(env) {
+  const { AWS_REGION: REGION, COGNITO_USER_POOL_ID: USER_POOL_ID, COGNITO_CLIENT_ID: CLIENT_ID } = env || {};
+  const ISSUER = `https://cognito-idp.${REGION}.amazonaws.com/${USER_POOL_ID}`;
+  const JWKS_URL = `${ISSUER}/.well-known/jwks.json`;
   let jwks = null; // { keys, fetchedAt }
   const importedKeys = new Map(); // kid -> CryptoKey
 
@@ -69,6 +68,7 @@ export function createCognitoVerifier() {
   // Trả payload (claims) nếu hợp lệ, ném Error nếu không — caller (room-relay.js)
   // bắt lỗi và trả 401 chung chung, không phân biệt lý do (giống server.js cũ).
   async function verifyIdToken(token) {
+    if (!REGION || !USER_POOL_ID || !CLIENT_ID) throw new Error('Thiếu cấu hình Cognito trong wrangler.toml');
     if (typeof token !== 'string' || !token) throw new Error('Thiếu token');
     const parts = token.split('.');
     if (parts.length !== 3) throw new Error('Token không đúng định dạng');
