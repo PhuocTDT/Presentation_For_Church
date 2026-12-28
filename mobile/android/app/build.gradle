@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.church.presentation.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.church.presentation.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Phần web lấy từ mã nguồn desktop (live.html, src/, fonts/) mỗi lần build
+tasks.register('buildWww', Exec) {
+    workingDir rootProject.file('../..')
+    commandLine 'node', 'mobile/build-www.mjs'
+}
+preBuild.dependsOn 'buildWww'

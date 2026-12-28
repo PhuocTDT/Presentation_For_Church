@@ -1,0 +1,107 @@
+package com.church.presentation.mobile;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+public class ShellTest {
+    @Rule public TemporaryFolder tmp = new TemporaryFolder();
+
+    @Test public void byteRange() {
+        assertArrayEquals(new long[] { 0, 99 }, ByteRange.parse("bytes=0-", 100));
+        assertArrayEquals(new long[] { 10, 19 }, ByteRange.parse("bytes=10-19", 100));
+        assertArrayEquals(new long[] { 90, 99 }, ByteRange.parse("bytes=90-500", 100));
+        assertArrayEquals(new long[] { 95, 99 }, ByteRange.parse("bytes=-5", 100));
+        for (String bad : new String[] { null, "", "bytes=-", "bytes=100-", "bytes=20-10", "bytes=0-1,3-4", "x" }) assertNull(bad, ByteRange.parse(bad, 100));
+        assertNull(ByteRange.parse("bytes=0-", 0));
+    }
+
+    private static InputStream data() { return new ByteArrayInputStream(new byte[] { 1, 2, 3 }); }
+
+    @Test public void mediaStore() throws IOException {
+        File dir = tmp.newFolder("media");
+        MediaStore m = new MediaStore(dir);
+        assertEquals("Nền đẹp.jpg", m.add("Nền đẹp.JPG", "image/jpeg", data(), n -> {}));
+        assertEquals("Nền đẹp (2).jpg", m.add("Nền đẹp.jpg", "image/jpeg", data(), n -> {}));
+        assertEquals("media.mp4", m.add(null, "video/mp4", data(), n -> {}));
+        String odd = m.add("../../databases/x.png", "image/png", data(), n -> {});
+        assertFalse(odd, odd.contains("/"));
+        assertEquals(4, m.list().size());
+        assertEquals(4, dir.list().length);
+        for (String bad : new String[] { "../a.jpg", "a/b.jpg", "..", "", null, ".jpg", "khongco.jpg", "a.txt" }) assertNull(bad, m.file(bad));
+        assertEquals("Mới.jpg", m.rename("Nền đẹp.jpg", "Mới.jpg"));
+        assertNull(m.rename("khongco.jpg", "a.jpg"));
+        assertNotNull(m.file("Mới.jpg"));
+        assertTrue(m.remove("Mới.jpg"));
+        assertNull(m.file("Mới.jpg"));
+        try { m.add("virus.apk", "application/zip", data(), n -> {}); throw new AssertionError("phải từ chối"); } catch (IOException e) { /* đúng */ }
+        InputStream broken = new InputStream() { @Override public int read() throws IOException { throw new IOException("mất kết nối"); } };
+        try { m.add("dang-do.mp4", "video/mp4", broken, n -> {}); throw new AssertionError("phải lỗi"); } catch (IOException e) { /* đúng */ }
+        assertEquals("nhập dở không để lại rác", 3, dir.list().length);
+    }
+
+    private static String get(int port, String path, String host, String method) throws IOException {
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(3000);
+            s.getOutputStream().write((method + " " + path + " HTTP/1.1\r\nHost: " + host + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder();
+            for (String l; (l = r.readLine()) != null; ) b.append(l).append('\n');
+            return b.toString();
+        }
+    }
+
+    @Test public void obsServer() throws Exception {
+        ObsServer o = new ObsServer(p -> { if (!Arrays.asList("obs/index.html", "obs/lower.js").contains(p)) throw new FileNotFoundException(p); return new ByteArrayInputStream("nội dung".getBytes(StandardCharsets.UTF_8)); }, "khoa", () -> {});
+        int port = o.start();
+        String ip = "192.168.1.5:" + port;
+        try {
+            String ok = get(port, "/khoa/", ip, "GET");
+            assertTrue(ok, ok.startsWith("HTTP/1.1 200") && ok.contains("nội dung") && ok.contains("Content-Security-Policy") && !ok.contains("Access-Control"));
+            assertTrue(get(port, "/", ip, "GET").startsWith("HTTP/1.1 404"));
+            assertTrue(get(port, "/sai/events", ip, "GET").startsWith("HTTP/1.1 404"));
+            assertTrue(get(port, "/khoa/fonts/a/../../index.html", ip, "GET").startsWith("HTTP/1.1 404"));
+            assertTrue(get(port, "/khoa/", "evil.com", "GET").startsWith("HTTP/1.1 403"));
+            assertTrue(get(port, "/khoa/", ip, "POST").startsWith("HTTP/1.1 405"));
+            o.update("{\"text\":\"một\"}");
+            try (Socket s = new Socket("127.0.0.1", port)) {
+                s.setSoTimeout(3000);
+                s.getOutputStream().write(("GET /khoa/events HTTP/1.1\r\nHost: " + ip + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+                assertEquals("data: {\"text\":\"một\"}", nextData(r));
+                o.update("{\"text\":\"hai\"}");
+                assertEquals("data: {\"text\":\"hai\"}", nextData(r));
+                assertEquals(1, o.clientCount());
+                o.setKey("moi");
+                assertNull("đổi mã thì ngắt kết nối cũ", nextData(r));
+            }
+            assertTrue(get(port, "/khoa/", ip, "GET").startsWith("HTTP/1.1 404"));
+        } finally { o.stop(); }
+        assertEquals(0, o.port());
+        assertTrue("bật lại được", o.start() > 0);
+        o.stop();
+    }
+
+    private static String nextData(BufferedReader r) throws IOException {
+        for (String l; (l = r.readLine()) != null; ) if (l.startsWith("data:")) return l;
+        return null;
+    }
+}
