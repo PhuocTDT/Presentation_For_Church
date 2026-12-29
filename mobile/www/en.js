@@ -9,6 +9,7 @@
  "Dán link từ YouTube. Thêm vào Schedule thì khi chiếu cần có mạng; tải về máy thì chiếu không cần mạng.": "Paste a YouTube link. Added to the Schedule, it needs internet when shown; downloaded, it plays without internet.",
  "Tải về máy": "Download",
  "Dừng tải": "Stop download",
+ "Dán link từ YouTube. Khi chiếu cần có mạng.": "Paste a YouTube link. It needs internet when shown.",
  "Đang tải video khác": "Another video is downloading",
  "Đã tải về máy, chiếu không cần mạng.": "Downloaded. No internet needed to show it.",
  "Chưa có video nào. Bấm nút YouTube ở trên, dán link rồi chọn Tải về máy.": "No videos yet. Tap the YouTube button above, paste a link, then choose Download.",

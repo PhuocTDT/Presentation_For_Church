@@ -1,5 +1,7 @@
 /* YouTube: thêm link vào Schedule, tải video về máy (Java chạy yt-dlp, xem YtDownload.java) và tab YTB trong khung Media. Video đã tải thì chiếu bằng file trong máy, không cần mạng. */
 'use strict';
+// iPhone, iPad không cho app chạy công cụ tải: chỉ còn thêm link
+const ytCan = !window.PFC_IOS;
 let mtab = 'media', ytb = { items: [], job: null };
 const ytSaved = (id) => ytb.items.find((x) => x.id === id), ytUrl = (id) => '/yt/' + id + '.mp4';
 const ytLocal = (it) => (it.type === 'youtube' && ytSaved(it.ytId) ? ytUrl(it.ytId) : '');
@@ -25,7 +27,7 @@ function ytMenu(id, b) {
     }, 'del']], b);
 }
 // Dưới khung xem thử: nút tải, tiến độ, hoặc báo đã có trên máy
-function ytSaveRow(it) { const d = document.createElement('div'); d.className = 'ln yts'; d.dataset.id = it.ytId; d.dataset.title = it.title; rYtSave(d); return d; }
+function ytSaveRow(it) { const d = document.createElement('div'); d.className = 'ln yts'; d.dataset.id = it.ytId; d.dataset.title = it.title; if (ytCan) rYtSave(d); else d.hidden = true; return d; }
 function rYtSave(d) {
   const id = d.dataset.id, j = ytb.job, mine = j && j.id === id;
   d.innerHTML = ytSaved(id) ? '<small>Đã tải về máy, chiếu không cần mạng.</small>' : `<button class="btn ghost" ${j && !mine ? 'disabled' : ''}>${mine ? 'Dừng tải' : 'Tải về máy'}</button>${j ? `<small>${mine ? ytWork(j) : 'Đang tải video khác'}</small>` : ''}`;
@@ -49,8 +51,8 @@ hostOn.ytb = (m) => {
 /* ---------- thêm link ---------- */
 $('#yt').onclick = () => {
   const id = () => { const v = YT.parseYouTubeId($('#f1').value); if (!v) toast('Link YouTube chưa đúng'); return v; };
-  const p = form('<h3>Thêm video YouTube</h3><label>Link YouTube<input id="f1" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"></label><p>Dán link từ YouTube. Thêm vào Schedule thì khi chiếu cần có mạng; tải về máy thì chiếu không cần mạng.</p>', () => { const v = id(); if (v) addYt(v); return !!v; }, 'Thêm vào Schedule');
-  p.classList.add('ytp'); const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'yt-dl'; b.textContent = 'Tải về máy'; p.querySelector('.bt .pri').before(b);
+  const p = form(`<h3>Thêm video YouTube</h3><label>Link YouTube<input id="f1" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"></label><p>Dán link từ YouTube. ${ytCan ? 'Thêm vào Schedule thì khi chiếu cần có mạng; tải về máy thì chiếu không cần mạng.' : 'Khi chiếu cần có mạng.'}</p>`, () => { const v = id(); if (v) addYt(v); return !!v; }, 'Thêm vào Schedule');
+  p.classList.add('ytp'); if (!ytCan) return; const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'yt-dl'; b.textContent = 'Tải về máy'; p.querySelector('.bt .pri').before(b);
   b.onclick = async () => { const v = id(); if (!v) return; shut(); setMtab('ytb'); ytGet(v, await ytTitle(v) || 'YouTube ' + v); };
 };
 async function ytTitle(id) {
@@ -63,4 +65,4 @@ async function addYt(id) {
   const t = await ytTitle(id), now = byKey(it.scheduleId); if (!t || !now) return;
   items = items.map((x) => (x === now ? { ...x, title: t } : x)); if (live && live.it === now) live.it = byKey(it.scheduleId); saveItems(); rList(); rPrev();
 }
-setMtab('media');
+setMtab('media'); $('#mtab').hidden = !ytCan;
