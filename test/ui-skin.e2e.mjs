@@ -99,7 +99,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
       return { skin: document.documentElement.getAttribute('data-ui-skin'), dark: document.documentElement.classList.contains('dark'),
         bodyBg: cs('body', 'backgroundColor'), panelR: cs('.panel', 'borderTopLeftRadius'), hdrH: Math.round(hdr.getBoundingClientRect().height), hdrBg: getComputedStyle(hdr).backgroundColor,
         topBar: cs('.panel', 'borderTopColor'), sel: cs('[data-schedule-item].bg-blue-500', 'backgroundColor'), selText: cs('[data-schedule-item].bg-blue-500', 'color'),
-        goLive: cs('button[data-on-click="goLiveFromPreview"]', 'backgroundColor'), liveBtn: cs('button[data-on-click="liveCurrent"]', 'backgroundColor'),
+        goLive: cs('button[data-on-click="goLiveFromPreview"]', 'backgroundColor'),
         libSel: (() => { const r = [...document.querySelectorAll('tbody tr[data-library-key]')].find((x) => x.style.backgroundColor); return r ? getComputedStyle(r).backgroundColor : 'không có hàng được chọn'; })(),
         monPanel: (() => { const sec = document.querySelector('#bottom-row > section:nth-of-type(3)'); const med = document.querySelector('#bottom-row > section:nth-of-type(2)'); return { own: !!sec && !!sec.querySelector('#media-monitor-output-box'), mediaHasNone: !med.querySelector('#media-monitor-output-box'), hdrH: Math.round(sec.firstElementChild.getBoundingClientRect().height), n: document.querySelectorAll('#bottom-row > section').length, aligned: Math.abs(sec.getBoundingClientRect().left - document.querySelector('#top-row > section:nth-of-type(3)').getBoundingClientRect().left) < 3 }; })(), tabIco: !!document.querySelector('#bandPanelTab .ico'), tabW: Math.round(document.getElementById('bandPanelTab').getBoundingClientRect().width), tabClears: document.getElementById('bandPanelTab').getBoundingClientRect().bottom <= document.querySelector('#bottom-row > section:nth-of-type(1)').getBoundingClientRect().top, tabFont: getComputedStyle(document.getElementById('bandPanelTab')).fontSize,
         footerR: cs('body > footer', 'borderTopLeftRadius'), tab: cs('#bandPanelTab', 'backgroundColor') };
@@ -109,7 +109,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     assert.equal(m.hdrBg, 'rgba(0, 0, 0, 0)', 'kiểu E: header không tô màu');
     assert.equal(m.topBar, 'rgb(13, 148, 136)', 'kiểu E: vạch màu nhấn trên đầu thẻ');
     assert.equal(m.sel, 'rgb(185, 231, 223)'); assert.equal(m.selText, 'rgb(3, 63, 57)');
-    assert.equal(m.goLive, 'rgb(13, 148, 136)', 'Go Live dùng màu nhấn'); assert.equal(m.liveBtn, 'rgb(239, 75, 72)', 'nút Live dùng màu LIVE');
+    assert.equal(m.goLive, 'rgb(13, 148, 136)', 'Go Live dùng màu nhấn');
     assert.equal(m.libSel, 'rgb(185, 231, 223)', 'hàng bài đang chọn trong thư viện đổi theo màu chọn của skin (style JS dạng rgb)');
     assert.deepEqual(m.monPanel, { own: true, mediaHasNone: true, hdrH: 26, n: 3, aligned: true }, 'Screen Monitor là panel RIÊNG (header 26px), không lồng trong Media, thẳng cột với Live');
     assert.ok(m.tabIco && m.tabW >= 24 && m.tabW <= 32, 'nút Chat có icon và nhỏ gọn (rộng ' + m.tabW + 'px)');

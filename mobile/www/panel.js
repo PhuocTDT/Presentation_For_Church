@@ -90,7 +90,7 @@ const para = (t) => { const p = document.createElement('p'); p.textContent = t; 
 function takePreviewTime(it) { const v = $('#p-body video'), f = $('#p-body iframe'); return !same(it.scheduleId, sel) ? 0 : v && it.type === 'video' ? Math.floor(v.currentTime) : f && it.type === 'youtube' ? Math.floor(f._t || 0) : 0; }
 function rPrev() {
   const it = cur(), B = $('#p-body'); ps = clamp(ps, 0, Math.max(0, slidesOf(it).length - 1));
-  $('#go').disabled = $('#now').disabled = !it; $('#sty').disabled = !isText(it);
+  $('#go').disabled = !it; $('#sty').disabled = !isText(it);
   if (it && isVideo(it)) {
     foot('#p-ft', false);
     const busy = onAir(it);
@@ -150,7 +150,7 @@ $('#list').onclick = (e) => { const d = e.target.closest('.it'); if (!d) return;
 let tapped = null;
 $('#p-body').onclick = (e) => { const y = e.target.closest('[data-ym]'); if (y) return setYtMode(cur(), y.dataset.ym); const b = e.target.closest('.sl'); if (!b) return; const i = +b.dataset.i, t = tapped; tapped = { sel, i, at: e.timeStamp }; if (t && same(t.sel, sel) && t.i === i && e.timeStamp - t.at < 400) { tapped = null; ps = i; goPreview(); } else { ps = i; rPrev(); } };
 $('#l-body').onclick = (e) => { const p = e.target.closest('[data-pl]'), b = e.target.closest('.sl'); const y = e.target.closest('[data-ym]'); if (y) setYtMode(live && live.it, y.dataset.ym); else if (p) ({ stop: stopLive, play: togglePlay, back: () => skip(-10), fwd: () => skip(10), mute })[p.dataset.pl](); else if (b) liveSlide(+b.dataset.i); };
-$('#go').onclick = goPreview; $('#now').onclick = showNow; $('#clr').onclick = clear; $('#scr').onclick = () => setTv(!tv.on);
+$('#go').onclick = goPreview; $('#clr').onclick = clear; $('#scr').onclick = () => setTv(!tv.on);
 $$('.seg[data-seg]').forEach((s) => { s.onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(s.dataset.seg, b.dataset.m); }; });
 function setMode(k, m) { opt.mode = { ...opt.mode, [k]: m }; saveOpt(); rSeg(); if (k === 'p') rPrev(); else rLive(); }
 $('#strip').onscroll = arrows; const page = (d) => () => { const s = $('#strip'); s.scrollBy({ left: d * s.clientWidth * 0.8, behavior: 'smooth' }); }; $('#ml').onclick = page(-1); $('#mr').onclick = page(1);

@@ -5706,7 +5706,6 @@ function goLiveFromPreview() {
 
         currentLiveScheduleIndex = indexGoingLive;
         currentLiveSlideIndex = currentPreviewIndex;
-        markLiveCleared(false);   // bấm GO LIVE là muốn chữ hiện lại
         goLive(currentSlides[currentPreviewIndex]);
 
         // Auto-advance to next item in Schedule if available
@@ -5728,7 +5727,7 @@ function goLiveFromPreview() {
     }
 }
 
-// Clear là TRẠNG THÁI bật/tắt. Không gửi background: null nên nền đang chiếu vẫn giữ.
+// Clear là TRẠNG THÁI bật/tắt: đổi slide, đổi bài, Go Live đều giữ, chỉ bấm Clear lần nữa mới tắt. Không gửi background: null nên nền đang chiếu vẫn giữ.
 function clearLive() {
     setLiveCleared(!liveTextCleared);
 }
@@ -5758,13 +5757,13 @@ function setLiveCleared(on) {
     sendToLiveWindow({ text: slide.content });
 }
 
+// Phím "Live hiện tại" (Ctrl+Enter): như Go Live nhưng Preview đứng yên
 function liveCurrent() {
     if (isYoutubeItem(schedule[currentScheduleIndex])) { ytHintUseMonitor(); return; }
     if (currentSlides.length > 0 && currentPreviewIndex !== -1) {
         if (videoBlocked(currentSlides[currentPreviewIndex])) return;
         currentLiveScheduleIndex = currentScheduleIndex;
         currentLiveSlideIndex = currentPreviewIndex;
-        markLiveCleared(false);
         goLive(currentSlides[currentPreviewIndex]);
     }
 }

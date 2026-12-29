@@ -60,7 +60,6 @@
         'if-this-selAll-this-selAll-false-this-select': function (event) { if(this._selAll){ this._selAll = false; this.select(); } },
         'importBibleVersionFromManager': function (event) { importBibleVersionFromManager(); },
         'importCustomFontFromTemplateManager': function (event) { importCustomFontFromTemplateManager(); },
-        'liveCurrent': function (event) { liveCurrent(); },
         'onBibleBookSelect': function (event) { onBibleBookSelect(); },
         'onBibleOK': function (event) { onBibleOK(); },
         'openAddNewSongFromLibrary': function (event) { openAddNewSongFromLibrary(); },

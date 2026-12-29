@@ -57,7 +57,7 @@ function goPreview() {
   const it = cur(), n = items[items.indexOf(it) + 1]; goLive(it, ps); if (!it || !n || !live || live.it !== it || onTvPlayer(it) && !tvOut()) return;
   sel = n.scheduleId; ps = 0; rList(); rPrev(); $('#list .sel').scrollIntoView({ block: 'nearest' });
 }
-// Như nút Live của bản desktop: đưa slide đang xem lên TV, Preview đứng yên
+// Menu Chiếu và Ctrl+Enter: đưa slide đang xem lên TV, Preview đứng yên
 const showNow = () => goLive(cur(), ps);
 // Đổi nền đang chiếu ngay (chạm đúp một ảnh trong Media)
 function bgToLive(name) {
