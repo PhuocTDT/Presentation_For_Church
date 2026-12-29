@@ -28,9 +28,15 @@ function pushContent() {
   host('obs.text', { text: isText(it) ? c.text : '', fontFamily: c.style.fontFamily });
 }
 const loadMsg = (it, start) => (it.type === 'youtube' ? { action: 'load', id: it.ytId, start } : { action: 'load', file: mediaUrl(it.files[0]), plain: true, start });
+// Nạp video lên TV. Đang Clear thì video máy nạp sẵn nhưng ẩn, còn YouTube đợi tắt Clear mới nạp (trình phát của họ không ẩn được từ đầu).
+let waitClear = false;
+function loadTv(it, start) {
+  waitClear = cleared && it.type === 'youtube'; if (waitClear) return;
+  ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: 100 }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true);
+}
 function resendTv() {
   pushContent();
-  if (live && onTvPlayer(live.it)) { ytSend(loadMsg(live.it, Math.floor(ytp.cur))); ytSend({ action: 'volume', vol: 100 }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true); }
+  if (live && onTvPlayer(live.it)) loadTv(live.it, Math.floor(ytp.cur));
 }
 const saveLive = () => local.set('pfc.live', live && { id: live.it.scheduleId, i: live.i, cleared, bg: liveBg });
 function stopVideo() { if (live && onTvPlayer(live.it)) ytSend({ action: 'stop' }); }
@@ -39,11 +45,12 @@ function goLive(it, i, from) {
   if (onTvPlayer(it) && !tvOut()) { toast(tv.connected ? 'Screen Live đang tắt. Bật lên rồi mới phát được video.' : 'Chưa có TV: cắm cáp HDMI trước khi phát video.', tv.connected ? 'Bật' : '', () => setTv(true)); return; }
   if (it.type === 'video' && !hasMedia(it.files[0])) { toast('Máy này không có file video đó'); return; }
   const start = from == null ? takePreviewTime(it) : Math.floor(from);
-  stopVideo(); live = { it, i }; cleared = false; muted = false; ytp = { state: -1, cur: start, dur: 0 };
+  stopVideo(); const off = !!live && cleared; live = { it, i }; cleared = off; muted = false; ytp = { state: -1, cur: start, dur: 0 };
   pushContent();
-  if (onTvPlayer(it)) { ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: 100 }); }
+  if (onTvPlayer(it)) loadTv(it, start);
   saveLive(); rList(); rPrev(); rLive();
-  if (!onTvPlayer(it) && !audioOnly(it)) { if (!tv.connected) toast('Chưa có TV: nội dung sẽ hiện khi cắm cáp HDMI'); else if (!tv.on) toast('Screen Live đang tắt, TV chưa hiện gì', 'Bật', () => setTv(true)); }
+  if (cleared) toast('Đang Clear: TV chỉ hiện nền', 'Tắt Clear', () => { if (cleared) clear(); });
+  else if (!onTvPlayer(it) && !audioOnly(it)) { if (!tv.connected) toast('Chưa có TV: nội dung sẽ hiện khi cắm cáp HDMI'); else if (!tv.on) toast('Screen Live đang tắt, TV chưa hiện gì', 'Bật', () => setTv(true)); }
 }
 // Đưa mục ở Preview lên Live rồi mở sẵn mục kế tiếp ở Preview (như bản desktop). Mục cuối, hoặc chưa chiếu được, thì đứng yên.
 function goPreview() {
@@ -57,9 +64,10 @@ function bgToLive(name) {
   const it = live && live.it; if (!it) { toast('Chưa chiếu gì'); return; } if (!isText(it) && !audioOnly(it)) { toast('Ảnh và video không dùng nền'); return; }
   if (byKey(it.scheduleId)) { setItemBg(it, name); toast('Đã đổi nền đang chiếu', 'Hoàn tác', undo); } else { live.it = { ...it, background: { mediaName: name, mediaType: kindOf(name) } }; pushContent(); saveLive(); rLive(); toast('Đã đổi nền đang chiếu'); }
 }
-function liveSlide(i) { if (!live || i < 0 || i >= slidesOf(live.it).length) return; live.i = i; cleared = false; pushContent(); saveLive(); rLive(); }
+function liveSlide(i) { if (!live || i < 0 || i >= slidesOf(live.it).length) return; live.i = i; pushContent(); saveLive(); rLive(); }
 function videoClear(on) { if (live.it.type === 'video') ytSend({ action: on ? 'hide' : 'show' }); else ytSend({ action: on ? 'pause' : 'play' }); }
-function clear() { if (!live) return; cleared = !cleared; if (onTvPlayer(live.it)) videoClear(cleared); else pushContent(); saveLive(); rLive(); }
+// Clear là trạng thái: đổi slide, đổi bài, Go Live, đổi nền đều giữ; chỉ nút Clear (hoặc Dừng chiếu) tắt nó
+function clear() { if (!live) return; cleared = !cleared; if (onTvPlayer(live.it)) { if (waitClear && !cleared) loadTv(live.it, Math.floor(ytp.cur)); else videoClear(cleared); } else pushContent(); saveLive(); rLive(); }
 function stopLive() { stopVideo(); live = null; cleared = false; liveBg = null; pushContent(); saveLive(); all(); }
 function setTv(on) { tv.on = on; host('tv.on', { on }); rLive(); }
 // Mục đang chiếu vừa bị sửa hoặc xóa khỏi Schedule: sửa thì TV đổi theo, xóa thì vẫn chiếu tiếp bản đang có.

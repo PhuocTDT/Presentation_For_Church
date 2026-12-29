@@ -51,7 +51,7 @@ function rList() {
 function slidesUi(root, it, i, m, air) {
   const key = it ? it.scheduleId + m : '', y = root._k === key ? root.scrollTop : 0; root._k = key; wipe(root);
   if (!it) { root.innerHTML = empty(air ? 'Chưa chiếu gì.' : 'Chạm một mục trong Schedule để xem trước.'); return; }
-  const g = document.createElement('div'), badge = !tv.connected ? 'CHƯA CÓ TV' : !tv.on ? 'TV TẮT' : cleared ? 'CLEAR' : 'ON AIR', S = slidesOf(it), text = isText(it); g.className = m === 'slide' ? 'grid' : 'rows';
+  const g = document.createElement('div'), badge = !tv.connected ? 'CHƯA CÓ TV' : !tv.on ? 'TV TẮT' : cleared ? 'ĐANG CLEAR' : 'ON AIR', S = slidesOf(it), text = isText(it); g.className = m === 'slide' ? 'grid' : 'rows';
   S.forEach((t, k) => {
     const b = document.createElement('button'), color = t.label ? getLabelColor(t.label) || '#64748b' : ''; b.className = 'sl' + (k === i ? ' on' : ''); b.dataset.i = k;
     if (color) { b.classList.add('lab'); b.style.setProperty('--lab', color); }

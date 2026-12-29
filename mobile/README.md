@@ -63,6 +63,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 - Bài không có nền riêng và không có nền chung thì giữ nền đang chiếu (`liveBg`). Chạm đúp một ảnh trong Media đổi nền Live ngay.
 - Mỗi mục có một nền riêng; kéo thả chỉ đổi nền của đúng mục đó. Nền chung chỉ đặt từ menu của Media.
 - Phím rời nằm ở `keys.js`; Esc chỉ bật Clear, không tắt.
+- Đang Clear thì TV chỉ còn nền qua mọi thao tác (đổi slide, đổi bài, Go Live, đổi nền); chỉ nút Clear hoặc Dừng chiếu tắt nó. Bản desktop: Live và Go Live cũng tắt Clear.
 - Tìm bài hát dùng đoạn mã của `operator.js` do `build-www.mjs` cắt ra (`search.js`), không viết lại.
 - Xanh dương = đang chọn, đỏ = đang chiếu, vàng = Clear, xám = TV tắt.
 - Đang gõ mà chạm ra ngoài: cú chạm chỉ đóng bàn phím.

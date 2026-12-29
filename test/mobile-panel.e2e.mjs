@@ -99,6 +99,19 @@ test('chiếu lời: chạm ở Preview không đổi TV, Go Live, chạm slide 
   await a.close();
 });
 
+test('Clear giữ qua mọi thao tác, chữ chỉ hiện lại khi tắt Clear', { skip }, async () => {
+  const a = await open(), { page } = a, last = async () => (await a.tv('content')).at(-1), on = () => page.locator('#clr').getAttribute('aria-pressed');
+  await page.tap(a.row(1)); await page.tap('#go'); await page.tap('#clr'); const blank = async (t) => { const c = await last(); assert.deepEqual([c.text, c.nextVerse, c.media, await on()], ['', '', null, 'true'], t); };
+  await page.tap('#l-body .sl >> nth=1'); await blank('đổi slide'); await page.keyboard.press('ArrowLeft'); await blank('phím mũi tên');
+  await a.ev(() => bgToLive('moi.jpg')); await blank('đổi nền'); assert.equal((await last()).background.mediaName, 'moi.jpg', 'nền vẫn đổi');
+  await page.tap(a.row(2)); await page.tap('#now'); await blank('đổi bài bằng Live'); assert.match(await page.textContent('#toast'), /Đang Clear/); assert.match(await page.textContent('#l-body .sl'), /ĐANG CLEAR/); await a.shot('clear-giu');
+  await page.tap(a.row(1)); await page.tap('#go'); await blank('Go Live'); await page.tap(a.row(5)); await page.tap('#go'); await blank('bộ ảnh');
+  await page.tap(a.row(4)); await page.tap('#go'); assert.equal((await a.tv('youtube')).at(-1).action, 'hide', 'video nạp sẵn nhưng ẩn');
+  const loads = async () => (await a.tv('youtube')).filter((x) => x.action === 'load' && x.id).length; await page.tap(a.row(3)); await page.tap('#go'); assert.equal(await loads(), 0, 'YouTube đợi tắt Clear'); await page.tap('#clr'); assert.equal(await loads(), 1); await page.tap('#clr'); assert.equal((await a.tv('youtube')).at(-1).action, 'pause');
+  await page.tap(a.row(2)); await page.tap('#go'); await blank('từ video về bài hát'); await page.tap('#clr'); assert.equal((await last()).text, 'Đời con đã mất'); assert.equal(await on(), 'false');
+  await page.tap(a.row(1)); await page.tap('#go'); assert.match((await last()).text, /Ngợi khen Chúa/); await a.close();
+});
+
 test('chạm đúp slide ở Preview thì chiếu; chiếu xong Preview sang mục kế', { skip }, async () => {
   const a = await open(), { page } = a, sel = () => a.ev(() => items.findIndex((x) => x.scheduleId === sel)), dbl = async (q) => { const p = await a.at(q); await page.touchscreen.tap(p.x, p.y); await page.touchscreen.tap(p.x, p.y); };
   await page.tap('#p-body .sl >> nth=0'); await page.tap('#p-body .sl >> nth=1'); assert.equal(await a.lastText(), '', 'hai slide khác nhau không phải chạm đúp');

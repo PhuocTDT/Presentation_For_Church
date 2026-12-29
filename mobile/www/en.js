@@ -172,7 +172,7 @@
  "Thêm vào bộ ảnh": "Add to image set",
  "Đã đổi nền đang chiếu": "Live background changed",
  "Đã đổi nền của mục": "Item background changed",
- "Chưa chọn mục nào": "No item selected",
+ "Đang Clear: TV chỉ hiện nền": "Clear is on: the TV shows only the background", "Tắt Clear": "Turn off Clear", "Chưa chọn mục nào": "No item selected",
  "Ảnh và video không dùng nền": "Images and videos do not use a background",
  "Soạn bài hát": "Song editor",
  "Đã lưu vào thư viện": "Saved to the library",
