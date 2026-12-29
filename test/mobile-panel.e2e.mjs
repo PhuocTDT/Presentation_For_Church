@@ -197,6 +197,9 @@ test('nội dung kèm sẵn: nạp một lần, có bài hát và Kinh Thánh ng
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/songs.json'), 'utf8'));
   let a = await open({ store: { songs: [src[0]], schedule: null, seed: null } }); const n = await a.ev(() => SONGS.length); assert.equal(n, src.length);
   await a.page.tap('#b-add'); await a.page.tap('[data-t=bible]'); await a.page.fill('#q', 'Giăng 3:16'); await a.page.waitForFunction(() => /yêu thương thế gian/.test(document.querySelector('#res').textContent)); await a.shot('kinh-thanh-san');
+  assert.ok(await a.ev(() => { const y = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return (b.top + b.bottom) / 2; }; return Math.abs(y('#d-ver') - y('[data-t=bible]')) < 6; }), 'bản dịch cùng hàng với hai tab');
+  const v0 = await a.page.textContent('#d-ver'); await a.page.locator('#q').blur(); await a.page.waitForTimeout(400); await a.page.tap('#d-ver'); await a.shot('chon-ban-dich'); await a.ev(() => { const o = [...document.querySelectorAll('.szl button')]; o.find((b) => b.textContent.trim() !== document.querySelector('#d-ver').textContent.trim()).click(); });
+  await a.page.waitForFunction((v) => document.querySelector('#d-ver').textContent !== v && document.querySelector('#res .r'), v0); await a.page.tap('[data-t=song]'); assert.equal(await a.page.locator('#d-ver').isVisible(), false); await a.page.tap('[data-t=bible]');
   assert.equal(await a.ev(() => BIBLES.length), 4); await a.ev(() => Store.flush()); const put = Object.fromEntries((await a.sent('store.put')).map((m) => [m.name, JSON.parse(m.data)])); assert.ok(put.seed && put.songs.length === n && put.bibles.list.length === 4); await a.close();
   a = await open({ store: { songs: [], bibles: { list: [] }, schedule: null } }); assert.deepEqual(await a.ev(() => [SONGS.length, BIBLES.length]), [0, 0], 'đã xóa thì không tự quay lại'); await a.close();
 });

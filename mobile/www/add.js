@@ -47,8 +47,9 @@ function rRes(keep) {
       : tab === 'bible' && bibleBusy ? empty('Đang mở Kinh Thánh…') : `<div class="empty"><span>Không tìm thấy</span><b data-no-i18n>${esc(raw)}</b></div>`;
   R.innerHTML = rows.length ? rows.slice(0, shownN).map((r, i) => rowHtml(r, i, q)).join('') : none; R.scrollTop = keep ? y : 0;
   const n = Object.values(added).reduce((a, b) => a + b, 0); $('#cnt').textContent = n ? `Đã thêm ${n} mục` : ''; $$('#add [role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === tab)); $('#q').placeholder = tab === 'song' ? 'Tìm tựa đề hoặc lời bài hát' : '16-18, Rô-ma 8:28, cụm từ…';
-  $('.frow').classList.toggle('bib', tab === 'bible' && BIB.length > 0); $('#d-ver').hidden = BIBLES.length < 2; $('#new-song').hidden = tab !== 'song';
-  if (BIB.length) { $('#d-bk').innerHTML = `<span data-no-i18n>${esc(BIB[bk][0])}</span>${IC.down}`; $('#d-ch').innerHTML = `<span>Đoạn ${ch + 1}</span>${IC.down}`; const v = BIBLES.find((b) => b.id === bver); $('#d-ver').innerHTML = `<span data-no-i18n>${esc(v ? v.name : '')}</span>${IC.down}`; }
+  $('.frow').classList.toggle('bib', tab === 'bible' && BIB.length > 0); $('#d-ver').hidden = tab !== 'bible' || BIBLES.length < 2; $('#new-song').hidden = tab !== 'song';
+  if (BIB.length) { $('#d-bk').innerHTML = `<span data-no-i18n>${esc(BIB[bk][0])}</span>${IC.down}`; $('#d-ch').innerHTML = `<span>Đoạn ${ch + 1}</span>${IC.down}`; }
+  const v = BIBLES.find((b) => b.id === bver); $('#d-ver').innerHTML = `<span data-no-i18n>${esc(v ? v.name : '')}</span>${IC.down}`;
 }
 $('#res').onscroll = () => { const R = $('#res'); if (shownN < rows.length && R.scrollTop + R.clientHeight > R.scrollHeight - 300) { const a = shownN, q = norm($('#q').value); shownN += 60; R.insertAdjacentHTML('beforeend', rows.slice(a, shownN).map((r, i) => rowHtml(r, a + i, q)).join('')); } };
 $('#d-ver').onclick = () => after(() => drop($('#d-ver'), BIBLES.map((b) => b.name), BIBLES.findIndex((b) => b.id === bver), { w: 260 }, (i) => { useBible(BIBLES[i].id); }));
