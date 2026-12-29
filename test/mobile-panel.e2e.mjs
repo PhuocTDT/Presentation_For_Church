@@ -28,7 +28,7 @@ before(async () => {
     if ((m = /^\/store\/([a-z0-9-]+)\.json$/.exec(p))) { if (store[m[1]] == null && m[1].startsWith('bible-')) p = `/seed/${m[1]}.json`; else return json(store[m[1]] ?? null); }
     if (p === '/userfonts/index.json') return json([]);
     if ((m = /^\/import\/(\d+)$/.exec(p))) { r.writeHead(200); return r.end(imports[m[1]]); }
-    const f = /^\/(media|thumb)\//.test(p) ? path.join(ROOT, 'icon.jpg') : path.join(WWW, p);
+    const f = /^\/(media|thumb|yt|ytthumb)\//.test(p) ? path.join(ROOT, 'icon.jpg') : path.join(WWW, p);
     fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
   }).listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -295,15 +295,30 @@ test('giống desktop: tìm Jesus ra Giê-xu, số bài, chạm đúp thêm bài
 });
 
 /* Mở lần lượt từng hộp, báo mọi chữ sai ngôn ngữ (trừ nội dung người dùng có data-no-i18n và tên sản phẩm). */
-const KEEP = /^(Cam.*|ON AIR|Schedule|SCHEDULE|Preview|PREVIEW( OUTPUT)?|LIVE|MIRROR LIVE|Live|MEDIA|Slide|Text|Style|Go Live|Screen Live|OBS|Clear|YouTube|Video|TV: HDMI|Font|Email|Xem|Xong|Chung|\d+ slide|\d+ file|Link YouTube|https:.*|Ctrl\+Enter|Tab|Video YouTube|(?:Ctrl.*))$/;
+const KEEP = /^(Cam.*|ON AIR|Schedule|SCHEDULE|Preview|PREVIEW( OUTPUT)?|LIVE|MIRROR LIVE|Live|MEDIA|Media|Slide|Text|YTB|Style|Go Live|Screen Live|OBS|Clear|YouTube|Video|TV: HDMI|Font|Email|Xem|Xong|Chung|\d+ slide|\d+ file|Link YouTube|https:.*|Ctrl\+Enter|Tab|Video YouTube|(?:Ctrl.*))$/;
 const STEPS = [
   ...[0, 2, 3, 4].map((i) => `popMenu&&popMenu();sel=items[${i}].scheduleId;ps=0;goLive(cur(),0);setMode('p',${i % 2 ? "'slide'" : "'text'"});itemMenu(items[${i}],document.querySelectorAll('#list [data-more]')[${i}])`),
   `popMenu();document.querySelector('#b-add').click()`, `document.querySelector('[data-t=bible]').click()`, `closeAdd();sel=items[0].scheduleId;all();document.querySelector('#sty').click()`,
   ...['chung', 'giaodien', 'hienthi', 'chu', 'media', 'phimtat', 'dulieu', 'gioithieu'].map((t) => `settings('${t}')`), 'replaceBox()', `pack={on:true,text:'57%',pct:57};settings('media')`, `pack={on:false,text:''};packShow();opt.song=withShort(opt.song,{...shortOf(opt.song),bx:true});settings('chu')`, `TEMPLATES=[{id:'a',name:'M1',style:opt.song}];settings('chu');ACTS.tmenu(0,document.querySelector('#gear'))`, `popMenu();sel=items[2].scheduleId;goLive(cur(),0);sel=items[3].scheduleId;all()`, `loginBox(()=>{})`,
-  ...[0, 1, 2, 3, 4, 5].map((i) => `shut();dclose();document.querySelectorAll('#menus button')[${i}].click()`), `dclose();document.querySelector('#yt').click()`, 'shut();chat(true)', 'loginBox()', 'forgotBox()', 'newPwBox()',
+  ...[0, 1, 2, 3, 4, 5].map((i) => `shut();dclose();document.querySelectorAll('#menus button')[${i}].click()`), `dclose();document.querySelector('#yt').click()`, `shut();setMtab('ytb');say({ev:'ytb',items:[{id:'dQw4w9WgXcQ',title:'C',size:5e7}],job:{id:'aaaaaaaaaaa',title:'C',stage:'video',percent:40}})`, `ytMenu('dQw4w9WgXcQ',document.querySelector('#strip .md'))`, `popMenu();ask('x','x','Xóa',()=>{});say({ev:'ytb',items:[],job:null});shut()`, `say({ev:'ytb',items:[],job:{id:'aaaaaaaaaaa',title:'C',stage:'tool',percent:0}});sel=items[2].scheduleId;live=null;all()`, `say({ev:'ytb',items:[],job:null});ytGet('aaaaaaaaaaa','C')`, 'shut();setMtab(`media`);chat(true)', 'loginBox()', 'forgotBox()', 'newPwBox()',
   `bandS={session:{refreshToken:'x'},cfg:{room:{code:'A',name:'',password:'b'}}};bandState='on';roomBox()`, `shut();feed=[{k:'alert',who:'N',t:'x',ts:1},{k:'alert',who:'N',t:'x',ts:1,ack:1},{k:'set',who:'L',sl:{id:'s',name:'C',from:{name:'L'},items:[{title:'a',id:1}]},ts:1,st:'',open:true}];rChat()`, 'repliesBox()',
   `shut();ACTS;box('<div class="pop imgs"><div class="gridi"></div><button data-gd></button></div>');gal=[{id:'1',name:'x'}];rGal()`, 'gal=null;delGal([1,2])', 'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)
 ];
+test('YTB: tải về máy, tiến độ, dừng, chiếu bằng file trong máy, Clear ẩn được, xóa', { skip }, async () => {
+  const a = await open(), { page } = a, ID = 'dQw4w9WgXcQ', job = (stage, percent) => ({ id: ID, title: 'Video YouTube', stage, percent }), it = { id: ID, title: 'Tên video', size: 52428800 }, yt = () => a.tv('youtube');
+  await page.tap(a.row(3)); await page.tap('.yts button'); assert.match(await page.textContent('#box'), /được phép sử dụng/); await page.tap('#box [data-ok]'); await page.waitForTimeout(30);
+  assert.deepEqual((await a.sent('ytb.get')).map((m) => [m.id, m.title]), [[ID, 'Video YouTube']]);
+  await a.say({ ev: 'ytb', items: [], job: job('video', 40) }); assert.match(await page.textContent('.yts'), /Đang tải 40%/); assert.match(await page.textContent('#m-note'), /40%/); assert.equal(await page.locator('#p-body iframe').count(), 1, 'đang tải thì xem thử không bị nạp lại');
+  await page.tap('[data-mt=ytb]'); assert.match(await page.textContent('#strip .yj'), /40%/); await a.shot('ytb-dang-tai'); await page.tap('#strip .yj'); await page.tap('.pmenu .mi'); assert.equal((await a.sent('ytb.stop')).length, 1);
+  await a.say({ ev: 'ytb', items: [], job: null, state: 'error', error: 'HTTP Error 403' }); assert.match(await page.textContent('#box'), /403/); await page.tap('#box [data-c]');
+  await a.say({ ev: 'ytb', items: [it], job: null, state: 'done' }); assert.equal(await page.locator('#p-body iframe').count(), 0); assert.match(await page.locator('#p-body video').getAttribute('src'), /\/yt\/dQw4w9WgXcQ\.mp4$/); assert.match(await page.textContent('.yts'), /Đã tải/); await a.shot('ytb-da-tai');
+  await page.tap('#go'); const load = (await yt()).find((m) => m.action === 'load'); assert.deepEqual([load.file, load.plain, load.id], ['/yt/' + ID + '.mp4', true, undefined]); await page.tap('#clr'); assert.equal((await yt()).at(-1).action, 'hide'); await page.tap('#clr'); assert.equal((await yt()).at(-1).action, 'show');
+  await page.tap('#strip .md'); await page.tap('.pmenu .mi >> nth=1'); assert.match(await page.textContent('#toast'), /đang chiếu/); await a.ev(() => stopLive());
+  const n = (await a.titles()).length; await a.drag(await a.at('#strip .md'), await a.at(a.row(1), 0.4, 0.2)); assert.equal((await a.titles())[0], 'Tên video', 'kéo vào Schedule'); await page.waitForTimeout(400); await page.tap('#strip .md'); await page.tap('.pmenu .mi >> nth=0'); assert.equal((await a.titles()).length, n + 2);
+  await page.tap('#strip .md'); await page.tap('.pmenu .mi >> nth=1'); await page.tap('#box [data-ok]'); await page.waitForTimeout(30); assert.equal((await a.sent('ytb.remove'))[0].id, ID); await a.say({ ev: 'ytb', items: [], job: null }); assert.match(await page.textContent('#strip'), /Chưa có video/);
+  await page.tap('#yt'); await page.fill('#f1', 'https://youtu.be/abcdefghijk'); await page.tap('#yt-dl'); await a.ev(() => { const m = window.sent.findLast((x) => x.op === 'net'); say({ ev: 'net', id: m.id, status: 200, body: '{"title":"Mới"}' }); }); await page.waitForTimeout(30); assert.deepEqual((await a.sent('ytb.get')).slice(1).map((m) => [m.id, m.title]), [['abcdefghijk', 'Mới']]);
+  await page.tap('[data-mt=media]'); assert.equal(await page.locator('#strip .md').count(), 4); await a.close();
+});
 test('monitor ở dạng Text thu theo tỉ lệ khung trên mọi cỡ màn', { skip }, async () => {
   for (const [n, width, height] of [['dien-thoai', 800, 360], ['tablet', 1280, 800], ['tablet-nho', 1024, 600], ['tablet-4-3', 1024, 768], ['tablet-lon', 1600, 1000]]) {
     const size = { width, height }, a = await open({ viewport: size, ctx: height < 540 ? { screen: size, isMobile: true, deviceScaleFactor: 2.5 } : {} });

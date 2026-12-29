@@ -74,6 +74,7 @@ function foot(id, show, cv, h, it, none) {
 
 /* ---------- nghe thử video, YouTube ngay trên máy tính bảng ---------- */
 function ytFrame(it, auto, start) {
+  if (ytLocal(it)) { const v = localVideo(ytLocal(it)); v.autoplay = !!auto; if (start) v.currentTime = start; v.ontimeupdate = () => { if (v.closest('#live') && live && audioOnly(live.it)) ytp.cur = v.currentTime; }; return v; }
   const f = document.createElement('iframe'); f.src = YT.embedUrl(it.ytId, { controls: 1, start }).replace('autoplay=1', auto ? 'autoplay=1' : 'autoplay=0'); f.title = 'YouTube';
   f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation'); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); f.allow = 'autoplay; encrypted-media';
   f.onload = () => { let n = 0; const t = setInterval(() => { if (++n > 8 || !f.isConnected) clearInterval(t); else f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT.EMBED_ORIGIN); }, 500); }; return f;
@@ -83,21 +84,22 @@ addEventListener('message', (e) => {
   if (e.origin !== YT.EMBED_ORIGIN) return; const f = $$('.player iframe').find((x) => x.contentWindow === e.source); if (!f) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; }
   const c = d && d.event === 'infoDelivery' && d.info && d.info.currentTime; if (typeof c !== 'number') return; f._t = c; if (f.closest('#live') && live && audioOnly(live.it)) ytp.cur = c;
 });
+const localVideo = (src) => { const v = document.createElement('video'); Object.assign(v, { src, controls: true, playsInline: true, preload: 'metadata', disablePictureInPicture: true }); v.setAttribute('controlslist', 'nodownload nofullscreen'); return v; };
 const modeChips = (it) => { const d = document.createElement('div'); d.className = 'ch ytm'; d.innerHTML = [['video', 'Cả hình và tiếng'], ['audio', 'Chỉ tiếng']].map(([v, t]) => `<button data-ym="${v}" class="${(audioOnly(it) ? 'audio' : 'video') === v ? 'on' : ''}">${t}</button>`).join(''); return d; };
 const setYtMode = (it, m) => { if (it && it.type === 'youtube' && m !== (audioOnly(it) ? 'audio' : 'video')) { if (m === 'video' && onAir(it) && !tvOut()) { toast('Chưa có TV: cắm cáp HDMI trước khi phát video.'); return; } if (byKey(it.scheduleId)) replaceItem(it.scheduleId, { ...it, ytMode: m }); else goLive({ ...it, ytMode: m }, 0, ytp.cur); } };
 function player(root, key, make) { if (root._pl === key) return; root._pl = key; root._k = ''; wipe(root); const d = document.createElement('div'); d.className = 'player'; d.append(...make()); root.append(d); mount(root); }
 const para = (t) => { const p = document.createElement('p'); p.textContent = t; return p; };
-function takePreviewTime(it) { const v = $('#p-body video'), f = $('#p-body iframe'); return !same(it.scheduleId, sel) ? 0 : v && it.type === 'video' ? Math.floor(v.currentTime) : f && it.type === 'youtube' ? Math.floor(f._t || 0) : 0; }
+function takePreviewTime(it) { const v = $('#p-body video'), f = $('#p-body iframe'); return !same(it.scheduleId, sel) ? 0 : v && isVideo(it) ? Math.floor(v.currentTime) : f && it.type === 'youtube' ? Math.floor(f._t || 0) : 0; }
 function rPrev() {
   const it = cur(), B = $('#p-body'); ps = clamp(ps, 0, Math.max(0, slidesOf(it).length - 1));
   $('#go').disabled = !it; $('#sty').disabled = !isText(it);
   if (it && isVideo(it)) {
     foot('#p-ft', false);
     const busy = onAir(it);
-    player(B, 'v' + it.scheduleId + busy + it.ytMode + hasMedia(it.files && it.files[0]), () => {
+    player(B, 'v' + it.scheduleId + busy + it.ytMode + hasMedia(it.files && it.files[0]) + (ytLocal(it) || ''), () => {
       if (busy || (it.type === 'video' && !hasMedia(it.files[0]))) return [canvas(it, 0), para(busy ? 'Mục này đang chiếu. Điều khiển ở khung Live.' : 'Máy này không có file video đó')];
-      let v; if (it.type === 'youtube') v = ytFrame(it); else { v = document.createElement('video'); Object.assign(v, { src: mediaUrl(it.files[0]), controls: true, playsInline: true, preload: 'metadata', disablePictureInPicture: true }); v.setAttribute('controlslist', 'nodownload nofullscreen'); }
-      return [v, ...(it.type === 'youtube' ? [modeChips(it)] : []), para(audioOnly(it) ? 'Khung này để nghe thử. Go Live sẽ phát tiếng ở loa máy tính bảng, TV chỉ hiện tên.' : 'Khung này để xem thử trên máy tính bảng. Bấm Go Live để phát lên TV.')];
+      const v = it.type === 'youtube' ? ytFrame(it) : localVideo(mediaUrl(it.files[0]));
+      return [v, ...(it.type === 'youtube' ? [modeChips(it), ytSaveRow(it)] : []), para(audioOnly(it) ? 'Khung này để nghe thử. Go Live sẽ phát tiếng ở loa máy tính bảng, TV chỉ hiện tên.' : 'Khung này để xem thử trên máy tính bảng. Bấm Go Live để phát lên TV.')];
     });
     return;
   }
@@ -138,7 +140,7 @@ $('#l-body').addEventListener('change', (e) => { if (e.target.matches('[data-see
 function arrows() { const s = $('#strip'); $('#ml').disabled = s.scrollLeft < 4; $('#mr').disabled = s.scrollLeft + s.clientWidth > s.scrollWidth - 4; }
 let mediaBusy = '';
 function rMedia() {
-  const s = $('#strip'), x = s.scrollLeft; $('#m-note').textContent = mediaBusy; s.classList.toggle('none', !MEDIA.length);
+  const s = $('#strip'), x = s.scrollLeft; mNote(); if (mtab === 'ytb') { rYtb(s); s.scrollLeft = x; arrows(); return; } s.classList.toggle('none', !MEDIA.length);
   s.innerHTML = MEDIA.length ? MEDIA.map((m, i) => `<button class="md${m === opt.bg ? ' bg' : ''}" data-i="${i}"><img src="${esc(thumbUrl(m))}" alt="" loading="lazy" draggable="false"><span data-no-i18n>${esc(m.replace(/\.[^.]+$/, ''))}</span>${kindOf(m) === 'video' ? '<i>Video</i>' : ''}${m === opt.bg ? '<i class="b">Nền</i>' : ''}</button>`).join('') : empty('Chưa có ảnh hay video. Bấm nút thêm ảnh ở trên để nhập từ máy.');
   s.scrollLeft = x; arrows();
 }

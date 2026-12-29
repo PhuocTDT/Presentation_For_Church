@@ -28,6 +28,7 @@ final class Net {
     private final OkHttpClient http = new OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).callTimeout(35, TimeUnit.SECONDS).build();
     private final OkHttpClient sockets = http.newBuilder().callTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build();
     private final OkHttpClient files = http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build();
+    private final OkHttpClient tools = files.newBuilder().followRedirects(true).build();   // chỉ cho release(): GitHub chuyển tiếp, https sang https
     private final Map<Integer, WebSocket> open = new ConcurrentHashMap<>();
     private final Consumer<JSONObject> send;   // được gọi từ luồng mạng
 
@@ -80,6 +81,16 @@ final class Net {
         r.close();
         if (r.code() == 401) throw new NoAccess();
         throw new IOException("HTTP " + r.code());
+    }
+
+    /** Công cụ yt-dlp trên trang phát hành của họ (GitHub chuyển tiếp sang kho file của GitHub, luôn qua https). */
+    java.io.InputStream release(String url) throws IOException {
+        if (!url.startsWith(YtDownload.RELEASE)) throw new IOException("địa chỉ không được phép");
+        Response r;
+        try { r = tools.newCall(new Request.Builder().url(url).build()).execute(); } catch (IOException e) { throw new IOException("Không tải được công cụ, kiểm tra mạng", e); }
+        if (r.isSuccessful() && r.body() != null) return r.body().byteStream();
+        r.close();
+        throw new IOException("Không tải được công cụ (HTTP " + r.code() + ")");
     }
 
     private void fail(int id) { send.accept(json("ev", "net", "id", id, "status", 0, "error", "network")); }

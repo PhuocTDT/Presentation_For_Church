@@ -55,7 +55,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private static final long MAX_IMPORT = 60L * 1024 * 1024, MAX_FONT = 30L * 1024 * 1024;
     private static final String KEY_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor(), packer = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = Executors.newSingleThreadExecutor(), packer = Executors.newSingleThreadExecutor(), loader = Executors.newSingleThreadExecutor();
     private FrameLayout root;
     private WebView web;
     private JavaScriptReplyProxy reply;
@@ -72,6 +72,9 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private String obsText = "", obsFont = "", obsError = "";
     private float keyboardPart;
     private volatile boolean stopPack;
+    private YtStore ytStore;
+    private YtDownload ytDownload;
+    private JSONObject ytJob;   // {id, title, stage, percent}; chỉ đụng tới trên luồng giao diện
     private boolean packing;   // chỉ đụng tới trên luồng giao diện
     private boolean webCrashed;
     private boolean tvShowing;   // màn TV hiện tại đã nhận nội dung từ bảng điều khiển
@@ -92,11 +95,13 @@ public class MainActivity extends Activity implements TvStage.Listener {
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         media = new MediaStore(new File(getFilesDir(), "media"));
         fonts = MediaStore.fonts(new File(getFilesDir(), "fonts"));
+        ytStore = new YtStore(new File(getFilesDir(), "youtube"));
+        ytDownload = new YtDownload(ytStore, new File(getNoBackupFilesDir(), "yt-dlp"), new File(getApplicationInfo().nativeLibraryDir));
         docs = new DocStore(new File(getFilesDir(), "store"));
         secrets = new SecretBox(getFilesDir());
         net = new Net(m -> runOnUiThread(() -> send(m)));
         imports = new File(getCacheDir(), "import");
-        content = new WebContent(getAssets(), media, fonts, docs, new Thumbs(getCacheDir()), imports);
+        content = new WebContent(getAssets(), media, fonts, docs, ytStore, new Thumbs(getCacheDir()), imports);
         obs = new ObsServer(p -> getAssets().open("www/" + p), obsKey(false), () -> runOnUiThread(this::sendObs));
         applyInsets();
         createWeb();
@@ -112,6 +117,8 @@ public class MainActivity extends Activity implements TvStage.Listener {
         io.shutdown();
         stopPack = true;
         packer.shutdown();
+        if (ytDownload != null) ytDownload.stop();
+        loader.shutdown();
         if (web != null) { WebView w = web; web = null; reply = null; root.removeView(w); w.destroy(); }
         super.onDestroy();
     }
@@ -207,6 +214,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
                 if (secret != null) send(json("ev", "secret", "name", "band", "data", secret));
                 sendFonts(null);
                 sendMedia(null, null, null);
+                sendYt(null, null);
                 onTvChanged();
                 sendObs();
                 if (tv.isReady()) send(json("ev", "tv.ready"));
@@ -217,6 +225,9 @@ public class MainActivity extends Activity implements TvStage.Listener {
             case "media.pick": pick(PICK_MEDIA, true, "image/jpeg", "image/png", "video/mp4", "video/quicktime", "video/webm"); break;
             case "pack.start": startPack(m.getString("token"), m.getJSONArray("files")); break;
             case "pack.stop": stopPack = true; break;
+            case "ytb.get": startYt(m.getString("id"), cut(m.optString("title"), 200)); break;
+            case "ytb.stop": if (ytJob != null) ytDownload.stop(); break;
+            case "ytb.remove": { String id = m.getString("id"); if (ytStore.remove(id)) sendYt("removed", null); break; }
             case "font.pick": pick(PICK_FONT, true, "*/*"); break;
             case "font.remove": fonts.remove(m.getString("name")); sendFonts(null); break;
             case "ui": theme(m.optBoolean("dark")); break;
@@ -384,6 +395,39 @@ public class MainActivity extends Activity implements TvStage.Listener {
     }
 
     private void packEvent(String state, String error) { JSONObject m = json("ev", "pack", "state", state); put(m, "error", error); send(m); }
+
+    /** Tải một video YouTube về máy. Mỗi lúc một video; tiến độ báo về trang bằng tin {ev:'ytb', job}. */
+    private void startYt(String id, String title) {
+        if (ytJob != null || !YtDownload.validId(id)) return;
+        if (ytStore.file(id) != null) { sendYt("done", null); return; }
+        if (getFilesDir().getUsableSpace() < 500L * 1024 * 1024) { sendYt("error", "Máy không đủ chỗ trống"); return; }
+        ytJob = json("id", id, "title", title, "stage", "tool", "percent", 0);
+        sendYt(null, null);
+        int[] last = { -1 };
+        loader.execute(() -> {
+            String state = "done", error = null;
+            try {
+                ytDownload.run(id, net::release, Muxer::join, (stage, percent) -> {
+                    int key = stage.hashCode() * 101 + percent;
+                    if (key == last[0]) return;
+                    last[0] = key;
+                    runOnUiThread(() -> { put(ytJob, "stage", stage); put(ytJob, "percent", percent); sendYt(null, null); });
+                });
+                ytStore.title(id, title);
+            } catch (YtDownload.Stopped e) { state = "stopped"; }
+            catch (IOException | RuntimeException e) { state = "error"; error = e.getMessage() == null ? "Không tải được video" : cut(e.getMessage(), 200); android.util.Log.w("YtDownload", e); }
+            String st = state, er = error;
+            runOnUiThread(() -> { ytJob = null; sendYt(st, er); });
+        });
+    }
+
+    private void sendYt(String state, String error) {
+        JSONArray items = new JSONArray();
+        for (YtStore.Item i : ytStore.list()) items.put(json("id", i.id, "title", i.title, "size", i.size));
+        JSONObject m = json("ev", "ytb", "items", items);
+        put(m, "job", ytJob); put(m, "state", state); put(m, "error", error);
+        send(m);
+    }
 
     private void sendFonts(String error) { JSONObject m = json("ev", "fonts", "files", new JSONArray(fonts.list())); put(m, "error", error); send(m); }
 

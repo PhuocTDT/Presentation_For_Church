@@ -27,11 +27,11 @@ function pushContent() {
   toTv('content', c);
   host('obs.text', { text: isText(it) ? c.text : '', fontFamily: c.style.fontFamily });
 }
-const loadMsg = (it, start) => (it.type === 'youtube' ? { action: 'load', id: it.ytId, start } : { action: 'load', file: mediaUrl(it.files[0]), plain: true, start });
+const loadMsg = (it, start) => (it.type === 'youtube' && !ytLocal(it) ? { action: 'load', id: it.ytId, start } : { action: 'load', file: ytLocal(it) || mediaUrl(it.files[0]), plain: true, start });
 // Nạp video lên TV. Đang Clear thì video máy nạp sẵn nhưng ẩn, còn YouTube đợi tắt Clear mới nạp (trình phát của họ không ẩn được từ đầu).
-let waitClear = false;
+let waitClear = false, embedded = null;   // embedded: TV đang mở trình phát của YouTube (true) hay file trong máy (false); null = app vừa mở lại, TV vẫn đang phát
 function loadTv(it, start) {
-  waitClear = cleared && it.type === 'youtube'; if (waitClear) return;
+  embedded = it.type === 'youtube' && !ytLocal(it); waitClear = cleared && embedded; if (waitClear) return;
   ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: 100 }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true);
 }
 function resendTv() {
@@ -65,7 +65,7 @@ function bgToLive(name) {
   if (byKey(it.scheduleId)) { setItemBg(it, name); toast('Đã đổi nền đang chiếu', 'Hoàn tác', undo); } else { live.it = { ...it, background: { mediaName: name, mediaType: kindOf(name) } }; pushContent(); saveLive(); rLive(); toast('Đã đổi nền đang chiếu'); }
 }
 function liveSlide(i) { if (!live || i < 0 || i >= slidesOf(live.it).length) return; live.i = i; pushContent(); saveLive(); rLive(); }
-function videoClear(on) { if (live.it.type === 'video') ytSend({ action: on ? 'hide' : 'show' }); else ytSend({ action: on ? 'pause' : 'play' }); }
+function videoClear(on) { if (!(embedded ?? (live.it.type === 'youtube' && !ytLocal(live.it)))) ytSend({ action: on ? 'hide' : 'show' }); else ytSend({ action: on ? 'pause' : 'play' }); }
 // Clear là trạng thái: đổi slide, đổi bài, Go Live, đổi nền đều giữ; chỉ nút Clear (hoặc Dừng chiếu) tắt nó
 function clear() { if (!live) return; cleared = !cleared; if (onTvPlayer(live.it)) { if (waitClear && !cleared) loadTv(live.it, Math.floor(ytp.cur)); else videoClear(cleared); } else pushContent(); saveLive(); rLive(); }
 function stopLive() { stopVideo(); live = null; cleared = false; liveBg = null; pushContent(); saveLive(); all(); }
