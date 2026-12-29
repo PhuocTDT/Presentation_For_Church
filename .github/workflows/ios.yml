@@ -9,7 +9,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ipad-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gói dự án
+        run: |
+          node mobile/build-ios.mjs --zip "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip"
+          # Mục lục nằm ở đầu www.pack: 4 byte độ dài rồi JSON {đường dẫn: [vị trí, cỡ]}
+          unzip -p "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip" '*/www.pack' > "$RUNNER_TEMP/kiem.pack"
+          node -e 'const b=require("fs").readFileSync(process.argv[1]),k=Object.keys(JSON.parse(b.subarray(4,4+b.readUInt32BE(0)))).filter((f)=>f.startsWith("seed/"));console.log(k);if(k.join()!=="seed/index.json"){console.log("::error::Gói công khai không được kèm bài hát, Kinh Thánh.");process.exit(1)}' "$RUNNER_TEMP/kiem.pack"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swift-playgrounds
+          path: ${{ runner.temp }}/PresentationForChurch.swiftpm.zip
+
   build:
     runs-on: macos-15
     timeout-minutes: 40
@@ -18,22 +41,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Gói dự án
-        run: |
-          node mobile/build-ios.mjs --zip "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip"
-          if unzip -p "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip" '*/www.pack' | head -c 200000 | LC_ALL=C grep -aqE 'seed/(songs|bible-)'; then echo '::error::Gói công khai không được kèm bài hát, Kinh Thánh.'; exit 1; fi
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: swift-playgrounds
-          path: ${{ runner.temp }}/PresentationForChurch.swiftpm.zip
+      - run: node mobile/build-ios.mjs
 
       - name: Biên dịch
         working-directory: mobile/ios/PresentationForChurch.swiftpm
         run: |
           xcodebuild -version
-          xcodebuild -scheme PresentationForChurch -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" -quiet build CODE_SIGNING_ALLOWED=NO || xcodebuild -list
+          xcodebuild -scheme PresentationForChurch -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" -quiet build CODE_SIGNING_ALLOWED=NO || { xcodebuild -list; exit 1; }
 
       - name: Chạy thử trên iPad giả lập
         run: |
