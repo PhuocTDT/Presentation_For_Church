@@ -5,17 +5,20 @@ import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 
+import org.json.JSONArray;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Trả mọi yêu cầu tới ORIGIN từ trong máy: trang web của app (assets/www) và media đã nhập (/media/<tên>).
+ * Trả mọi yêu cầu tới ORIGIN từ trong máy: trang web của app (assets/www), media và ảnh nhỏ (/media, /thumb), dữ liệu đã lưu (/store), font riêng (/userfonts), file vừa chọn (/import).
  * Không bao giờ ra mạng cho host này. Dùng đúng tên miền của dự án vì YouTube đòi Referer hợp lệ (thiếu thì lỗi 153),
  * giống YT_EMBED_REFERER của bản desktop.
  */
@@ -24,9 +27,14 @@ final class WebContent {
     static final String ORIGIN = "https://" + HOST;
 
     private final AssetManager assets;
-    private final MediaStore media;
+    private final MediaStore media, fonts;
+    private final DocStore docs;
+    private final Thumbs thumbs;
+    private final File imports;
 
-    WebContent(AssetManager assets, MediaStore media) { this.assets = assets; this.media = media; }
+    WebContent(AssetManager assets, MediaStore media, MediaStore fonts, DocStore docs, Thumbs thumbs, File imports) {
+        this.assets = assets; this.media = media; this.fonts = fonts; this.docs = docs; this.thumbs = thumbs; this.imports = imports;
+    }
 
     /** null = không phải host của app, để WebView tự tải (YouTube). */
     WebResourceResponse handle(WebResourceRequest req) {
@@ -35,6 +43,11 @@ final class WebContent {
         String path = u.getPath() == null ? "/" : u.getPath();   // đã giải mã %xx
         try {
             if (path.startsWith("/media/")) return mediaResponse(path.substring(7), header(req.getRequestHeaders(), "Range"));
+            if (path.startsWith("/thumb/")) { File f = media.file(path.substring(7)); return f == null ? error(404) : fileResponse(thumbs.get(f), "image/jpeg"); }
+            if (path.equals("/userfonts/index.json")) return bytes(new JSONArray(fonts.list()).toString().getBytes(StandardCharsets.UTF_8), "application/json");
+            if (path.startsWith("/userfonts/")) { File f = fonts.file(path.substring(11)); return f == null ? error(404) : fileResponse(f, Mime.of(f.getName())); }
+            if (path.startsWith("/store/") && path.endsWith(".json")) { byte[] b = docs.get(path.substring(7, path.length() - 5)); return bytes(b == null ? "null".getBytes(StandardCharsets.UTF_8) : b, "application/json"); }
+            if (path.matches("/import/\\d{1,4}")) { File f = new File(imports, path.substring(8)); return f.isFile() ? fileResponse(f, "application/octet-stream") : error(404); }
             if (path.equals("/")) path = "/index.html";
             if (path.contains("..")) return error(404);
             return new WebResourceResponse(Mime.of(path), isText(path) ? "utf-8" : null, 200, "OK", headers(), assets.open("www" + path));
@@ -42,6 +55,9 @@ final class WebContent {
             return error(404);
         }
     }
+
+    private static WebResourceResponse bytes(byte[] b, String mime) { return new WebResourceResponse(mime, "utf-8", 200, "OK", headers(), new ByteArrayInputStream(b)); }
+    private static WebResourceResponse fileResponse(File f, String mime) throws IOException { return new WebResourceResponse(mime, null, 200, "OK", headers(), new FileInputStream(f)); }
 
     /** Video cần Range: không có thì không tua được và file lớn phải đọc lại từ đầu. */
     private WebResourceResponse mediaResponse(String name, String range) throws IOException {
@@ -83,7 +99,7 @@ final class WebContent {
         return null;
     }
 
-    private static boolean isText(String p) { return p.endsWith(".html") || p.endsWith(".js") || p.endsWith(".css"); }
+    private static boolean isText(String p) { return p.endsWith(".html") || p.endsWith(".js") || p.endsWith(".css") || p.endsWith(".json") || p.endsWith(".txt") || p.endsWith(".xml"); }
 
     private static final class Limited extends FilterInputStream {
         private long left;

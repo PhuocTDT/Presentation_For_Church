@@ -26,7 +26,11 @@
     onLiveFrameHint: on('frame-hint'),
     onLiveRefreshCustomFonts: on('fonts'),
     closeLiveWindow: function () {},
-    loadCustomFonts: function () { return Promise.resolve([]); },
+    loadCustomFonts: function () {   // font người dùng đã nhập, nằm trong máy
+      return fetch('/userfonts/index.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+        return l.map(function (f) { return { displayName: f.replace(/\.[^.]+$/, ''), url: '/userfonts/' + encodeURIComponent(f), format: /\.otf$/i.test(f) ? 'opentype' : 'truetype' }; });
+      }).catch(function () { return []; });
+    },
     youtubeReportState: function (s) { report({ ev: 'yt', state: s }); }
   };
   window.addEventListener('load', function () { report({ ev: 'ready' }); });

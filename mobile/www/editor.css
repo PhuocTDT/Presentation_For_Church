@@ -1,0 +1,10 @@
+/* Trình sửa bài của desktop, chỉnh cho màn cảm ứng. */
+html,body{background:transparent!important;overflow:hidden!important;height:100%}.ed-hide{display:none!important}*{-webkit-tap-highlight-color:transparent}button,.se-thumb,.se-tab{touch-action:manipulation}
+#song-editor-modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#song-editor-modal .win-modal-container{width:min(780px,96vw);height:min(86vh,620px);min-width:0;min-height:0}
+/* chạm tay: vùng bắt lớn hơn hình, nút của slide luôn hiện */
+.drag-handle,.resize-handle,#song-editor-modal .win-modal-container>div:first-child{touch-action:none}.resize-handle::after{content:"";position:absolute;inset:-26px}
+#song-editor-modal .se-thumb{-webkit-user-drag:none;touch-action:pan-y;user-select:none;-webkit-user-select:none}#song-editor-modal .se-thumb.is-selected .se-thumb-actions{opacity:1}
+#song-editor-modal .lyrics-slide-header{position:relative}
+
+.pfc-foot{display:none}

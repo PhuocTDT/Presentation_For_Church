@@ -11,6 +11,9 @@ final class Mime {
             case "html": return "text/html";
             case "js": return "text/javascript";
             case "css": return "text/css";
+            case "json": return "application/json";
+            case "txt": return "text/plain";
+            case "xml": return "text/xml";
             case "ttf": return "font/ttf";
             case "otf": return "font/otf";
             case "woff": return "font/woff";

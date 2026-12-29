@@ -3299,7 +3299,7 @@ async function handleExportImportTemplates() {
 async function importSongsFromFile() {
     const result = await window.electronAPI.showOpenDialogMulti({
         title: 'Import bài hát',
-        filters: [{ name: 'Song files', extensions: ['txt', 'docx', 'json'] }]
+        filters: [{ name: 'Bài hát / Songs', extensions: ['txt', 'docx', 'json'] }]
     });
     if (result.canceled || !result.filePaths.length) return;
     const imported = await window.electronAPI.importSongsFromFile(result.filePaths);
@@ -3730,7 +3730,7 @@ function renderEditorMediaPicker() {
     grid.innerHTML = '';
 
     if (!mediaLibrary || mediaLibrary.length === 0) {
-        grid.innerHTML = '<div class="col-span-3 text-[11px] text-slate-500 text-center py-4 leading-snug">Chưa có ảnh/video nền.<br>Thêm bằng <b>File → Import Media</b>.</div>';
+        grid.innerHTML = '<div class="col-span-3 text-[11px] text-slate-500 text-center py-4 leading-snug">Chưa có ảnh/video nền.<br>Thêm từ menu Tệp, mục Nhập Media.</div>';
         return;
     }
 
@@ -6423,8 +6423,8 @@ function renderMedia() {
         container.innerHTML = `
             <div class="col-span-10 flex flex-col items-center justify-center py-6 text-slate-400">
                 <span class="text-2xl mb-2 font-bold">Media</span>
-                <p class="text-[10px] italic">No media files</p>
-                <p class="text-[9px] mt-1 opacity-60">File > Import Media to add</p>
+                <p class="text-[10px] italic">Chưa có ảnh/video nền.</p>
+                <p class="text-[9px] mt-1 opacity-60">Thêm từ menu Tệp, mục Nhập Media.</p>
             </div>`;
         return;
     }

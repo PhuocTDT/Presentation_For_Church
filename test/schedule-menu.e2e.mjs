@@ -28,7 +28,7 @@ test('Schedule: gỡ mục không đụng Library; nhãn LIVE ở đúng mục',
     assert.equal(await liveTitle(), 'C');
 
     await rightClick('#schedule-container [data-schedule-item]');
-    assert.deepEqual(await visibleItems(), ['Edit', 'Xóa khỏi Schedule']);
+    assert.deepEqual(await visibleItems(), ['Sửa', 'Xóa khỏi Schedule']);
     await app.ev(`document.getElementById('ctx-remove-schedule').click()`);
     assert.deepEqual(await titles(), ['B', 'C']);
     assert.equal(await app.ev('songLibrary.length'), 3);
@@ -39,7 +39,7 @@ test('Schedule: gỡ mục không đụng Library; nhãn LIVE ở đúng mục',
     assert.equal(await liveTitle(), null, 'gỡ chính mục đang chiếu thì không mục nào còn LIVE');
 
     await rightClick('tbody tr');
-    assert.deepEqual(await visibleItems(), ['Edit', 'Delete']);
+    assert.deepEqual(await visibleItems(), ['Sửa', 'Xóa']);
     // Lệnh xoá luôn màu đỏ, kể cả khi bật skin; lệnh thường thì không
     const red = `(async (skin) => { globalSettings.uiSkin = skin; applySettings(); await new Promise((r) => setTimeout(r, 250));
       return ['#ctx-delete-song', '#ctx-remove-schedule', '#context-menu [data-on-click=contextMenuEditSong]'].map((q) => { const [r, g, b] = getComputedStyle(document.querySelector(q)).color.match(/\\d+/g).map(Number); return r > 200 && g < 100 && b < 120; }); })`;

@@ -20,16 +20,42 @@ function swap(text, from, to, where) {
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(HERE, 'www'), OUT, { recursive: true });
-for (const f of ['src/css/google-fonts.css', 'src/youtube-util.js', 'src/schedule-media.js',
-  'src/editor/rich-model.js', 'src/editor/rich-render.js', 'src/editor/text-fit.js', 'src/editor/brush-shapes.js']) write(f, read(f));
+for (const f of ['src/css/google-fonts.css', 'src/youtube-util.js', 'src/schedule-media.js', 'src/app-config.js', 'src/bible-names.js',
+  'src/i18n/i18n.js', 'src/i18n/en.js', 'src/i18n/vi.js', 'src/band-comm/vendor/qrcode-generator.js']) write(f, read(f));
+fs.cpSync(path.join(ROOT, 'src/editor'), path.join(OUT, 'src/editor'), { recursive: true });
 write('slides.js', read('comm/setlist/slides.js'));
 fs.cpSync(path.join(ROOT, 'fonts'), path.join(OUT, 'fonts'), { recursive: true });
+for (const f of ['songs.sample.txt', 'songs.sample.json', 'bible.sample.xml']) write('samples/' + f, read('templates/import/' + f));
+
+// Kênh Band: nguyên relay-client.js của desktop, chạy với fetch/WebSocket/require/process của band-net.js
+write('relay-client.js', `const createRelayClient = (function ({ fetch, WebSocket, require, process }) {\nconst module = { exports: {} };\n${read('src/band-comm/relay-client.js')}\nreturn module.exports.createRelayClient;\n}(BandNet));\n`);
 
 // live.html: thêm cầu nối thay cho preload.js; ảnh/video nằm ở /media/ của app thay cho file: và app-media:
 let live = read('live.html');
 live = swap(live, '<link rel="stylesheet" href="src/css/google-fonts.css" />', '<link rel="stylesheet" href="src/css/google-fonts.css" />\n    <script src="host-live.js"></script>', 'live.html');
 live = swap(live, '/^(file|app-media):/.test(media.url)', '/^\\/media\\/[^/]+$/.test(media.url)', 'live.html');
 write('live.html', live);
+
+// Font: @font-face của CMG Sans lấy từ live.html; danh sách chọn font = ô font của trình sửa, bỏ font chỉ có trên Windows
+const cmg = live.match(/@font-face \{ font-family: 'CMG Sans[^}]*\}/g) || [];
+write('cmg-fonts.css', cmg.join('\n') + '\n');
+const index = read('index.html'), shipped = new Set([...(cmg.join() + read('src/css/google-fonts.css')).matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]));
+const picker = index.slice(index.indexOf('id="font-family"'), index.indexOf('</select>', index.indexOf('id="font-family"')));
+const fonts = [...picker.matchAll(/value="([^"]+)"/g)].map((m) => m[1]).filter((f) => shipped.has(f));
+if (fonts.length < 20) throw new Error('index.html: chỉ đọc được ' + fonts.length + ' font');
+write('fonts.js', `window.PFC_FONTS = ${JSON.stringify(fonts)};\n`);
+
+// Trình sửa bài: nguyên index.html + operator.js của desktop, không khởi động phần còn lại của ứng dụng
+let ed = index;
+for (const m of ed.matchAll(/<link[^>]+href="(src\/[^"]+\.css)"/g)) write(m[1], read(m[1]));
+ed = ed.replace(/<script src="src\/(renderer\/band|band-comm)[^"]*"[^>]*><\/script>/g, '');
+for (const m of ed.matchAll(/<script src="(src\/[^"]+)"/g)) if (!fs.existsSync(path.join(OUT, m[1]))) write(m[1], read(m[1]));
+ed = swap(ed, '<script src="src/app-config.js"></script>', '<script src="editor-pre.js"></script>\n    <script src="src/app-config.js"></script>', 'index.html');
+ed = swap(ed, '<script src="src/i18n/vi.js"></script>', '<script src="src/i18n/vi.js"></script>\n    <script src="en.js"></script>', 'index.html');
+ed = swap(ed, '</head>', '<link rel="stylesheet" href="editor.css" />\n</head>', 'index.html');
+const end = ed.lastIndexOf('</body>');
+write('editor.html', ed.slice(0, end) + '<script src="editor-post.js"></script>\n' + ed.slice(end));
+write('src/renderer/operator.js', swap(read('src/renderer/operator.js'), "window.addEventListener('DOMContentLoaded'", "window.addEventListener('pfc-khong-khoi-dong'", 'operator.js'));
 write('src/local-player.js', swap(read('src/local-player.js'), "url.indexOf('file:') !== 0", "!/^\\/media\\/[^/]+$/.test(url)", 'local-player.js'));
 
 // Trang phụ đề OBS: đường dẫn tương đối, vì trên máy tính bảng trang nằm dưới /<mã>/

@@ -31,12 +31,16 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,20 +50,26 @@ import java.util.concurrent.Executors;
 
 /** Nối bảng điều khiển (assets/www/index.html) với màn TV, kho media và máy chủ phụ đề OBS. */
 public class MainActivity extends Activity implements TvStage.Listener {
-    private static final int PICK_MEDIA = 1;
+    private static final int PICK_MEDIA = 1, PICK_FONT = 2, PICK_FILE = 3, SAVE_FILE = 4;
+    private static final long MAX_IMPORT = 60L * 1024 * 1024, MAX_FONT = 30L * 1024 * 1024;
     private static final String KEY_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private FrameLayout root;
     private WebView web;
     private JavaScriptReplyProxy reply;
-    private MediaStore media;
+    private MediaStore media, fonts;
+    private DocStore docs;
+    private SecretBox secrets;
+    private Net net;
+    private File imports;
+    private String pickKind = "", saveKind = "", saveData = "";
     private WebContent content;
     private TvStage tv;
     private ObsServer obs;
     private SharedPreferences prefs;
     private String obsText = "", obsFont = "", obsError = "";
-    private boolean keyboardOpen;
+    private float keyboardPart;
     private boolean webCrashed;
     private boolean tvShowing;   // màn TV hiện tại đã nhận nội dung từ bảng điều khiển
 
@@ -67,7 +77,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(13, 15, 20));
+        root.setBackgroundResource(R.drawable.splash);
         setContentView(root);
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             TextView t = new TextView(this);
@@ -78,7 +88,12 @@ public class MainActivity extends Activity implements TvStage.Listener {
         }
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         media = new MediaStore(new File(getFilesDir(), "media"));
-        content = new WebContent(getAssets(), media);
+        fonts = MediaStore.fonts(new File(getFilesDir(), "fonts"));
+        docs = new DocStore(new File(getFilesDir(), "store"));
+        secrets = new SecretBox(getFilesDir());
+        net = new Net(m -> runOnUiThread(() -> send(m)));
+        imports = new File(getCacheDir(), "import");
+        content = new WebContent(getAssets(), media, fonts, docs, new Thumbs(getCacheDir()), imports);
         obs = new ObsServer(p -> getAssets().open("www/" + p), obsKey(false), () -> runOnUiThread(this::sendObs));
         applyInsets();
         createWeb();
@@ -90,8 +105,9 @@ public class MainActivity extends Activity implements TvStage.Listener {
     @Override protected void onDestroy() {
         if (tv != null) tv.destroy();
         if (obs != null) obs.stop();
+        if (net != null) net.reset();
         io.shutdown();
-        if (web != null) { WebView w = web; web = null; root.removeView(w); w.destroy(); }
+        if (web != null) { WebView w = web; web = null; reply = null; root.removeView(w); w.destroy(); }
         super.onDestroy();
     }
 
@@ -104,7 +120,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
                 root.removeView(web); web.destroy(); reply = null; webCrashed = true; createWeb(); return true;   // mở lại rồi chiếu tiếp mục đang chiếu
             }
         });
-        web.setBackgroundColor(Color.rgb(20, 22, 28));
+        web.setBackgroundColor(Color.TRANSPARENT);   // thấy màn khởi động của cửa sổ cho tới khi trang vẽ xong
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebViewCompat.addWebMessageListener(web, "PFCHost", Collections.singleton(WebContent.ORIGIN), (v, msg, origin, mainFrame, r) -> {
             if (!mainFrame) return;
@@ -115,30 +131,39 @@ public class MainActivity extends Activity implements TvStage.Listener {
         web.loadUrl(WebContent.ORIGIN + "/index.html");
     }
 
-    /** Chừa thanh hệ thống và bàn phím, để ô đang gõ luôn thấy được mà trang không bị đẩy hay phóng to. */
+    /** Chừa thanh hệ thống. Bàn phím chỉ đè lên trên: trang không co lại, chỉ được báo phần bị che để đẩy ô đang gõ lên. */
+    @SuppressWarnings("deprecation")
     private void applyInsets() {
-        if (Build.VERSION.SDK_INT < 30) {
-            root.setFitsSystemWindows(true);
-            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                android.graphics.Rect r = new android.graphics.Rect();
-                root.getWindowVisibleDisplayFrame(r);
-                keyboard(root.getRootView().getHeight() - r.bottom > 200 * getResources().getDisplayMetrics().density);
-            });
-            return;
-        }
-        getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         root.setOnApplyWindowInsetsListener((v, in) -> {
-            android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            v.setPadding(i.left, i.top, i.right, i.bottom);
-            keyboard(in.isVisible(WindowInsets.Type.ime()));
-            return WindowInsets.CONSUMED;
+            int cover;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                cover = in.isVisible(WindowInsets.Type.ime()) ? in.getInsets(WindowInsets.Type.ime()).bottom - i.bottom : 0;
+            } else {
+                v.setPadding(in.getStableInsetLeft(), in.getStableInsetTop(), in.getStableInsetRight(), in.getStableInsetBottom());
+                cover = in.getSystemWindowInsetBottom() - in.getStableInsetBottom();
+            }
+            int page = v.getHeight() - v.getPaddingTop() - v.getPaddingBottom();
+            keyboard(cover > 0 && page > 0 ? Math.min(1f, (float) cover / page) : 0f);
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
         });
     }
 
-    private void keyboard(boolean open) {
-        if (open == keyboardOpen) return;
-        keyboardOpen = open;
-        send(json("ev", "kb", "open", open));
+    private void keyboard(float part) {
+        if (part == keyboardPart) return;
+        keyboardPart = part;
+        send(json("ev", "kb", "open", part > 0, "part", (double) part));
+    }
+
+    /** Màu thanh trạng thái theo giao diện Sáng/Tối của trang; gọi khi trang đã dựng xong nên cũng là lúc bỏ hình khởi động. */
+    @SuppressWarnings("deprecation")
+    private void theme(boolean dark) {
+        root.setBackgroundColor(dark ? Color.rgb(24, 34, 47) : Color.WHITE);
+        int f = getWindow().getDecorView().getSystemUiVisibility(), light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(dark ? f & ~light : f | light);
     }
 
     @SuppressWarnings("deprecation")
@@ -151,6 +176,10 @@ public class MainActivity extends Activity implements TvStage.Listener {
                 PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this);
                 send(json("ev", "version", "name", BuildConfig.VERSION_NAME, "webview", p == null ? "?" : p.versionName, "resume", tvShowing || webCrashed, "keepTv", tv.isReady() && tvShowing));
                 webCrashed = false;
+                net.reset();
+                String secret = secrets.get();
+                if (secret != null) send(json("ev", "secret", "name", "band", "data", secret));
+                sendFonts(null);
                 sendMedia(null, null, null);
                 onTvChanged();
                 sendObs();
@@ -159,7 +188,22 @@ public class MainActivity extends Activity implements TvStage.Listener {
             }
             case "tv.send": tvShowing = tv.isReady(); tv.send(m.getJSONObject("msg").toString()); break;
             case "tv.on": prefs.edit().putBoolean("tvOn", m.getBoolean("on")).apply(); tv.setOn(m.getBoolean("on")); break;
-            case "media.pick": pick(); break;
+            case "media.pick": pick(PICK_MEDIA, true, "image/jpeg", "image/png", "video/mp4", "video/quicktime", "video/webm"); break;
+            case "font.pick": pick(PICK_FONT, true, "*/*"); break;
+            case "font.remove": fonts.remove(m.getString("name")); sendFonts(null); break;
+            case "ui": theme(m.optBoolean("dark")); break;
+            case "store.put": { String n = m.getString("name"), d = m.getString("data"); io.execute(() -> { try { docs.put(n, d); } catch (IOException e) { toast("Không lưu được: bộ nhớ đầy"); } }); break; }
+            case "store.remove": { String n = m.getString("name"); io.execute(() -> docs.remove(n)); break; }
+            case "secret.put": { String d = m.getString("data"); io.execute(() -> { try { secrets.put(d); } catch (GeneralSecurityException | IOException e) { toast("Không lưu được phiên đăng nhập"); } }); break; }
+            case "net": net.fetch(m); break;
+            case "ws.open": net.openSocket(m); break;
+            case "ws.send": net.sendSocket(m.getInt("id"), m.getString("text")); break;
+            case "ws.close": net.closeSocket(m.getInt("id")); break;
+            case "file.pick": pickKind = m.getString("kind"); pick(PICK_FILE, !pickKind.equals("schedule") && !pickKind.equals("backup"), pickKind.equals("image") ? "image/*" : "*/*"); break;
+            case "file.done": clearImports(); break;
+            case "file.forget": prefs.edit().remove("schedule").apply(); break;
+            case "file.save": save(m.getString("kind"), cut(m.getString("name"), 120), m.getString("data")); break;
+            case "open": openLink(m.getString("url")); break;
             case "media.remove": { String n = m.getString("name"); boolean ok = media.remove(n); sendMedia(ok ? null : "Không xóa được file", null, ok ? n : null); break; }
             case "media.rename": {
                 String from = m.getString("from"), to = media.rename(from, m.getString("to"));
@@ -203,48 +247,143 @@ public class MainActivity extends Activity implements TvStage.Listener {
     }
 
     /* ---------- media ---------- */
-    private void pick() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-            .putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "image/jpeg", "image/png", "video/mp4", "video/quicktime", "video/webm" })
-            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try { startActivityForResult(i, PICK_MEDIA); }
-        catch (android.content.ActivityNotFoundException e) { send(json("ev", "toast", "text", "Máy không có ứng dụng chọn file")); }
+    private void pick(int code, boolean many, String... types) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.length == 1 ? types[0] : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
+        if (types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+        start(i, code);
     }
+
+    private void start(Intent i, int code) {
+        try { startActivityForResult(i, code); } catch (android.content.ActivityNotFoundException e) { toast("Máy không có ứng dụng chọn file"); }
+    }
+
+    private void openLink(String url) {
+        Uri u = Uri.parse(url);
+        if (!"https".equals(u.getScheme()) && !"mailto".equals(u.getScheme())) return;
+        try { startActivity(new Intent("mailto".equals(u.getScheme()) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u)); } catch (android.content.ActivityNotFoundException e) { toast("Không mở được liên kết"); }
+    }
+
+    private void toast(String text) { runOnUiThread(() -> send(json("ev", "toast", "text", text))); }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code != PICK_MEDIA || result != RESULT_OK || data == null || media == null) return;
+        if (media == null) return;
         List<Uri> uris = new ArrayList<>();
-        ClipData clip = data.getClipData();
+        ClipData clip = result != RESULT_OK || data == null ? null : data.getClipData();
         if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
-        else if (data.getData() != null) uris.add(data.getData());
-        io.execute(() -> importAll(uris));
+        else if (result == RESULT_OK && data != null && data.getData() != null) uris.add(data.getData());
+        if (code == SAVE_FILE) {
+            String kind = saveKind, text = saveData;
+            saveData = "";
+            if (uris.isEmpty()) send(json("ev", "saved", "ok", false));
+            else if (text.isEmpty()) toast("Không lưu được file, vui lòng lưu lại");   // Android đã thu hồi app lúc hộp chọn chỗ lưu đang mở: đừng ghi đè bằng file rỗng
+            else io.execute(() -> write(uris.get(0), kind, text));
+        }
+        else if (uris.isEmpty()) return;
+        else if (code == PICK_MEDIA) io.execute(() -> importAll(uris, media));
+        else if (code == PICK_FONT) io.execute(() -> importAll(uris, fonts));
+        else if (code == PICK_FILE) { String kind = pickKind; io.execute(() -> copyForPage(uris, kind)); }
     }
 
-    private void importAll(List<Uri> uris) {
+    /** Tên và cỡ file do ứng dụng khác đưa vào; cỡ -1 = không biết. */
+    private Object[] info(Uri u) {
+        String name = null;
+        long size = -1;
+        try (Cursor c = getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
+            if (c != null && c.moveToFirst()) { name = c.getString(0); size = c.isNull(1) ? -1 : c.getLong(1); }
+        } catch (RuntimeException e) { /* nguồn không cho tên */ }
+        return new Object[] { name, size };
+    }
+
+    private void importAll(List<Uri> uris, MediaStore to) {
         String error = null;
         int n = 0;
         for (Uri u : uris) {
-            String at = uris.size() > 1 ? " " + (++n) + "/" + uris.size() : "", name = null;
-            long size = -1;
-            try (Cursor c = getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
-                if (c != null && c.moveToFirst()) { name = c.getString(0); size = c.isNull(1) ? -1 : c.getLong(1); }
-            } catch (RuntimeException e) { /* nguồn không cho tên: dùng tên mặc định */ }
-            long total = size, last[] = { 0 };
+            String at = uris.size() > 1 ? " " + (++n) + "/" + uris.size() : "";
+            Object[] f = info(u);
+            String name = (String) f[0];
+            long total = (long) f[1], last[] = { 0 };
             try (InputStream in = getContentResolver().openInputStream(u)) {
                 if (in == null) throw new IOException("Không đọc được file");
+                if (to == fonts && total > MAX_FONT) throw new IOException("File quá lớn");
                 if (total > getFilesDir().getUsableSpace() - 200L * 1024 * 1024) throw new IOException("Máy không đủ chỗ trống");
-                media.add(name, getContentResolver().getType(u), in, done -> {
+                to.add(name, getContentResolver().getType(u), in, done -> {
                     long now = System.currentTimeMillis();
                     if (now - last[0] < 300) return;
                     last[0] = now;
                     String text = "Đang nhập" + at + (total > 0 ? " · " + Math.min(100, done * 100 / total) + "%" : "…");
                     runOnUiThread(() -> send(json("ev", "media.progress", "text", text)));
                 });
-            } catch (IOException | RuntimeException e) { error = (name == null ? "File" : name) + ": " + e.getMessage(); }
+            } catch (IOException | RuntimeException e) { error = (name == null ? "File" : name) + ": " + (e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Không đọc được file"); }
         }
         String err = error;
-        runOnUiThread(() -> sendMedia(err, null, null));
+        runOnUiThread(() -> { if (to == fonts) { send(json("ev", "media.progress", "text", "")); sendFonts(err); } else sendMedia(err, null, null); });
+    }
+
+    private void sendFonts(String error) { JSONObject m = json("ev", "fonts", "files", new JSONArray(fonts.list())); put(m, "error", error); send(m); }
+
+    /* ---------- file để trang đọc (bài hát, Kinh Thánh, Schedule…) và file trang lưu ra ---------- */
+    private void clearImports() { File[] old = imports.listFiles(); if (old != null) for (File f : old) f.delete(); }
+
+    private void copyForPage(List<Uri> uris, String kind) {
+        clearImports();
+        imports.mkdirs();
+        JSONArray out = new JSONArray();
+        String error = null;
+        for (int i = 0; i < Math.min(uris.size(), 200); i++) {
+            Uri u = uris.get(i);
+            String name = (String) info(u)[0];
+            if (name == null) name = "file";
+            File f = new File(imports, String.valueOf(i));
+            try (InputStream in = getContentResolver().openInputStream(u); OutputStream o = new FileOutputStream(f)) {
+                if (in == null) throw new IOException("Không đọc được file");
+                byte[] buf = new byte[256 * 1024];
+                long done = 0;
+                for (int n; (n = in.read(buf)) > 0; ) { done += n; if (done > MAX_IMPORT) throw new IOException("File quá lớn"); o.write(buf, 0, n); }
+                out.put(json("name", name, "size", done, "url", "/import/" + i));
+                if (kind.equals("schedule")) remember(u);
+            } catch (IOException | RuntimeException e) { f.delete(); error = name + ": " + (e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Không đọc được file"); }
+        }
+        JSONObject m = json("ev", "files", "kind", kind, "files", out);
+        put(m, "error", error);
+        runOnUiThread(() -> send(m));
+    }
+
+    /** Nhớ file Schedule đang mở để "Lưu" ghi đè đúng nó; nguồn không cho ghi thì lần lưu sau sẽ hỏi chỗ mới. */
+    private void remember(Uri u) {
+        int rw = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        try { getContentResolver().takePersistableUriPermission(u, rw); prefs.edit().putString("schedule", u.toString()).apply(); }
+        catch (SecurityException e) { prefs.edit().remove("schedule").apply(); }
+    }
+
+    private void save(String kind, String name, String data) {
+        String uri = prefs.getString("schedule", null);
+        if (kind.equals("schedule.again") && uri != null) {
+            io.execute(() -> { if (!writeTo(Uri.parse(uri), data)) runOnUiThread(() -> ask("schedule", name, data)); else saved(Uri.parse(uri)); });
+            return;
+        }
+        ask(kind.equals("schedule.again") ? "schedule" : kind, name, data);
+    }
+
+    private void ask(String kind, String name, String data) {
+        saveKind = kind; saveData = data;
+        start(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name), SAVE_FILE);
+    }
+
+    private void write(Uri u, String kind, String data) {
+        if (!writeTo(u, data)) { runOnUiThread(() -> send(json("ev", "saved", "ok", false, "error", "Không lưu được file"))); return; }
+        if (kind.equals("schedule")) remember(u);
+        saved(u);
+    }
+
+    private void saved(Uri u) { String n = (String) info(u)[0]; runOnUiThread(() -> send(json("ev", "saved", "ok", true, "name", n == null ? "" : n))); }
+
+    private boolean writeTo(Uri u, String data) {
+        try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+            if (o == null) return false;
+            o.write(data.getBytes(StandardCharsets.UTF_8));
+            return true;
+        } catch (IOException | RuntimeException e) { return false; }
     }
 
     private void sendMedia(String error, JSONObject renamed, String removed) {
@@ -299,11 +438,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         return best;
     }
 
-    private static JSONObject json(Object... kv) {
-        JSONObject o = new JSONObject();
-        for (int i = 0; i < kv.length; i += 2) put(o, (String) kv[i], kv[i + 1]);
-        return o;
-    }
+    private static JSONObject json(Object... kv) { return Net.json(kv); }
     private static void put(JSONObject o, String k, Object v) { try { o.put(k, v); } catch (JSONException e) { throw new IllegalArgumentException(e); } }
     private static int clamp(int v, int min, int max) { return Math.max(min, Math.min(max, v)); }
     private static String cut(String s, int max) { return s.length() > max ? s.substring(0, max) : s; }

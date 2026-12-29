@@ -2,9 +2,32 @@
 
 Máy tính bảng là bảng điều khiển, TV nối HDMI là màn chiếu.
 
-- `www/`: bảng điều khiển (`app.js`), chặn chạm nhầm khi bàn phím mở (`kbd-guard.js`), cầu nối thay `preload.js` cho `live.html` (`host-live.js`).
-- `build-www.mjs`: gom `www/` với `live.html`, `src/`, `fonts/` của desktop vào `android/app/src/main/assets/www` (không commit). Màn chiếu dùng đúng `live.html`; chỗ cần thay cho Android không còn khớp thì build dừng.
-- `android/`: vỏ Java. `TvStage` màn HDMI, `WebContent` phục vụ trang và media trong máy (có Range), `MediaStore` kho ảnh/video, `ObsServer` phụ đề OBS qua Wi-Fi.
+## Cấu trúc
+
+- `www/`: bảng điều khiển. Script thường, dùng chung phạm vi toàn cục, thứ tự nạp nằm trong `index.html`.
+
+| File | Việc |
+| --- | --- |
+| `core.js`, `boot.js` | cầu nối Java, kho dữ liệu, kiểu mục Schedule; khởi động và màn hình chờ |
+| `live.js`, `panel.js`, `ui.js`, `menus.js` | chiếu lên TV; Schedule, Preview, Live, Media; pop-up; menu, Cài đặt |
+| `add.js`, `style.js`, `files.js` | thêm bài hát/Kinh Thánh; kiểu chữ, mẫu; nhập, xuất, sao lưu, YouTube |
+| `drag.js` | giữ rồi kéo: sắp xếp Schedule, Media, bộ ảnh; thả Media làm nền; đổi cỡ khung |
+| `band.js`, `band-net.js` | Kênh Band, chạy lại `src/band-comm/relay-client.js` của desktop |
+| `editor-*.js`, `editor.css` | hộp soạn bài: đúng `index.html` + `operator.js` của desktop, đặt trong một khung |
+| `kbd-guard.js`, `host-live.js`, `en.js` | chặn chạm nhầm khi đang gõ; cầu nối cho `live.html`; chữ tiếng Anh riêng của bản này |
+
+- `build-www.mjs`: gom `www/` với `live.html`, `index.html`, `src/`, `fonts/` của desktop vào `android/app/src/main/assets/www` (không commit). Chỗ cần thay cho Android không còn khớp mã desktop thì build dừng.
+- `android/`: vỏ Java.
+
+| Lớp | Việc |
+| --- | --- |
+| `MainActivity` | nhận lệnh `{op}` từ trang, trả tin `{ev}` |
+| `TvStage` | màn HDMI, chạy `live.html` |
+| `WebContent` | phục vụ trang, `/media`, `/thumb`, `/store`, `/userfonts`, `/import` từ trong máy |
+| `MediaStore`, `Thumbs`, `DocStore` | ảnh/video/font; ảnh nhỏ; thư viện, Schedule, cài đặt (JSON, ghi file tạm rồi đổi tên) |
+| `SecretBox` | phiên Kênh Band, mã hóa bằng Android Keystore |
+| `Net` | gọi mạng hộ trang, chỉ tới máy chủ của dự án và oEmbed của YouTube |
+| `ObsServer` | phụ đề OBS qua Wi-Fi |
 
 Build (cần JDK 17+, Node, Android SDK 35, Gradle 8.13+; đặt `ANDROID_HOME`):
 
@@ -12,11 +35,21 @@ Build (cần JDK 17+, Node, Android SDK 35, Gradle 8.13+; đặt `ANDROID_HOME`)
 cd mobile/android && gradle assembleDebug testDebugUnitTest
 ```
 
-APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --test test/mobile-panel.e2e.mjs` (cần `playwright`).
+APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --test test/mobile-panel.e2e.mjs` (cần `playwright`; `MOBILE_SHOTS=<thư mục>` để lưu ảnh chụp).
 
 ## Quy tắc
 
-- Chạm vào mục hoặc slide chỉ xem trước. Chỉ GO LIVE và nút tiến/lùi mới đổi nội dung trên TV.
+- Chạm vào mục hoặc slide ở Preview chỉ xem trước. Chỉ Go Live và chạm slide ở Live mới đổi nội dung trên TV.
+- Xanh dương = đang chọn, đỏ = đang chiếu, vàng = Clear, xám = TV tắt.
 - Đang gõ mà chạm ra ngoài: cú chạm chỉ đóng bàn phím.
+- Bàn phím là một lớp đè lên trên. Bố cục không co lại; pop-up đang gõ trượt lên vừa đủ để thấy con trỏ.
+- File `.bcsch`, `songs.json` và định dạng chữ giống bản desktop. Mọi file nhập vào là dữ liệu lạ: qua `cleanItem`, `cleanSong`, `cleanStyle`, `sanitizeRich`.
 - Trang nói chuyện với Java qua `addWebMessageListener` giới hạn origin, không dùng `addJavascriptInterface` (khung YouTube sẽ gọi được).
 - Phụ đề OBS nghe trên Wi-Fi nên mọi đường dẫn nằm sau mã ngẫu nhiên; giữ kiểm tra Host là địa chỉ IP, chỉ GET, không CORS.
+- Mỗi phòng Kênh Band chỉ có một máy điều khiển: máy tính bảng vào phòng thì laptop mất vai trò đó.
+
+## Khác bản desktop
+
+- Không tải video YouTube về máy (yt-dlp không chạy trong app Android).
+- Không đẩy thư viện bài hát lên cloud, để không ghi đè thư viện của laptop.
+- Không có các skin giao diện; chỉ có Sáng và Tối.

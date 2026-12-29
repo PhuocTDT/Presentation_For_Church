@@ -143,7 +143,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     const mb = await app.ev(`(() => { const b = document.getElementById('appMenubar'), cs = getComputedStyle(b);
       return { shown: !b.hidden && cs.display !== 'none', labels: [...b.querySelectorAll('#ambMenus button')].map((x) => x.textContent.trim()), h: Math.round(b.getBoundingClientRect().height),
         rBottom: cs.borderBottomLeftRadius, rTop: cs.borderTopLeftRadius, brand: b.querySelector('.amb-brand').textContent, ver: document.getElementById('ambVer').textContent }; })()`);
-    assert.equal(mb.shown, true); assert.deepEqual(mb.labels, ['File', 'Edit', 'View', 'Channel', 'Trợ giúp'], 'nút lấy từ menu thật');
+    assert.equal(mb.shown, true); assert.deepEqual(mb.labels, ['Tệp', 'Sửa', 'Xem', 'Kênh Band', 'Trợ giúp'], 'nút lấy từ menu thật');
     assert.equal(mb.h, 28); assert.equal(mb.rBottom, '12px'); assert.equal(mb.rTop, '0px', 'chỉ bo 2 góc dưới'); assert.equal(mb.brand, 'Presentation For Church'); assert.match(mb.ver, /^v\d/);
     assert.deepEqual(await app.ev(`electronAPI.appMenuLabels()`), mb.labels);
     assert.equal(await app.ev(`electronAPI.appMenuPopup(99, 0, 0)`), false, 'chỉ số menu không tồn tại → không mở gì');

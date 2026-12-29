@@ -97,7 +97,7 @@ test('mọi ô điều khiển của panel Text/Background/Animation: đổi đ�
     assert.equal((await marks()).find((m) => m.stroke).stroke.color, '#ffff00');
     await check('Viền chữ', false); assert.equal((await marks()).some((m) => m.stroke), false);
     // reset
-    await btn('Reset formatting'); await settle();
+    await btn('Xóa định dạng'); await settle();
     assert.deepEqual(await marks(), [], 'Reset formatting gỡ hết định dạng của vùng chọn');
 
     /* ================= BACKGROUND ================= */

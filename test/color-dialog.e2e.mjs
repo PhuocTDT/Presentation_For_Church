@@ -133,7 +133,7 @@ test('More Colors…: hộp thoại RGB/HEX/spectrum riêng, dùng chung cho ch�
     // ---------- dùng chung cho Background Color: Automatic → hộp bắt đầu từ màu dự phòng, Current đánh dấu "chưa đặt" ----------
     await click('#bg-color-btn'); await click('.cp-more');
     assert.equal(await ev(`document.querySelector('.cd-cur').classList.contains('auto')`), true);
-    assert.match(await ev(`document.querySelector('.cd-dialog').getAttribute('aria-label')`), /Background/);
+    assert.match(await ev(`document.querySelector('.cd-dialog').getAttribute('aria-label')`), /Màu nền chữ/);
     await typeInto('.cd-hex', '#0070c0'); await click('.cd-btn.primary');
     assert.deepEqual(await ev(`({ on: editorStyle.boxStyle.enabled, c: editorStyle.boxStyle.backgroundColor, a: editorStyle.boxStyle.backgroundOpacity, text: editorStyle.color })`), { on: true, c: '#0070c0', a: 0.8, text: '#7030a0' });
     assert.equal(await ev(`getComputedStyle(document.getElementById('bg-color-indicator')).backgroundColor`), 'rgb(0, 112, 192)');

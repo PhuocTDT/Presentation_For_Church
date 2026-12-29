@@ -41,9 +41,9 @@ test('bảng màu Office: bố cục, chọn màu, Automatic, Custom Colors, bà
         autoSel: document.querySelector('.cp-auto').classList.contains('sel'), more: document.querySelector('.cp-more').disabled,
         stdNames: [...document.querySelectorAll('.cp-std .cp-sw')].map((b) => b.title.split(' · ')[0]) };
     })()`);
-    assert.deepEqual(layout.kids, ['cp-auto', 'cp-h:Theme Colors', 'cp-theme', 'cp-h:Standard Colors', 'cp-row', 'cp-h:Custom Colors', 'cp-row', 'cp-sep', 'cp-more']);
+    assert.deepEqual(layout.kids, ['cp-auto', 'cp-h:Màu chủ đề', 'cp-theme', 'cp-h:Màu chuẩn', 'cp-row', 'cp-h:Màu tự chọn', 'cp-row', 'cp-sep', 'cp-more']);
     assert.equal(layout.base, 10); assert.equal(layout.tint, 50); assert.equal(layout.tintRows, 5); assert.equal(layout.std, 10);
-    assert.deepEqual(layout.stdNames, ['Red', 'Orange', 'Yellow', 'Light Green', 'Green', 'Cyan', 'Light Blue', 'Blue', 'Dark Blue', 'Purple']);
+    assert.deepEqual(layout.stdNames, ['Đỏ', 'Cam', 'Vàng', 'Xanh lá nhạt', 'Xanh lá', 'Xanh ngọc', 'Xanh dương nhạt', 'Xanh dương', 'Xanh dương đậm', 'Tím']);
     assert.equal(layout.autoSel, true, 'màu chữ mặc định → Automatic được đánh dấu');
     assert.equal(layout.more, false, 'More Colors… mở hộp thoại RGB/HEX riêng');
     assert.equal(await app.ev(`document.querySelector('#text-color-btn').getAttribute('aria-expanded')`), 'true');
@@ -125,7 +125,7 @@ test('bảng màu Office: bố cục, chọn màu, Automatic, Custom Colors, bà
     await click('#bg-color-btn');
     assert.equal(await app.ev(`document.querySelector('.cp-auto').classList.contains('sel')`), true, 'chưa có nền → Automatic');
     assert.equal(await app.ev(`document.querySelectorAll('.cp-pop .cp-theme .cp-sw').length`), 60, 'cùng bảng với Text Color');
-    assert.equal(await app.ev(`document.querySelector('.cp-pop').getAttribute('aria-label')`), 'Background Color');
+    assert.equal(await app.ev(`document.querySelector('.cp-pop').getAttribute('aria-label')`), 'Màu nền chữ');
     await click('.cp-std .cp-sw[data-hex="#0070c0"]');
     const bg = await styleOf();
     assert.equal(bg.box.enabled, true); assert.equal(bg.box.backgroundColor, '#0070c0'); assert.equal(bg.box.backgroundOpacity, 0.8);

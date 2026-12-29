@@ -2,81 +2,68 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; frame-src 'self' https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
   <title>Presentation For Church</title>
+  <script src="viewport.js"></script>
+  <link rel="stylesheet" href="src/css/google-fonts.css">
+  <link rel="stylesheet" href="cmg-fonts.css">
+  <link rel="stylesheet" href="src/editor/color-picker.css">
+  <link rel="stylesheet" href="src/editor/color-dialog.css">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
-  <main id="app">
-    <section id="side">
-      <nav id="tabs" role="tablist">
-        <button role="tab" data-tab="list">Danh sách</button>
-        <button role="tab" data-tab="media">Media</button>
-        <button role="tab" data-tab="output">TV &amp; OBS</button>
-      </nav>
-      <div class="pane" data-pane="list">
-        <div class="bar" data-kb-scope>
-          <div class="search"><input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tìm trong danh sách" aria-label="Tìm trong danh sách"><button id="q-clear" aria-label="Xóa chữ tìm" hidden>✕</button></div>
-          <button id="add" class="primary">Thêm</button>
-        </div>
-        <div id="items" class="scroll"></div>
-      </div>
-      <div class="pane" data-pane="media" hidden>
-        <div class="bar"><span id="media-note" class="note"></span><button id="media-add" class="primary">Nhập ảnh, video</button></div>
-        <div id="media" class="scroll grid"></div>
-      </div>
-      <div class="pane scroll" data-pane="output" hidden>
-        <div class="card">
-          <h2>Màn hình TV (HDMI)</h2>
-          <p id="tv-status"></p>
-          <label class="row"><span>Chiếu ra TV</span><input id="tv-on" type="checkbox" class="switch"></label>
-          <label class="row"><span>Hiện trước câu kế tiếp</span><input id="next-on" type="checkbox" class="switch"></label>
-        </div>
-        <div class="card" data-kb-scope>
-          <h2>Phụ đề OBS</h2>
-          <label class="row"><span>Bật phụ đề</span><input id="obs-on" type="checkbox" class="switch"></label>
-          <div id="obs-more">
-            <p id="obs-status"></p>
-            <p id="obs-url" class="url"></p>
-            <div class="btns"><button id="obs-share">Gửi địa chỉ</button><button id="obs-key">Đổi mã</button></div>
-            <label class="row"><span>Cỡ chữ</span><input id="obs-size" type="range" min="16" max="60"><output id="obs-size-v"></output></label>
-            <label class="row"><span>Nền sau chữ</span><input id="obs-band" type="range" min="0" max="100"><output id="obs-band-v"></output></label>
-          </div>
-        </div>
-        <p id="version" class="note"></p>
-      </div>
-    </section>
-
-    <section id="detail">
-      <header>
-        <button id="back" aria-label="Quay lại danh sách">‹</button>
-        <h1 id="d-title"></h1>
-        <button id="d-edit">Sửa</button>
-      </header>
-      <div id="d-body" class="scroll"></div>
-      <footer id="d-foot">
-        <div id="preview-wrap"><iframe id="preview" src="live.html" title="Xem trước"></iframe><span class="tag">XEM TRƯỚC</span></div>
-        <button id="go">GO LIVE</button>
-      </footer>
-    </section>
-  </main>
-
-  <div id="livebar">
-    <div id="monitor-wrap"><iframe id="monitor" src="live.html" title="Đang chiếu"></iframe><span id="monitor-label"></span></div>
-    <div id="live-info"><b id="live-title"></b><span id="live-sub"></span></div>
-    <button id="prev" aria-label="Lùi">◀</button>
-    <button id="next" aria-label="Tiến">▶</button>
-    <button id="clear">Clear</button>
-  </div>
-
-  <div id="toast" role="status" hidden><span></span><button hidden></button></div>
-  <div id="dialog" hidden><form class="box" data-kb-scope></form></div>
-
-  <script src="src/youtube-util.js"></script>
-  <script src="src/schedule-media.js"></script>
-  <script src="slides.js"></script>
-  <script src="kbd-guard.js"></script>
-  <script src="app.js"></script>
+<body class="boot">
+<div id="splash" data-no-i18n><img src="logo.png" alt=""><div>Presentation For Church<i></i></div></div>
+<div id="bar" role="menubar"><div id="menus"></div><div class="sp"></div><div id="tvst"><i></i><span></span></div><button class="gear" id="bell" aria-label="Tin nhắn Kênh Band" aria-expanded="false" data-ic="bell"><b></b></button><button class="gear" id="gear" aria-label="Cài đặt" data-ic="gear"></button></div>
+<div id="dv"></div><div id="dd" role="menu"></div>
+<div id="app">
+  <section class="pane" id="sch"><div class="hd"><h2>SCHEDULE</h2><small id="sch-n" data-no-i18n></small><button class="btn pri" id="b-add" data-ic="plus"><span>Thêm</span></button></div><div class="body" id="list"></div></section>
+  <div class="split" id="s1"></div>
+  <section class="pane" id="prev"><div class="hd"><h2>PREVIEW</h2><div class="seg" data-seg="p"><button data-m="slide" aria-label="Dạng Slide" data-ic="grid"><span>Slide</span></button><button data-m="text" aria-label="Dạng Text" data-ic="text"><span>Text</span></button></div><button class="btn hbtn" id="sty" data-ic="style"><span>Style</span></button><button class="btn go" id="go">Go Live</button></div><div class="body" id="p-body"></div><div class="ft" id="p-ft"></div></section>
+  <div class="split" id="s2"></div>
+  <section class="pane" id="live"><div class="hd"><h2>LIVE</h2><div class="seg" data-seg="l"><button data-m="slide" aria-label="Dạng Slide" data-ic="grid"><span>Slide</span></button><button data-m="text" aria-label="Dạng Text" data-ic="text"><span>Text</span></button></div><button class="btn hbtn" id="scr" aria-label="Screen Live" data-ic="tv"><span>Screen Live</span></button><button class="btn hbtn" id="obs">OBS</button><button class="btn hbtn" id="clr">Clear</button></div><div class="body" id="l-body"></div><div class="ft" id="l-ft"></div></section>
+  <div class="split" id="s3"></div>
+  <section class="pane" id="media"><div class="hd"><h2>MEDIA</h2><small id="m-note"></small><button class="btn hbtn" id="m-add" aria-label="Nhập ảnh, video" data-ic="plus image"></button><button class="btn hbtn" id="yt" aria-label="Thêm link YouTube" data-ic="plus yt"></button></div>
+    <div class="mw"><button class="ar" id="ml" aria-label="Cuộn trái" data-ic="left"></button><div id="strip"></div><button class="ar" id="mr" aria-label="Cuộn phải" data-ic="right"></button></div></section>
+</div>
+<div class="veil" id="add"><div class="pop" role="dialog" aria-label="Thêm vào Schedule">
+  <div class="tabs" role="tablist"><button role="tab" data-t="song">Bài hát</button><button role="tab" data-t="bible">Kinh Thánh</button><div class="sp"></div><button class="btn ghost" id="new-song" data-ic="plus"><span>Bài mới</span></button><button class="ic" data-x aria-label="Đóng" data-ic="x"></button></div>
+  <div class="frow" data-kb-scope><button class="dd" id="d-ver" aria-haspopup="listbox" aria-label="Chọn bản Kinh Thánh"></button><button class="dd" id="d-bk" aria-haspopup="listbox" aria-label="Chọn sách"></button><button class="dd" id="d-ch" aria-haspopup="listbox" aria-label="Chọn đoạn"></button><div class="find" data-ic="search"><input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm"><button class="ic" id="qx" aria-label="Xóa chữ tìm" data-ic="x"></button></div></div>
+  <div id="res"></div><div class="done"><span id="cnt"></span><button class="btn pri" data-x>Xong</button></div></div></div>
+<div id="chat" role="dialog" aria-label="Kênh Band"><div class="th"><h3></h3><button class="ic" id="ch-m" aria-label="Tùy chọn Kênh Band" data-ic="more"></button><button class="ic" id="ch-x" aria-label="Đóng" data-ic="x"></button></div><div id="msgs"></div><div id="quick"></div><form data-kb-scope><input id="ch-i" type="text" autocomplete="off" placeholder="Nhắn cho cả band" enterkeyhint="send"><button class="btn pri">Gửi</button></form></div>
+<div class="veil" id="box"></div><div id="toast" role="status"></div>
+<script src="src/app-config.js"></script>
+<script src="src/i18n/i18n.js"></script>
+<script src="src/i18n/en.js"></script>
+<script src="src/i18n/vi.js"></script>
+<script src="en.js"></script>
+<script src="fonts.js"></script>
+<script src="src/bible-names.js"></script>
+<script src="src/youtube-util.js"></script>
+<script src="src/schedule-media.js"></script>
+<script src="slides.js"></script>
+<script src="src/editor/color-picker.js"></script>
+<script src="src/editor/color-dialog.js"></script>
+<script src="src/editor/rich-model.js"></script>
+<script src="src/editor/brush-shapes.js"></script>
+<script src="src/editor/rich-render.js"></script>
+<script src="src/editor/text-fit.js"></script>
+<script src="src/band-comm/vendor/qrcode-generator.js"></script>
+<script src="kbd-guard.js"></script>
+<script src="core.js"></script>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+<script src="live.js"></script>
+<script src="panel.js"></script>
+<script src="drag.js"></script>
+<script src="add.js"></script>
+<script src="style.js"></script>
+<script src="files.js"></script>
+<script src="menus.js"></script>
+<script src="editor-host.js"></script>
+<script src="band-net.js"></script>
+<script src="relay-client.js"></script>
+<script src="band.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>

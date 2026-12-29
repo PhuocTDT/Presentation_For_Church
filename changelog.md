@@ -2,6 +2,24 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
+
+**Android (`mobile/`, bản thử 0.2.0)**
+
+- Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
+- Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
+- Thư viện bài hát, Kinh Thánh, trình soạn bài của desktop, Style và mẫu, tìm và thay thế, font riêng, Kênh Band (chat, báo hiệu, setlist, ảnh hợp âm, người trong phòng, đổi mật khẩu phòng).
+- Nhập/xuất cùng định dạng với desktop: bài hát `.txt/.docx/.json`, Kinh Thánh Zefania XML, Schedule `.bcsch`; sao lưu và khôi phục toàn bộ.
+- Màn hình khởi động riêng.
+- Chưa có: tải video YouTube về máy, đẩy thư viện lên cloud, skin của desktop.
+- Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
+
+**Ngôn ngữ (desktop)**
+
+- Chọn tiếng Việt thì trình soạn bài, bảng màu, menu trên cùng không còn chữ Anh (từ điển mới `src/i18n/vi.js`); chọn tiếng Anh thì bổ sung khoảng 190 chữ còn sót tiếng Việt. Tên các vùng (Schedule, Preview, Live, Media…) giữ nguyên ở cả hai.
+- Bảng tên sách Kinh Thánh chuyển từ `main.js` sang `src/bible-names.js` để bản Android dùng chung.
+- Test: `test/i18n.test.mjs` bắt thêm chữ Anh tĩnh chưa dịch.
+
 ## [Chưa phát hành] 2026-12-29 - Màu lệnh xóa và màu nhãn slide
 
 - "Xóa khỏi Schedule" có màu đỏ như lệnh Delete, ở giao diện Cổ điển và mọi skin (trước đây là màu chữ thường). Test: `test/schedule-menu.e2e.mjs`.

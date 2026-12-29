@@ -42,7 +42,7 @@ test('hộp Edit Song: header xem trước, Help & Tips, mắt + panel, phạm v
         oldHint: !!q('.se-hint')
       };
     })()`);
-    assert.equal(layout.head, true); assert.equal(layout.badge, 'Live Preview'); assert.equal(layout.fs, true);
+    assert.equal(layout.head, true); assert.equal(layout.badge, 'Xem trước'); assert.equal(layout.fs, true);
     assert.equal(layout.help, true); assert.equal(layout.helpHidden, true);
     assert.deepEqual(layout.buttons, [true, true, true]);
     assert.equal(layout.chip, true, 'chip chọn nền vẫn hiện trong header');

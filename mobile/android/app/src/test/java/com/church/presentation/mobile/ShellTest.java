@@ -88,7 +88,9 @@ public class ShellTest {
                 BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
                 assertEquals("data: {\"text\":\"một\"}", nextData(r));
                 o.update("{\"text\":\"hai\"}");
-                assertEquals("data: {\"text\":\"hai\"}", nextData(r));
+                String next = nextData(r);
+                while ("data: {\"text\":\"một\"}".equals(next)) next = nextData(r);   // máy vừa nối có thể nhận trạng thái cũ hai lần, vô hại
+                assertEquals("data: {\"text\":\"hai\"}", next);
                 assertEquals(1, o.clientCount());
                 o.setKey("moi");
                 assertNull("đổi mã thì ngắt kết nối cũ", nextData(r));
@@ -103,5 +105,34 @@ public class ShellTest {
     private static String nextData(BufferedReader r) throws IOException {
         for (String l; (l = r.readLine()) != null; ) if (l.startsWith("data:")) return l;
         return null;
+    }
+
+    @Test public void docStore() throws IOException {
+        File dir = tmp.newFolder("store");
+        DocStore d = new DocStore(dir);
+        assertNull(d.get("songs"));
+        d.put("songs", "[\"Đấng\"]");
+        d.put("songs", "[]");
+        assertEquals("[]", new String(new DocStore(dir).get("songs"), StandardCharsets.UTF_8));
+        assertArrayEquals("không để lại file tạm", new String[] { "songs.json" }, dir.list());
+        for (String bad : new String[] { "", "../x", "a/b", "A", "x.json", null }) {
+            assertFalse(DocStore.valid(bad));
+            try { d.put(bad, "x"); throw new AssertionError(bad); } catch (IOException e) { /* đúng */ }
+        }
+        d.remove("songs");
+        assertNull(d.get("songs"));
+    }
+
+    @Test public void netAllowsOnlyOwnServers() {
+        for (String ok : new String[] { "https://channel.worship-official.link/api/room/A/admin/config", "wss://channel.worship-official.link/ws", "https://identity.worship-official.link/login", "https://www.youtube.com/oembed?format=json&url=x" }) assertTrue(ok, Net.allowed(ok));
+        for (String bad : new String[] { null, "", "http://identity.worship-official.link/", "https://identity.worship-official.link:8443/", "https://identity.worship-official.link@evil.example/", "https://a@identity.worship-official.link/", "https://identity.worship-official.link.evil.example/", "https://www.youtube.com/watch?v=x", "https://www.youtube.com/oembed/../watch", "file:///etc/hosts", "https://127.0.0.1/" }) assertFalse(bad, Net.allowed(bad));
+    }
+
+    @Test public void fontStore() throws IOException {
+        MediaStore f = MediaStore.fonts(tmp.newFolder("fonts"));
+        assertEquals("Lora.ttf", f.add("Lora.TTF", "font/ttf", data(), n -> {}));
+        try { f.add("x.jpg", "image/jpeg", data(), n -> {}); throw new AssertionError(); } catch (IOException e) { /* đúng */ }
+        assertEquals(Arrays.asList("Lora.ttf"), f.list());
+        assertNull(f.file("../store/songs.json"));
     }
 }

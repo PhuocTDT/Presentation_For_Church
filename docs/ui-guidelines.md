@@ -39,12 +39,15 @@
 ## Ngôn ngữ giao diện (Việt / Anh)
 
 - Chọn ở **Cài đặt → Chung → Ngôn ngữ**: đổi thử ngay, "Lưu thay đổi" mới giữ, "Huỷ"/X khôi phục đúng nguyên văn; lưu ở `settings.json` (`language`).
-- Văn bản gốc trong `index.html`/JS **vẫn là tiếng Việt**. Khi chọn Anh, `src/i18n/i18n.js` dịch TRỰC TIẾP trên DOM: tra từ điển `src/i18n/en.js` theo nguyên văn tiếng Việt (text node + `title`/`placeholder`/`aria-label`/`alt`), rồi theo dõi DOM (MutationObserver) để dịch cả nội dung do JS dựng động. Đổi về Việt thì khôi phục nguyên văn; ở tiếng Việt bộ máy không chạy gì (chỉ đặt `<html lang>`).
+- Văn bản gốc trong `index.html`/JS **vẫn là tiếng Việt**. Khi chọn Anh, `src/i18n/i18n.js` dịch TRỰC TIẾP trên DOM: tra từ điển `src/i18n/en.js` theo nguyên văn tiếng Việt (text node + `title`/`placeholder`/`aria-label`/`alt`), rồi theo dõi DOM (MutationObserver) để dịch cả nội dung do JS dựng động. Đổi về Việt thì khôi phục nguyên văn.
+- Chữ gốc còn bằng tiếng Anh (trình soạn bài, bảng màu) dịch sang Việt bằng `src/i18n/vi.js`, nên bộ máy chạy cả khi chọn tiếng Việt. `test/i18n.test.mjs` bắt chữ Anh TĨNH chưa có bản dịch.
+- Tên giữ nguyên ở cả hai ngôn ngữ: Schedule, Preview, Live, Go Live, Screen Live, Clear, Style, Media, Slide, Text, OBS, Preview Output, Mirror Live, Screen Monitor, YTB.
 - **Thêm chữ giao diện mới → thêm vào `src/i18n/en.js`** (khóa = nguyên văn tiếng Việt, gom khoảng trắng; chuỗi có tham số dùng `RULES` regex khớp TOÀN CHUỖI; ngoại lệ theo `id` ở `BYID`). `test/i18n.test.mjs` bắt buộc mọi chữ tiếng Việt TĨNH trong `index.html` đều có bản dịch.
-- KHÔNG dịch nội dung người dùng: bộ máy bỏ qua `#lyrics-editor-container`, thẻ slide Preview/Live, hàng thư viện, hàng Schedule, tin nhắn band, `.text-layer-box`, `textarea`/`input` (giá trị), và mọi phần tử có `data-no-i18n`.
+- KHÔNG dịch nội dung người dùng: bộ máy bỏ qua `#lyrics-editor-container .lyrics-slide-content`, thẻ slide Preview/Live, hàng thư viện, hàng Schedule, tin nhắn band, `.text-layer-box`, `textarea`/`input` (giá trị), và mọi phần tử có `data-no-i18n`.
 - Chuỗi JS tự ghép từ nhiều mảnh (vd. "Đã nhập … bài") và tên sách Kinh Thánh KHÔNG nằm trong từ điển → vẫn tiếng Việt. Dùng `I18N.t('chuỗi việt')` khi cần dịch một chuỗi do JS tự dựng mà không đi qua DOM.
-- Menu hệ điều hành dịch ở `main.js` (`MENU_EN`/`translateMenuTemplate`), dựng lại khi đổi ngôn ngữ. Không áp dụng cho: màn Live, trang điện thoại `comm/`, website.
+- Menu hệ điều hành viết tiếng Việt, dịch ở `main.js` (`MENU_EN`/`translateMenuTemplate`), dựng lại khi đổi ngôn ngữ. Không áp dụng cho: màn Live, trang điện thoại `comm/`, website.
 - Tên ngôn ngữ trong ô chọn ("Tiếng Việt", "English") luôn hiện bằng chính ngôn ngữ đó.
+- Bản Android dùng chung hai từ điển này, chữ riêng nằm ở `mobile/www/en.js`; `test/mobile-panel.e2e.mjs` mở từng hộp ở cả hai ngôn ngữ và báo chữ sai.
 - Test: `test/i18n.test.mjs` (từ điển/menu), `test/i18n.e2e.mjs` (app thật).
 
 ## Virtual canvas
