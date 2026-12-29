@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] - 2026-12-29 - App iPad/iPhone
+
+- App Swift ở `mobile/ios/PresentationForChurch.swiftpm`, mở bằng Swift Playgrounds hoặc Xcode, dùng chung giao diện `mobile/www` với bản Android. Đủ chiếu TV (HDMI, AirPlay), media, nhập/lưu file, trình soạn bài, Kênh Band, OBS, kho media trên cloud. Không tải video YouTube về máy.
+- `mobile/build-ios.mjs` gói phần web; workflow **iPad** biên dịch và chạy `test/ios-selftest.js` trên iPad giả lập.
+
 ## [3.6.0] - 2026-12-29 - Phát hành lại: Android tải video YouTube, tự ẩn thanh trạng thái
 
 - **Android, tab YTB trong khung Media:** tải video YouTube về máy để chiếu không cần mạng. Tải từ nút YouTube ở Media hoặc nút "Tải về máy" dưới khung xem thử; có tiến độ, dừng, kéo vào Schedule, xóa. Video đã tải thì Preview và TV phát file trong máy (`mobile/www/ytb.js`, `YtDownload`, `YtStore`, `Muxer`).
