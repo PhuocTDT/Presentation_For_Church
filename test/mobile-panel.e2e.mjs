@@ -304,6 +304,17 @@ const STEPS = [
   `bandS={session:{refreshToken:'x'},cfg:{room:{code:'A',name:'',password:'b'}}};bandState='on';roomBox()`, `shut();feed=[{k:'alert',who:'N',t:'x',ts:1},{k:'alert',who:'N',t:'x',ts:1,ack:1},{k:'set',who:'L',sl:{id:'s',name:'C',from:{name:'L'},items:[{title:'a',id:1}]},ts:1,st:'',open:true}];rChat()`, 'repliesBox()',
   `shut();ACTS;box('<div class="pop imgs"><div class="gridi"></div><button data-gd></button></div>');gal=[{id:'1',name:'x'}];rGal()`, 'gal=null;delGal([1,2])', 'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)
 ];
+test('monitor ở dạng Text thu theo tỉ lệ khung trên mọi cỡ màn', { skip }, async () => {
+  for (const [n, width, height] of [['dien-thoai', 800, 360], ['tablet', 1280, 800], ['tablet-nho', 1024, 600], ['tablet-4-3', 1024, 768], ['tablet-lon', 1600, 1000]]) {
+    const size = { width, height }, a = await open({ viewport: size, ctx: height < 540 ? { screen: size, isMobile: true, deviceScaleFactor: 2.5 } : {} });
+    for (const s of ['p', 'l']) await a.page.tap(`[data-seg=${s}] [data-m=text]`); await a.page.tap(a.row(1)); await a.page.tap('#go'); await a.page.waitForTimeout(150); await a.shot('monitor-' + n);
+    for (const p of ['prev', 'live']) {
+      const [pane, w, h, ft, inner] = await a.ev((q) => { const e = document.querySelector('#' + q), c = e.querySelector('.ft .cv'); return [e.clientHeight, c.offsetWidth, c.offsetHeight, e.querySelector('.ft').offsetHeight, c.querySelector('.in').getBoundingClientRect().width]; }, p);
+      assert.ok(Math.abs(h / pane - 0.16) < 0.01 && Math.abs(w / h - 16 / 9) < 0.05 && Math.abs(inner - w) < 2 && ft < pane * 0.22, `${n} ${p}: khung ${pane}, monitor ${w}x${h}, chân ${ft}, hình ${inner}`);
+    }
+    await a.close();
+  }
+});
 test('điện thoại 800x360: cả trang thu nhỏ theo tỉ lệ, không hộp nào tràn ra ngoài', { skip }, async () => {
   const size = { width: 800, height: 360 }, a = await open({ viewport: size, ctx: { screen: size, isMobile: true, deviceScaleFactor: 2.5 } }), out = [];
   const [w, h, sch, live, med] = await a.ev(() => [innerWidth, innerHeight, ...['#sch', '#live', '#media'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON())]);
@@ -316,6 +327,17 @@ test('điện thoại 800x360: cả trang thu nhỏ theo tỉ lệ, không hộp
     const bad = await a.ev(() => [...document.querySelectorAll('#box.open>*,#add.open .pop,#chat.open,.pmenu,.szl,#dd')].filter((e) => e.checkVisibility()).map((e) => [e.className || e.id, e.getBoundingClientRect()]).filter(([, b]) => b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1).map(([c, b]) => `${c} ${Math.round(b.top)}-${Math.round(b.bottom)}`));
     if (bad.length) out.push(s.slice(0, 40) + ': ' + bad); await a.shot('dt-' + n++);
   }
+  assert.deepEqual(out, []); await a.close();
+});
+for (const [width, height] of [[962, 601], [1024, 768], [1280, 800], [1600, 1000]]) test(`máy tính bảng ${width}x${height}: các khung vừa màn, không hộp nào tràn, chữ trên nút không bị cắt`, { skip }, async () => {
+  const a = await open({ viewport: { width, height } }), out = [];
+  const check = async (s) => { const bad = await a.ev(() => [
+    ...[...document.querySelectorAll('.pane,#media,#box.open>*,#add.open .pop,#chat.open,.pmenu,.szl,#dd')].filter((e) => e.checkVisibility()).filter((e) => { const b = e.getBoundingClientRect(); return b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1; }).map((e) => 'tràn màn: ' + (e.id || e.className)),
+    ...[...document.querySelectorAll('.pane button,.pane input,.pane output,.pane .ft *,.pop button,.pop input,.pop select')].filter((e) => { if (!e.checkVisibility()) return false; const b = e.getBoundingClientRect(), p = e.closest('.pane,.pop').getBoundingClientRect(); return b.width > 0 && (b.left < p.left - 1 || b.right > p.right + 1); }).map((e) => 'khuất mép: ' + (e.id || e.className) + ' ' + e.textContent.trim().slice(0, 30)),
+    ...[...document.querySelectorAll('.hd button,.pop button')].filter((e) => { if (!e.checkVisibility() || !e.textContent.trim()) return false; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), b = e.getBoundingClientRect(); return t.width > b.width + 1; }).map((e) => 'chữ tràn nút: ' + (e.id || e.className) + ' ' + e.textContent.trim().slice(0, 30))]); if (bad.length) out.push(s.slice(0, 50) + ': ' + bad); };
+  await a.page.tap(a.row(1)); await a.page.tap('#go'); await check('slide'); await a.shot(`tab-${width}`);
+  await a.ev(() => { goLive(items[2], 0); say({ ev: 'yt', state: { state: 1, cur: 50, dur: 200, err: 0 } }); }); await check('video'); await a.shot(`tab-${width}-video`);
+  for (const [n, s] of STEPS.entries()) { await a.page.evaluate(s); await a.page.waitForTimeout(s.includes('editItem') ? 1500 : 60); await check(s); await a.shot(`tab-${width}-${n}`); }
   assert.deepEqual(out, []); await a.close();
 });
 for (const lang of ['vi', 'en']) test('ngôn ngữ: mọi hộp chỉ có chữ ' + (lang === 'en' ? 'tiếng Anh' : 'tiếng Việt'), { skip }, async () => {

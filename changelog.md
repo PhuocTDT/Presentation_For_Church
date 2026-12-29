@@ -23,6 +23,8 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Điều khiển video ở khung Live gọn lại: ảnh, tên bài, nút Dừng; lùi/tới 10 giây, phát, thanh tua và tắt tiếng chung một hàng. Bỏ thanh âm lượng, chỉnh ở máy hoặc TV.
 - Thả Media lên bất kỳ chỗ nào của một bài trong Schedule đều hỏi Thêm vào Schedule hay Đặt làm nền (trước đây sát mép thì tự thêm). Mỗi bài một nền: thả vào Preview, Live chỉ đổi nền bài đó, không còn lúc thành nền chung.
 - Hộp Thêm vào Schedule: ô chọn bản dịch Kinh Thánh nằm cùng hàng với hai tab, ô tìm rộng hơn.
+- Dạng Text: khung monitor dưới Preview và Live nhỏ lại và tính theo tỉ lệ (cao 16% khung chứa, hình 16:9) trên cả điện thoại lẫn máy tính bảng, nhường chỗ cho lời.
+- Máy tính bảng ngang khoảng 1024 điểm: nút Dừng và tắt tiếng của video không còn bị khuất mép phải (thanh tua xuống hàng riêng khi khung hẹp).
 - Clear giữ nguyên khi đổi slide, đổi bài, Go Live, đổi nền; chữ chỉ hiện lại khi tắt Clear (trước đây đổi slide hoặc Go Live là chữ tự hiện).
 - Tải media từ cloud có thanh tiến độ, số file, dung lượng, tốc độ; đóng Cài đặt vẫn thấy tiến độ trên thanh menu.
 - Điện thoại (màn thấp hơn 540 điểm): cả giao diện thu nhỏ theo tỉ lệ và chạy toàn màn hình, vuốt từ mép để hiện thanh hệ thống. Trước đó WebView bỏ qua `viewport.js` vì thiếu `setUseWideViewPort`.
