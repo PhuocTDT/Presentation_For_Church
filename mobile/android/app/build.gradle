@@ -44,6 +44,7 @@ tasks.register('ytTools', Sync) {
     cpu.each { include "jni/$it/libpython*.so", "jni/$it/libqjs.so" }
     eachFile { path = path.replaceFirst('^jni/', '') }
     includeEmptyDirs = false
+    inputs.property('cpu', cpu)
     into layout.buildDirectory.dir('ytTools')
 }
 

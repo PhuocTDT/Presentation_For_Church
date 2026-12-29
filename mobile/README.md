@@ -55,7 +55,7 @@ Phát hành đè một bản đã đăng: tăng `lanDung` trong `android/app/bui
 
 ### Tải video YouTube
 
-Android chỉ cho chạy file nằm trong APK, nên Python và QuickJS được đóng sẵn (`lib/<cpu>/lib*.so`, lấy từ gói Maven `youtubedl-android` lúc build, không dùng mã Java của gói đó). yt-dlp tải từ GitHub ở lần dùng đầu, đối chiếu SHA-256 rồi mới chạy. APK nặng thêm khoảng 28 MB. Gói Python có `libreadline` (GPL-3.0); mã nguồn các gói: https://github.com/yausername/youtubedl-android và https://github.com/termux/termux-packages.
+Android chỉ cho chạy file nằm trong APK, nên Python và QuickJS được đóng sẵn (`lib/<cpu>/lib*.so`, lấy từ gói Maven `youtubedl-android` lúc build, không dùng mã Java của gói đó). yt-dlp tải từ GitHub ở lần dùng đầu, đối chiếu SHA-256 rồi mới chạy. APK nặng thêm khoảng 27 MB. Gói Python có `libreadline` (GPL-3.0); mã nguồn các gói: https://github.com/yausername/youtubedl-android và https://github.com/termux/termux-packages.
 
 Thử trên máy ảo x86_64: thêm `-PmayAo`.
 
