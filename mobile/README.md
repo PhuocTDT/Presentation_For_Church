@@ -61,6 +61,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 - Chạm một lần vào mục hoặc slide ở Preview chỉ xem trước. Go Live, chạm đúp slide ở Preview và chạm slide ở Live mới đổi nội dung trên TV.
 - Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule. Nút Live chiếu mà Preview đứng yên.
 - Bài không có nền riêng và không có nền chung thì giữ nền đang chiếu (`liveBg`). Chạm đúp một ảnh trong Media đổi nền Live ngay.
+- Mỗi mục có một nền riêng; kéo thả chỉ đổi nền của đúng mục đó. Nền chung chỉ đặt từ menu của Media.
 - Phím rời nằm ở `keys.js`; Esc chỉ bật Clear, không tắt.
 - Tìm bài hát dùng đoạn mã của `operator.js` do `build-www.mjs` cắt ra (`search.js`), không viết lại.
 - Xanh dương = đang chọn, đỏ = đang chiếu, vàng = Clear, xám = TV tắt.
@@ -73,6 +74,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 
 ## Khác bản desktop
 
+- Hộp Style chỉ có font, mẫu, cỡ, kiểu, màu, viền, căn ngang, căn dọc; không thêm mục. Lề, khung sau chữ, căn đều của bài mang từ desktop sang vẫn được giữ và hiện đúng.
 - Không tải video YouTube về máy (yt-dlp không chạy trong app Android).
 - Không đẩy thư viện bài hát lên cloud, để không ghi đè thư viện của laptop.
 - Không có các skin giao diện; chỉ có Sáng và Tối.

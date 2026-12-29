@@ -132,9 +132,13 @@ test('kéo thả: sắp xếp Schedule và Media, kéo ảnh làm nền, thêm v
   assert.equal(await a.ev(() => items[0].background.mediaName), 'canh.jpg'); assert.equal(await a.lastText(), '', 'đổi nền ở Preview không chiếu');
   await page.tap('#go'); await a.drag(await a.at(a.md(3)), await a.at('#live')); assert.equal((await a.tv('content')).at(-1).background.mediaName, 'moi.jpg', 'thả vào Live đổi nền đang chiếu');
   await page.tap('#toast button'); assert.equal((await a.tv('content')).at(-1).background.mediaName, 'canh.jpg', 'hoàn tác nền');
-  await a.drag(await a.at(a.md(0)), await a.at(a.row(2), 0.4, 0.05)); assert.deepEqual(await a.ev(() => [items.length, items[1].type]), [6, 'image'], 'thả vào khe: chèn đúng chỗ');
+  await a.drag(await a.at(a.md(0)), await a.at(a.row(2), 0.4, 0.05), { during: () => a.shot('keo-vao-muc') }); await a.shot('hoi-2-lua-chon'); assert.deepEqual(await a.ev(() => [...document.querySelectorAll('.pmenu button')].map((e) => e.textContent.trim())), ['Thêm vào Schedule', 'Đặt làm nền mục này'], 'thả sát mép mục cũng hỏi'); await page.tap('.pmenu >> text=Thêm vào Schedule'); assert.deepEqual(await a.ev(() => [items.length, items[1].type]), [6, 'image'], 'thả vào khe: chèn đúng chỗ');
   await a.drag(await a.at(a.md(3)), await a.at(a.row(6), 0.4)); await page.tap('.pmenu >> text=Thêm vào bộ ảnh'); assert.deepEqual(await a.ev(() => items[5].files), ['nen.jpg', 'canh.jpg', 'moi.jpg']);
   await a.drag(await a.at(a.md(2)), await a.at(a.row(3), 0.4)); await page.tap('.pmenu >> text=Đặt làm nền mục này'); assert.equal(await a.ev(() => items[2].background.mediaName), 'nen.jpg');
+  // mỗi bài một nền: đặt nền mới thay nền cũ, bài khác và nền chung không đổi; nhớ theo bài trong thư viện
+  const bgs = () => a.ev(() => [items.map((x) => bgName(x)), opt.bg || null]), b0 = await bgs(); await a.drag(await a.at(a.md(3)), await a.at(a.row(3), 0.4, 0.9)); await page.tap('.pmenu >> text=Đặt làm nền mục này'); const b1 = await bgs();
+  assert.equal(b1[0][2], 'moi.jpg'); b0[0][2] = 'moi.jpg'; assert.deepEqual(b1, b0, 'chỉ đúng một bài đổi nền'); assert.equal(await a.ev(() => { const s = SONGS.find((x) => x.id === items[2].id); return s.lastBackground.mediaName; }), 'moi.jpg');
+  await a.ev(() => { items = items.filter((x) => x !== live.it); all(); }); const b2 = await bgs(); await a.drag(await a.at(a.md(2)), await a.at('#live')); assert.equal((await a.tv('content')).at(-1).background.mediaName, 'nen.jpg'); assert.deepEqual(await bgs(), b2, 'bài đang chiếu đã gỡ khỏi Schedule: đổi nền không lan sang bài khác');
   const w = async () => (await page.locator('#sch').boundingBox()).width, w0 = await w(), p = await a.at('#s1');
   await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 60, p.y); await page.mouse.up(); assert.ok(await w() > w0 + 30, 'kéo thanh đổi bề rộng khung');
   await a.close();
@@ -248,12 +252,14 @@ test('giống desktop: giữ nền đang chiếu, nút Live không nhảy mục,
   await a.close();
 });
 
-test('giống desktop: tìm Jesus ra Giê-xu, số bài, chạm đúp thêm bài; Style lề và khung; mẫu; YouTube tua và chỉ tiếng', { skip }, async () => {
+test('giống desktop: tìm Jesus ra Giê-xu, số bài, chạm đúp thêm bài; Style giữ đơn giản; mẫu; YouTube tua và chỉ tiếng', { skip }, async () => {
   const a = await open({ store: { songs: [...SONGS, { id: 4, type: 'song', title: 'Vua Giê-xu', lyrics: 'Giê-xu là Vua' }] } }), { page } = a, q = async (t) => { await page.fill('#q', t); return page.$$eval('#res .r b', (l) => l.map((x) => x.textContent)); };
   await page.tap('#b-add'); assert.deepEqual(await page.$$eval('#res .r b', (l) => l.map((x) => x.textContent)), ['01 - Biết ơn', '02 - Đời con', '03 - Ngợi khen Chúa', '04 - Vua Giê-xu']);
   assert.deepEqual(await q('jesus'), ['04 - Vua Giê-xu']); assert.deepEqual(await q('03'), ['03 - Ngợi khen Chúa']); assert.equal((await q('ha le lu')).length, 1); assert.match(await page.textContent('#res small'), /Ha-lê-lu-gia/); await a.shot('tim-bai');
   await page.locator('#q').blur(); await page.waitForTimeout(400); const r = await a.at('#res .r .m'); await page.touchscreen.tap(r.x, r.y); await page.touchscreen.tap(r.x, r.y); assert.equal((await a.titles()).at(-1), 'Ngợi khen Chúa'); assert.equal((await a.titles()).length, 6); await a.ev(() => closeAdd());
-  await page.tap('#sty'); await page.locator('[data-n=mt]').fill('30'); await page.locator('[data-n=mt]').blur(); await page.waitForTimeout(400); await page.tap('[data-tg=bx]'); await page.locator('[data-n=bo]').fill('60'); await page.locator('[data-n=bo]').blur(); await page.waitForTimeout(400); await a.shot('style-khung'); await page.tap('[data-one]');
+  // bài từ desktop có sẵn lề và khung: đổi cỡ chữ trong Style không làm mất
+  await a.ev(() => { items[0].style = cleanStyle({ textMargin: { top: 30 }, boxStyle: { enabled: true, backgroundOpacity: 0.6 } }, opt.style || BASE_STYLE); });
+  await page.tap('#sty'); assert.deepEqual(await a.ev(() => [...document.querySelectorAll('.sty .op .rw>div:first-child')].map((e) => e.textContent)), ['Cỡ chữ', 'Kiểu chữ', 'Màu chữ', 'Viền chữ', 'Màu viền', 'Căn ngang', 'Căn dọc'], 'Style giữ đơn giản'); await a.shot('style-khung'); await page.tap('.sty [data-tg=i]'); await page.tap('[data-one]'); assert.equal(await a.ev(() => items[0].style.fontStyle), 'italic');
   assert.deepEqual(await a.ev(() => [items[0].style.textMargin.top, items[0].style.boxStyle.enabled, items[0].style.boxStyle.backgroundOpacity]), [30, true, 0.6]); await page.tap('#now'); assert.equal((await a.tv('content')).at(-1).style.boxStyle.backgroundOpacity, 0.6);
   await a.ev(() => { TEMPLATES = [{ id: 't', name: 'Mẫu 1', scope: 'both', style: items[0].style }]; settings('chu'); }); await a.shot('mau'); await page.locator('[data-act="tmenu:0"]').tap(); await page.tap('.pmenu >> text=Nhân đôi'); await page.locator('[data-act="tmenu:1"]').waitFor(); assert.equal(await a.ev(() => TEMPLATES[1].name), 'Mẫu 1 (2)'); await a.ev(() => shut());
   await page.tap(a.row(3)); await a.ev(() => { document.querySelector('#p-body iframe')._t = 42.6; }); await page.tap('#go'); const yt = () => a.tv('youtube'); assert.deepEqual((await yt()).find((x) => x.action === 'load'), { action: 'load', id: 'dQw4w9WgXcQ', start: 42 }, 'phát từ chỗ đang xem thử');

@@ -34,10 +34,10 @@ sortable($('#list'), '.it', 'y', { done(L, ok) { const n = L.map((e) => byKey(e.
 const inside = (e, x, y) => { const r = e.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
 const dropList = { root: $('#list'), at: 0, on: null,
   leave() { $$('#list .ins,#list .into').forEach((e) => e.classList.remove('ins', 'aft', 'into')); $('#sch').classList.remove('dropz'); this.on = null; },
-  // nửa giữa của mục: thả VÀO mục (nền, bộ ảnh); mép trên/dưới: chèn vào giữa hai mục
+  // thả lên bất kỳ chỗ nào của một mục: hỏi thêm vào Schedule hay làm nền (như desktop). Vạch ở mép trên/dưới cho biết chỗ sẽ chèn nếu chọn thêm.
   move(x, y) {
     this.leave(); const R = this.root, z = R.getBoundingClientRect(); if (y - z.top < 30) R.scrollTop -= 7; else if (z.bottom - y < 30) R.scrollTop += 7; const L = [...R.querySelectorAll('.it')]; this.at = L.length;
-    for (let i = 0; i < L.length; i++) { const r = L[i].getBoundingClientRect(); if (y > r.bottom + 2) continue; const f = (y - r.top) / r.height; if (f >= 0.25 && f <= 0.75) { this.on = byKey(L[i].dataset.id); this.at = i + 1; L[i].classList.add('into'); } else { this.at = f < 0.25 ? i : i + 1; L[i].classList.add('ins'); L[i].classList.toggle('aft', f > 0.75); } return; }
+    for (let i = 0; i < L.length; i++) { const r = L[i].getBoundingClientRect(); if (y > r.bottom + 2) continue; const f = (y - r.top) / r.height; this.on = byKey(L[i].dataset.id); this.at = f < 0.5 ? i : i + 1; L[i].classList.add('into', 'ins'); L[i].classList.toggle('aft', f >= 0.5); return; }
     if (L.length) L[L.length - 1].classList.add('ins', 'aft'); else $('#sch').classList.add('dropz');
   } };
 const dropPane = (id) => ({ root: $(id), leave() { this.root.classList.remove('dropz'); }, move() { this.root.classList.add('dropz'); } }), dropPrev = dropPane('#prev'), dropLive = dropPane('#live');
@@ -55,13 +55,14 @@ sortable($('#strip'), '.md', 'x', {
     const name = MEDIA[el.dataset.i]; rMedia();
     if (to === dropList) {
       const it = to.pick, at = to.at, add = () => { insertItems([mkMedia(name)], at); toast('Đã thêm vào Schedule', 'Hoàn tác', undo); };
-      if (!it) return add();
-      menu(it.title, [isText(it) || audioOnly(it) ? ['Đặt làm nền mục này', () => setItemBg(it, name)] : null, it.type === 'image' && kindOf(name) === 'image' ? ['Thêm vào bộ ảnh', () => addToSet(it, name)] : null, ['Thêm vào Schedule', add]], { x, y }); return;
+      const own = it && (isText(it) || audioOnly(it) ? ['Đặt làm nền mục này', () => { setItemBg(it, name); toast('Đã đổi nền của mục', 'Hoàn tác', undo); }] : it.type === 'image' && kindOf(name) === 'image' ? ['Thêm vào bộ ảnh', () => addToSet(it, name)] : null);
+      if (own) menu(it.title, [['Thêm vào Schedule', add], own], { x, y }); else add(); return;
     }
-    const it = to === dropLive ? live && live.it : cur();
-    if (it && (isText(it) || audioOnly(it))) { if (byKey(it.scheduleId)) { setItemBg(it, name); toast(to === dropLive ? 'Đã đổi nền đang chiếu' : 'Đã đổi nền của mục', 'Hoàn tác', undo); } else { setGlobalBg(name); toast('Đã đặt làm nền chung'); } }
-    else if (to === dropPrev && it && it.type === 'image' && kindOf(name) === 'image') addToSet(it, name);
-    else if (!it) { setGlobalBg(name); toast('Đã đặt làm nền chung'); }
+    // nền chỉ gắn vào đúng một mục; nền chung cho mọi bài chỉ đặt từ menu của Media
+    if (to === dropLive) return bgToLive(name);
+    const it = cur(); if (!it) toast('Chưa chọn mục nào');
+    else if (isText(it) || audioOnly(it)) { setItemBg(it, name); toast('Đã đổi nền của mục', 'Hoàn tác', undo); }
+    else if (it.type === 'image' && kindOf(name) === 'image') addToSet(it, name);
     else toast('Ảnh và video không dùng nền');
   },
   done(L, ok) { if (ok) { const o = L.map((e) => MEDIA[e.dataset.i]); if (o.some((m, i) => m !== MEDIA[i])) { MEDIA = o; opt.mediaOrder = o; saveOpt(); } } rMedia(); }

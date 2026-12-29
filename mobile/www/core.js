@@ -59,9 +59,8 @@ function cleanStyle(s, base) {
   const bg = cleanBg(s.background); if (bg) out.background = bg;
   return out;
 }
-const SIDES = [['t', 'top'], ['r', 'right'], ['b', 'bottom'], ['l', 'left']], four = (s, p) => Object.fromEntries(SIDES.map(([k, n]) => [n, s[p + k]]));
-const shortOf = (e) => ({ font: e.fontFamily, fs: Math.round(parseFloat(e.fontSize)) || 72, b: e.fontWeight === 'bold' || +e.fontWeight >= 600, i: e.fontStyle === 'italic', u: e.textDecoration === 'underline', color: e.color, sw: +e.textStrokeWidth, sc: e.textStrokeColor, al: e.textAlign, va: e.verticalAlign, ...Object.fromEntries(SIDES.flatMap(([k, n]) => [['m' + k, e.textMargin[n]], ['p' + k, e.textPadding[n]]])), bx: e.boxStyle.enabled, bc: e.boxStyle.backgroundColor, bo: Math.round(e.boxStyle.backgroundOpacity * 100), bw: e.boxStyle.borderWidth, bl: e.boxStyle.borderColor, bs: e.boxStyle.borderStyle, br: e.boxStyle.borderRadius });
-const withShort = (e, s) => ({ ...e, fontFamily: s.font, fontSize: s.fs + 'px', fontWeight: s.b ? 'bold' : 'normal', fontStyle: s.i ? 'italic' : 'normal', textDecoration: s.u ? 'underline' : 'none', color: s.color, textStrokeWidth: s.sw, textStrokeColor: s.sc, textAlign: s.al, verticalAlign: s.va, textMargin: four(s, 'm'), textPadding: four(s, 'p'), boxStyle: { enabled: s.bx, backgroundColor: s.bc, backgroundOpacity: s.bo / 100, borderColor: s.bl, borderWidth: s.bw, borderStyle: s.bs, borderRadius: s.br } });
+const shortOf = (e) => ({ font: e.fontFamily, fs: Math.round(parseFloat(e.fontSize)) || 72, b: e.fontWeight === 'bold' || +e.fontWeight >= 600, i: e.fontStyle === 'italic', u: e.textDecoration === 'underline', color: e.color, sw: +e.textStrokeWidth, sc: e.textStrokeColor, al: e.textAlign, va: e.verticalAlign });
+const withShort = (e, s) => ({ ...e, fontFamily: s.font, fontSize: s.fs + 'px', fontWeight: s.b ? 'bold' : 'normal', fontStyle: s.i ? 'italic' : 'normal', textDecoration: s.u ? 'underline' : 'none', color: s.color, textStrokeWidth: s.sw, textStrokeColor: s.sc, textAlign: s.al, verticalAlign: s.va });
 
 /* ---------- trạng thái ---------- */
 let items = [], sel = null, ps = 0, live = null, cleared = false, hist = [];

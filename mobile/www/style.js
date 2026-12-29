@@ -1,9 +1,6 @@
 /* Chỉnh kiểu chữ: hộp Style của một mục (hoặc tất cả) và kiểu mặc định trong Cài đặt. */
 'use strict';
-const SIZES = [8, 10, 12, 14, 18, 24, 36, 48, 60, 72, 80, 96, 120, 150, 180, 200, 250], LIM = { fs: [8, 500], sw: [0, 40], bo: [0, 100], bw: [0, 60], br: [0, 300] }, lim = (k) => LIM[k] || [-500, 500];
-const COLS = { color: ['Màu chữ', '#ffffff'], sc: ['Màu viền', '#000000'], bc: ['Màu nền khung', '#000000'], bl: ['Màu viền khung', '#ffffff'] };
-const nIn = (k, v, t, u) => `<div class="fld num"><input type="text" inputmode="numeric" maxlength="4" data-n="${k}" value="${v}" aria-label="${t}"><em>${u}</em></div>`;
-const quad = (p, t, s) => `<div class="rw q4"><div>${t}</div><div class="four">${[['t', 'Trên'], ['r', 'Phải'], ['b', 'Dưới'], ['l', 'Trái']].map(([k, n]) => `<label>${n}<input type="text" inputmode="numeric" maxlength="4" data-n="${p + k}" value="${s[p + k]}"></label>`).join('')}</div></div>`;
+const SIZES = [8, 10, 12, 14, 18, 24, 36, 48, 60, 72, 80, 96, 120, 150, 180, 200, 250], LIM = { fs: [8, 500], sw: [0, 40] };
 const colBtn = (k, v) => `<button class="fld col" data-col="${k}" aria-haspopup="dialog"><i style="background:${esc(v)}"></i><span data-no-i18n>${esc(v.toUpperCase())}</span>${IC.down}</button>`;
 const eq = (k, v, o) => `<div class="ch eq" data-k="${k}">${o.map(([x, t]) => `<button data-v="${x}" class="${v === x ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 const styRows = (s) => `<div class="rw"><div>Cỡ chữ</div><div class="fld num"><input type="text" inputmode="numeric" maxlength="3" data-n="fs" value="${s.fs}" aria-label="Cỡ chữ"><em>px</em><button data-sizes aria-label="Chọn cỡ chữ">${IC.down}</button></div></div>
@@ -11,20 +8,17 @@ const styRows = (s) => `<div class="rw"><div>Cỡ chữ</div><div class="fld num
 <div class="rw"><div>Màu chữ</div>${colBtn('color', s.color)}</div>
 <div class="rw"><div>Viền chữ</div><div class="fld num step"><button data-st="-1" aria-label="Giảm viền">${IC.minus}</button><input type="text" inputmode="numeric" maxlength="2" data-n="sw" value="${s.sw}" aria-label="Độ dày viền"><button data-st="1" aria-label="Tăng viền">${IC.plus}</button></div></div>
 <div class="rw"><div>Màu viền</div>${colBtn('sc', s.sc)}</div>
-<div class="rw"><div>Căn ngang</div>${eq('al', s.al, [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải'], ['justify', 'Đều']])}</div><div class="rw"><div>Căn dọc</div>${eq('va', s.va, [['top', 'Trên'], ['middle', 'Giữa'], ['bottom', 'Dưới']])}</div>
-${quad('m', 'Lề ngoài', s)}${quad('p', 'Lề trong', s)}
-<div class="rw"><div>Khung sau chữ</div><button class="sw" role="switch" aria-checked="${!!s.bx}" data-tg="bx" aria-label="Khung sau chữ"></button></div>` + (s.bx ? `<div class="rw"><div>Màu nền khung</div>${colBtn('bc', s.bc)}</div><div class="rw"><div>Độ đậm nền</div>${nIn('bo', s.bo, 'Độ đậm nền', '%')}</div><div class="rw"><div>Viền khung</div>${nIn('bw', s.bw, 'Viền khung', 'px')}</div>
-<div class="rw"><div>Màu viền khung</div>${colBtn('bl', s.bl)}</div><div class="rw"><div>Kiểu viền</div>${eq('bs', s.bs, [['solid', 'Liền'], ['dashed', 'Gạch'], ['dotted', 'Chấm']])}</div><div class="rw"><div>Bo góc</div>${nIn('br', s.br, 'Bo góc', 'px')}</div>` : '');
+<div class="rw"><div>Căn ngang</div>${eq('al', s.al, [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']])}</div><div class="rw"><div>Căn dọc</div>${eq('va', s.va, [['top', 'Trên'], ['middle', 'Giữa'], ['bottom', 'Dưới']])}</div>`;
 function styEd(host, s, chg) {
-  const draw = () => { const sc = host.closest('.pg,.two') || host, y = sc.scrollTop, z = host.scrollTop; host.innerHTML = styRows(s); sc.scrollTop = y; host.scrollTop = z; }, put = (k, v) => { s[k] = v; draw(); chg(); }; draw();
-  const enter = (e, end) => { const k = e.target.dataset && e.target.dataset.n; if (!k) return; const t = e.target.value.trim(), [a, b] = lim(k), n = /^-?\d+$/.test(t) ? +t : NaN; if (n >= a && n <= b) { if (n !== s[k]) { s[k] = n; chg(); } } else if (end && !isNaN(n)) { s[k] = clamp(n, a, b); chg(); } if (end) e.target.value = s[k]; };
+  const draw = () => { host.innerHTML = styRows(s); }, put = (k, v) => { s[k] = v; draw(); chg(); }; draw();
+  const enter = (e, end) => { const k = e.target.dataset && e.target.dataset.n; if (!k) return; const t = e.target.value.trim(), [a, b] = LIM[k], n = /^\d+$/.test(t) ? +t : NaN; if (n >= a && n <= b) { if (n !== s[k]) { s[k] = n; chg(); } } else if (end && !isNaN(n)) { s[k] = clamp(n, a, b); chg(); } if (end) e.target.value = s[k]; };
   let fresh = false; host.oninput = (e) => enter(e); host.onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
   host.addEventListener('focusout', (e) => enter(e, true)); host.addEventListener('focusin', (e) => { if (e.target.dataset.n) { fresh = true; e.target.select(); } });
   host.onclick = (e) => {
     if (fresh && e.target.dataset.n) e.target.select(); fresh = false; const c = (q) => e.target.closest(q); let b;
     if ((b = c('[data-k] button'))) put(b.parentNode.dataset.k, b.dataset.v); else if ((b = c('[data-tg]'))) put(b.dataset.tg, !s[b.dataset.tg]); else if ((b = c('[data-st]'))) { const v = s.sw + +b.dataset.st; if (v >= 0 && v <= 40) put('sw', v); }
     else if (c('[data-sizes]')) after(() => drop(host.querySelector('[data-n=fs]').parentNode, SIZES, SIZES.indexOf(s.fs), { w: 0, near: 9 }, (i) => put('fs', SIZES[i])));
-    else if ((b = c('[data-col]'))) { const k = b.dataset.col, [t, d] = COLS[k]; after(() => colorPop(host.querySelector(`[data-col=${k}]`), T(t), s[k], d, (v) => put(k, v))); }
+    else if ((b = c('[data-col]'))) { const k = b.dataset.col, txt = k === 'color'; after(() => colorPop(host.querySelector(`[data-col=${k}]`), T(txt ? 'Màu chữ' : 'Màu viền'), s[k], txt ? '#ffffff' : '#000000', (v) => put(k, v))); }
   };
 }
 function colorPop(an, t, now, df, cb) {

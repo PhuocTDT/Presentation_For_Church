@@ -4,7 +4,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 ## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
 
-**Android (`mobile/`, bản thử 0.2.8)**
+**Android (`mobile/`, bản thử 0.2.9)**
 
 - Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
 - Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
@@ -17,10 +17,11 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
   - Chiếu: nút Live (chiếu mà Preview đứng yên); bài không có nền riêng giữ nền đang chiếu; chạm đúp một ảnh trong Media đổi nền Live ngay.
   - Phím rời, bút bấm (`mobile/www/keys.js`): Space, mũi tên, Esc chỉ bật Clear, các phím Ctrl của desktop; bảng phím ở Cài đặt → Phím tắt.
   - Tìm bài dùng nguyên bộ tìm của desktop (Jesus ra Giê-xu, tìm theo số bài, đánh số và xếp theo tên); chạm đúp một bài để thêm vào Schedule.
-  - Style: lề ngoài, lề trong, khung sau chữ, căn đều; mẫu đổi tên, nhân đôi, đặt làm mặc định; đưa kiểu mặc định về ban đầu.
+  - Mẫu Style: đổi tên, nhân đôi, đặt làm mặc định (menu Xem); đưa kiểu chữ mặc định về ban đầu (Cài đặt). Hộp Style giữ bản đơn giản.
   - YouTube, video: tua 10 giây, tắt tiếng, đổi hình/tiếng ngay lúc xem thử hoặc đang chiếu; Go Live phát từ chỗ đang xem thử. Sửa lỗi đổi sang Chỉ tiếng mà TV vẫn phát video.
   - Kênh Band: chọn nhiều ảnh hợp âm để xóa, xóa tất cả, hỏi lại trước khi xóa, mời ra hoặc chặn; lý do khi từ chối bài mới; liên hệ hỗ trợ. Xếp lại thứ tự bản Kinh Thánh. Cỡ chữ OBS tới 250.
 - Điều khiển video ở khung Live gọn lại: ảnh, tên bài, nút Dừng; lùi/tới 10 giây, phát, thanh tua và tắt tiếng chung một hàng. Bỏ thanh âm lượng, chỉnh ở máy hoặc TV.
+- Thả Media lên bất kỳ chỗ nào của một bài trong Schedule đều hỏi Thêm vào Schedule hay Đặt làm nền (trước đây sát mép thì tự thêm). Mỗi bài một nền: thả vào Preview, Live chỉ đổi nền bài đó, không còn lúc thành nền chung.
 - Tải media từ cloud có thanh tiến độ, số file, dung lượng, tốc độ; đóng Cài đặt vẫn thấy tiến độ trên thanh menu.
 - Điện thoại (màn thấp hơn 540 điểm): cả giao diện thu nhỏ theo tỉ lệ và chạy toàn màn hình, vuốt từ mép để hiện thanh hệ thống. Trước đó WebView bỏ qua `viewport.js` vì thiếu `setUseWideViewPort`.
 - Ảnh, video nền nằm trên R2: Cài đặt → Media và font → Tải toàn bộ. Cần đăng nhập tài khoản hội thánh, dừng và tải tiếp được. Phía server: `GET /media-pack` trong `cloud/worker/` và `upload-media-pack.mjs` (rớt mạng thì tự thử lại, chạy lại là tải tiếp); phải tạo bucket `church-media-pack` trước khi deploy. Test: `test/media-pack.test.mjs`.
