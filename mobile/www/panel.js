@@ -135,9 +135,11 @@ const rSeg = () => $$('.seg[data-seg]').forEach((s) => s.querySelectorAll('butto
 function all() { rList(); rPrev(); rLive(); rMedia(); rSeg(); }
 
 $('#list').onclick = (e) => { const d = e.target.closest('.it'); if (!d) return; const it = byKey(d.dataset.id), m = e.target.closest('[data-more]'); if (m) return itemMenu(it, m); if (!same(sel, it.scheduleId)) { sel = it.scheduleId; ps = onAir(it) ? live.i : 0; rList(); rPrev(); } };
-$('#p-body').onclick = (e) => { const b = e.target.closest('.sl'); if (b) { ps = +b.dataset.i; rPrev(); } };
+// chạm một lần: chọn slide; chạm đúp cùng một slide: chiếu. Tự đếm vì khung được vẽ lại sau mỗi lần chạm.
+let tapped = null;
+$('#p-body').onclick = (e) => { const b = e.target.closest('.sl'); if (!b) return; const i = +b.dataset.i, t = tapped; tapped = { sel, i, at: e.timeStamp }; if (t && same(t.sel, sel) && t.i === i && e.timeStamp - t.at < 400) { tapped = null; ps = i; goPreview(); } else { ps = i; rPrev(); } };
 $('#l-body').onclick = (e) => { const p = e.target.closest('[data-pl]'), b = e.target.closest('.sl'); if (p) { if (p.dataset.pl === 'stop') stopLive(); else togglePlay(); } else if (b) liveSlide(+b.dataset.i); };
-$('#go').onclick = () => goLive(cur(), ps); $('#clr').onclick = clear; $('#scr').onclick = () => setTv(!tv.on);
+$('#go').onclick = goPreview; $('#clr').onclick = clear; $('#scr').onclick = () => setTv(!tv.on);
 $$('.seg[data-seg]').forEach((s) => { s.onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(s.dataset.seg, b.dataset.m); }; });
 function setMode(k, m) { opt.mode = { ...opt.mode, [k]: m }; saveOpt(); rSeg(); if (k === 'p') rPrev(); else rLive(); }
 $('#strip').onscroll = arrows; const page = (d) => () => { const s = $('#strip'); s.scrollBy({ left: d * s.clientWidth * 0.8, behavior: 'smooth' }); }; $('#ml').onclick = page(-1); $('#mr').onclick = page(1);

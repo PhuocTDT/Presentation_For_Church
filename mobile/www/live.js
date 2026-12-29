@@ -41,6 +41,11 @@ function goLive(it, i) {
   saveLive(); rList(); rPrev(); rLive();
   if (!onTvPlayer(it) && !audioOnly(it)) { if (!tv.connected) toast('Chưa có TV: nội dung sẽ hiện khi cắm cáp HDMI'); else if (!tv.on) toast('Screen Live đang tắt, TV chưa hiện gì', 'Bật', () => setTv(true)); }
 }
+// Đưa mục ở Preview lên Live rồi mở sẵn mục kế tiếp ở Preview (như bản desktop). Mục cuối, hoặc chưa chiếu được, thì đứng yên.
+function goPreview() {
+  const it = cur(), n = items[items.indexOf(it) + 1]; goLive(it, ps); if (!it || !n || !live || live.it !== it || onTvPlayer(it) && !tvOut()) return;
+  sel = n.scheduleId; ps = 0; rList(); rPrev(); $('#list .sel').scrollIntoView({ block: 'nearest' });
+}
 function liveSlide(i) { if (!live || i < 0 || i >= slidesOf(live.it).length) return; live.i = i; cleared = false; pushContent(); saveLive(); rLive(); }
 function videoClear(on) { if (live.it.type === 'video') ytSend({ action: on ? 'hide' : 'show' }); else ytSend({ action: on ? 'pause' : 'play' }); }
 function clear() { if (!live) return; cleared = !cleared; if (onTvPlayer(live.it)) videoClear(cleared); else pushContent(); saveLive(); rLive(); }

@@ -99,6 +99,17 @@ test('chiếu lời: chạm ở Preview không đổi TV, Go Live, chạm slide 
   await a.close();
 });
 
+test('chạm đúp slide ở Preview thì chiếu; chiếu xong Preview sang mục kế', { skip }, async () => {
+  const a = await open(), { page } = a, sel = () => a.ev(() => items.findIndex((x) => x.scheduleId === sel)), dbl = async (q) => { const p = await a.at(q); await page.touchscreen.tap(p.x, p.y); await page.touchscreen.tap(p.x, p.y); };
+  await page.tap('#p-body .sl >> nth=0'); await page.tap('#p-body .sl >> nth=1'); assert.equal(await a.lastText(), '', 'hai slide khác nhau không phải chạm đúp');
+  await page.waitForTimeout(450); await page.tap('#p-body .sl >> nth=1'); assert.equal(await a.lastText(), '', 'hai lần chạm cách xa cũng không');
+  await page.waitForTimeout(450); await dbl('#p-body .sl >> nth=1'); assert.equal(await a.lastText(), 'Ha-lê-lu-gia'); assert.equal(await sel(), 1);
+  assert.equal(await page.locator('#list .it.air').getAttribute('data-id'), String(await a.ev(() => items[0].scheduleId))); assert.match(await page.textContent('#p-body'), /Đời con đã mất/);
+  await page.tap('#go'); assert.equal(await a.lastText(), 'Đời con đã mất'); assert.equal(await sel(), 2);
+  await page.tap(a.row(5)); await page.tap('#go'); assert.equal(await sel(), 4, 'mục cuối thì đứng yên');
+  await a.say({ ev: 'tv', connected: false, on: true }); await page.tap(a.row(4)); await page.tap('#go'); assert.equal(await sel(), 3, 'không chiếu được thì không nhảy'); await a.close();
+});
+
 test('ảnh, video: lệnh gửi lên TV, phát tiếp sau khi cắm lại; không có TV thì không phát', { skip }, async () => {
   const a = await open(), { page } = a, yt = () => a.tv('youtube');
   await page.tap(a.row(5)); await page.tap('#go'); assert.deepEqual((await a.tv('content')).at(-1).media, { kind: 'image', url: '/media/nen.jpg' });
