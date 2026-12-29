@@ -40,6 +40,21 @@ test('MỌI chữ tiếng Việt tĩnh trong index.html (text node + title/place
   assert.deepEqual([...new Set(missing)], [], 'Thiếu bản dịch (thêm vào src/i18n/en.js):\n' + [...new Set(missing)].join('\n'));
 });
 
+// Chiều ngược lại: chữ viết sẵn bằng tiếng Anh trong index.html phải có trong src/i18n/vi.js, trừ tên sản phẩm giữ nguyên ở cả hai ngôn ngữ.
+const KEEP = new Set(['Presentation For Church', 'Chat', '✉️ Email', '💬 Zalo', '📘 Facebook', 'Schedule', 'Preview', 'Style', 'Go Live', 'Preview Output', 'Live', 'Screen Live', 'OBS', 'Clear', 'Media', 'YTB',
+  'Screen Monitor', 'MIRROR LIVE', 'GO LIVE · 0:00', 'CPU: 0%', 'YouTube', 'Tua video', 'Menu', 'Font', 'px', 'OK', 'English', 'Bible XML', 'Media & Band', 'Chung', 'Ctrl+Enter', 'Tab', '[Am]']);
+const FONTS = new Set(['Arial', 'Times New Roman', 'Tahoma', 'CMG Sans']);
+test('tiếng Việt: chữ tiếng Anh tĩnh trong index.html đều có bản tiếng Việt hoặc là tên giữ nguyên', () => {
+  const V = require(path.join(ROOT, 'src/i18n/vi.js')), missing = new Set();
+  // bỏ biểu tượng Material Symbols (tên biểu tượng là chữ thường) và tên font trong ô chọn font
+  const html2 = body.replace(/<(span|i)[^>]*material-symbols[^>]*>[^<]*<\/\1>/g, '').replace(/<option[^>]*font-family[^>]*>[^<]*<\/option>/g, '').replace(/&times;|<select[^>]*id="font-family"[\s\S]*?<\/select>/g, '').replace(/<optgroup[\s\S]*?<\/optgroup>/g, '');
+  const check = (raw) => { const t = norm(raw); if (/[A-Za-z]{2}/.test(t) && !FONTS.has(t) && !VI.test(t) && !KEEP.has(t) && !Object.hasOwn(V.DICT, t)) missing.add(t); };
+  for (const m of html2.matchAll(/>([^<>]+)</g)) check(m[1]);
+  for (const m of body.matchAll(/\b(?:title|placeholder|aria-label|alt)="([^"]+)"/g)) check(m[1]);
+  assert.deepEqual([...missing], [], 'Thêm vào src/i18n/vi.js, hoặc vào KEEP nếu là tên sản phẩm');
+  for (const [k, v] of Object.entries(V.DICT)) { assert.equal(k, norm(k)); assert.ok(v.trim()); assert.ok(!Object.hasOwn(V.DICT, v) || V.DICT[v] === v, 'dịch hai lần: ' + v); }
+});
+
 test('tab Giao diện/ngôn ngữ: các chuỗi do JS dựng (tên skin, mô tả, kiểu header) có bản dịch', () => {
   for (const vi of ['Cổ điển', 'GỐC', 'SÁNG', 'TỐI', 'NHIỀU MÀU', 'TỐI · MÀU', 'Đậm', 'Đặc', 'Sáng', 'Vạch', 'Giao diện hiện tại của ứng dụng',
     'Ngôn ngữ', 'Chung', 'Hủy', 'Huỷ', 'Xóa', 'Xoá', 'Lưu', 'Đóng', 'Bắt đầu', 'Dừng']) assert.ok(translatable(vi), 'thiếu: ' + vi);

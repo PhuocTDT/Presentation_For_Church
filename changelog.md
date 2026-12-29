@@ -2,14 +2,98 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
-## [Chưa phát hành] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
+## [3.6.0] - 2026-12-29 - Bản Android, Clear giữ nguyên, thư viện nhanh hơn
+
+- Bản phát hành gồm các mục `[3.6.0]` bên dưới và toàn bộ `[3.5.0]` (3.5.0 chỉ có bản nháp, chưa đăng).
+- Bỏ nút **Live** ở khung Live, chỉ còn **Go Live**. Phím Ctrl+Enter vẫn chiếu slide đang xem mà Preview đứng yên.
+- **Clear** giữ nguyên cả khi Go Live hay Ctrl+Enter; chữ chỉ hiện lại khi bấm Clear lần nữa. Test: `test/live-clear.e2e.mjs`.
+- `.github/workflows/release.yml` build thêm APK Android đã ký, không kèm bài hát và Kinh Thánh, đính vào release nháp. Phiên bản Android lấy từ `package.json`.
+
+## [3.6.0] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
+
+**Android (`mobile/`, bản thử 0.2.13)**
+
+- Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
+- Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
+- Thư viện bài hát, Kinh Thánh, trình soạn bài của desktop, Style và mẫu, tìm và thay thế, font riêng, Kênh Band (chat, báo hiệu, setlist, ảnh hợp âm, người trong phòng, đổi mật khẩu phòng).
+- Nhập/xuất cùng định dạng với desktop: bài hát `.txt/.docx/.json`, Kinh Thánh Zefania XML, Schedule `.bcsch`; sao lưu và khôi phục toàn bộ.
+- Màn hình khởi động riêng.
+- APK kèm sẵn 269 bài hát và 4 bản Kinh Thánh, nạp một lần ở lần mở đầu; thứ đã xóa không tự quay lại. Build không kèm: `-PkhongKemNoiDung`. Bản desktop vẫn không kèm nội dung.
+- Chạm đúp slide ở Preview để chiếu; mục vừa lên Live thì Preview tự mở mục kế tiếp, như bản desktop.
+- Đối chiếu toàn bộ với desktop và bù phần thiếu:
+  - Chiếu: menu Chiếu hoặc Ctrl+Enter chiếu mà Preview đứng yên (đã bỏ nút Live, chỉ còn Go Live); bài không có nền riêng giữ nền đang chiếu; chạm đúp một ảnh trong Media đổi nền Live ngay.
+  - Phím rời, bút bấm (`mobile/www/keys.js`): Space, mũi tên, Esc chỉ bật Clear, các phím Ctrl của desktop; bảng phím ở Cài đặt → Phím tắt.
+  - Tìm bài dùng nguyên bộ tìm của desktop (Jesus ra Giê-xu, tìm theo số bài, đánh số và xếp theo tên); chạm đúp một bài để thêm vào Schedule.
+  - Mẫu Style: đổi tên, nhân đôi, đặt làm mặc định (menu Xem); đưa kiểu chữ mặc định về ban đầu (Cài đặt). Hộp Style giữ bản đơn giản.
+  - YouTube, video: tua 10 giây, tắt tiếng, đổi hình/tiếng ngay lúc xem thử hoặc đang chiếu; Go Live phát từ chỗ đang xem thử. Sửa lỗi đổi sang Chỉ tiếng mà TV vẫn phát video.
+  - Kênh Band: chọn nhiều ảnh hợp âm để xóa, xóa tất cả, hỏi lại trước khi xóa, mời ra hoặc chặn; lý do khi từ chối bài mới; liên hệ hỗ trợ. Xếp lại thứ tự bản Kinh Thánh. Cỡ chữ OBS tới 250.
+- Điều khiển video ở khung Live gọn lại: ảnh, tên bài, nút Dừng; lùi/tới 10 giây, phát, thanh tua và tắt tiếng chung một hàng. Bỏ thanh âm lượng, chỉnh ở máy hoặc TV.
+- Thả Media lên bất kỳ chỗ nào của một bài trong Schedule đều hỏi Thêm vào Schedule hay Đặt làm nền (trước đây sát mép thì tự thêm). Mỗi bài một nền: thả vào Preview, Live chỉ đổi nền bài đó, không còn lúc thành nền chung.
+- Hộp Thêm vào Schedule: ô chọn bản dịch Kinh Thánh nằm cùng hàng với hai tab, ô tìm rộng hơn.
+- Dạng Text: khung monitor dưới Preview và Live nhỏ lại và tính theo tỉ lệ (cao 16% khung chứa, hình 16:9) trên cả điện thoại lẫn máy tính bảng, nhường chỗ cho lời.
+- Máy tính bảng ngang khoảng 1024 điểm: nút Dừng và tắt tiếng của video không còn bị khuất mép phải (thanh tua xuống hàng riêng khi khung hẹp).
+- Clear giữ nguyên khi đổi slide, đổi bài, Go Live, đổi nền; chữ chỉ hiện lại khi tắt Clear (trước đây đổi slide hoặc Go Live là chữ tự hiện).
+- Tải media từ cloud có thanh tiến độ, số file, dung lượng, tốc độ; đóng Cài đặt vẫn thấy tiến độ trên thanh menu.
+- Điện thoại (màn thấp hơn 540 điểm): cả giao diện thu nhỏ theo tỉ lệ và chạy toàn màn hình, vuốt từ mép để hiện thanh hệ thống. Trước đó WebView bỏ qua `viewport.js` vì thiếu `setUseWideViewPort`.
+- Ảnh, video nền nằm trên R2: Cài đặt → Media và font → Tải toàn bộ. Cần đăng nhập tài khoản hội thánh, dừng và tải tiếp được. Phía server: `GET /media-pack` trong `cloud/worker/` và `upload-media-pack.mjs` (rớt mạng thì tự thử lại, chạy lại là tải tiếp); phải tạo bucket `church-media-pack` trước khi deploy. Test: `test/media-pack.test.mjs`.
+- App luôn nằm ngang, lật máy chiều nào thì màn hình xoay theo chiều đó, kể cả khi máy đang khóa xoay.
+- Chưa có: tải video YouTube về máy, đẩy thư viện lên cloud, skin của desktop, tự đặt phím tắt.
+- Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
+
+**Co chữ (desktop, Android, `/setlist/`)**
+
+- Lời dài phải co mà hai bên còn trống (dòng dài nhất chưa tới 88% bề ngang khung) thì chữ nhỏ đi vừa đủ để bớt một dòng, tối đa 15%. Khoảng cách dòng luôn 1.4, bỏ việc giãn dòng để lấp khung (trước giãn tới 2.0, lời bị thưa). Trước đây lấy cỡ lớn nhất rồi chia đều nên ra 4 dòng hẹp thay vì 3 dòng rộng. Câu không bớt dòng được thì chữ nằm lại dòng trên khi còn chỗ, chỉ chia đều khi dòng cuối sẽ còn trơ một hai chữ. `src/editor/text-fit.js` và bản sao `comm/setlist/text-fit.js`. Test: `test/mobile-panel.e2e.mjs`.
+
+**Ngôn ngữ (desktop)**
+
+- Chọn tiếng Việt thì trình soạn bài, bảng màu, menu trên cùng không còn chữ Anh (từ điển mới `src/i18n/vi.js`); chọn tiếng Anh thì bổ sung khoảng 190 chữ còn sót tiếng Việt. Tên các vùng (Schedule, Preview, Live, Media…) giữ nguyên ở cả hai.
+- Bảng tên sách Kinh Thánh chuyển từ `main.js` sang `src/bible-names.js` để bản Android dùng chung.
+- Test: `test/i18n.test.mjs` bắt thêm chữ Anh tĩnh chưa dịch.
+
+## [3.6.0] 2026-12-29 - Màu lệnh xóa và màu nhãn slide
+
+- "Xóa khỏi Schedule" có màu đỏ như lệnh Delete, ở giao diện Cổ điển và mọi skin (trước đây là màu chữ thường). Test: `test/schedule-menu.e2e.mjs`.
+- Edit Song: slide có nhãn (Verse, Điệp khúc, Bridge, Kết…) có màu nhãn phủ cả đầu thẻ, chữ trắng, giống Preview/Live; xóa nhãn thì màu trở về bình thường. Test: `test/ui-skin.e2e.mjs`.
+- Font Oswald không còn bị co quá nhỏ khi chiếu (câu ngắn cỡ 72 từng chỉ còn 32); áp dụng cho Preview, Screen Monitor, Screen Live, trang `/setlist/` và app Android. Trang `/setlist/` cần deploy lại `cloud/worker/`. Test: `test/bible-fit.e2e.mjs`.
+- Dấu của chữ hoa ở dòng đầu (Ế, Ộ, Ẵ…) không còn bị Screen Live cắt mất phần đỉnh, rõ nhất ở font Oswald.
+- Lưu Cài đặt sau khi vừa gỡ mục đang xem trước khỏi Schedule không còn báo lỗi và bỏ dở giữa chừng.
+
+## [3.6.0] 2026-12-28 - Library và Media nhẹ hơn
+
+- Tìm trong Library nhanh hơn khoảng 10 lần (269 bài: từ 400–470 ms còn 24–52 ms mỗi lần, đo trên máy test). Kết quả tìm không đổi (so 20 từ khóa với bản cũ).
+- Library vẽ 60 mục đầu, cuộn gần tới cuối thì vẽ tiếp. Đổi từ khóa thì về đầu danh sách.
+- Tab Media chỉ nạp ảnh/video của ô đang nằm trong hoặc gần khung nhìn; video cuộn đi xa được nhả ra.
+- Tựa bài dài trong Library luôn một dòng, cắt "…" theo bề rộng cột; rê chuột thấy tên đầy đủ (trước đây cắt theo 9 từ nên vẫn có bài rớt hai dòng).
+- Test: `test/library-media-lazy.e2e.mjs`, `test/library-title.e2e.mjs`.
+
+## [3.6.0] 2026-12-28 - Bản Android thử nghiệm
+
+- Thêm `mobile/`: app Android dùng máy tính bảng làm bảng điều khiển, chiếu ra TV qua HDMI bằng chính `live.html`. Có: danh sách lời/ảnh/video/YouTube (thêm, sửa, nhân đôi, sắp xếp, xóa có hoàn tác), GO LIVE, tiến/lùi, Clear, nền, phụ đề OBS qua Wi-Fi. Chưa có: thư viện bài hát, Kinh Thánh, nhập/xuất với desktop, Kênh Band.
+- Đang tìm kiếm mà chạm ra ngoài: chỉ đóng bàn phím, không chọn hay chiếu mục bên dưới.
+- Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
+
+## [3.6.0] 2026-12-28 - Dọn repo, gom địa chỉ viết cứng
+
+- Địa chỉ dịch vụ và liên hệ hỗ trợ chỉ còn khai báo ở `src/app-config.js` (app) và `website/config.js` (3 trang web); trước đây lặp lại ở 9 file. `test/app-config.test.mjs` chặn viết cứng trở lại.
+- Relay đọc cấu hình Cognito từ `[vars]` trong `cloud/worker/wrangler.toml` thay vì ghi trong mã; thiếu cấu hình thì từ chối đăng nhập.
+- Xóa file không còn dùng: `swot_architecture_analysis.md`, `website/assets/images/app-icon.png`, `app-icon.jpg`; bỏ dòng `cloudflared` cũ trong `.gitignore`.
+- **Deploy lại** `cloud/worker/` và `cloud/website/` để nhận thay đổi.
+
+## [3.6.0] 2026-12-28 - Chữ tự co luôn lấp đầy khung
+
+- Trước đây bài hát bị ép về tối đa 5 dòng nên chữ co nhỏ dù khung còn trống; Kinh Thánh và bài hát cũng để hở khi chữ vừa nhảy dòng. Nay `src/editor/text-fit.js` bỏ giới hạn số dòng, lấy cỡ lớn nhất còn vừa, chia câu dài thành các dòng đều nhau, rồi giãn dòng (tối đa 2.0) để lấp phần còn lại. Chữ ngắn vẫn giữ đúng cỡ đã đặt.
+- Khung chữ kéo tay xuống thấp: chữ co lại thay vì tràn khỏi đáy màn chiếu.
+- Bỏ cờ `paragraph` trong gói gửi Screen Live (không còn cần).
+- Trang `/setlist/` dùng cùng thuật toán (`comm/setlist/text-fit.js`, bản sao). **Cần `npx wrangler deploy` ở `cloud/worker/`** để trang web nhận.
+
+## [3.6.0] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
 
 - Rà 286 bài, sửa 143 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
 - Sửa thêm theo người dùng xác nhận: "Trời chang nắng", "Hiển vinh", bổ sung hai câu hát bị cụt.
 - Theo yêu cầu người dùng: bỏ nhãn đoạn (Verse, Chorus, Bridge, Điệp khúc, ĐK); ghi số lần lặp thống nhất kiểu `(x2)`; xóa 12 bản trùng và 5 bản rút gọn (286 → 269 bài).
 - Các bản khác lời của cùng một bài và các liên khúc vẫn giữ. File này không nằm trong bản phát hành.
 
-## [Chưa phát hành] 2026-12-23 - Phát hành bằng GitHub Actions
+## [3.6.0] 2026-12-23 - Phát hành bằng GitHub Actions
 
 - Thêm `.github/workflows/release.yml` (bấm tay, chỉ từ `main`): build Setup + Portable trên Windows, chạy unit test, tạo release **nháp** với ghi chú lấy từ `docs/release-notes/v<phiên bản>.md`.
 

@@ -495,23 +495,15 @@
 
   function fitText() {
     var box = $('pvBox'), text = $('pvText'), st = pv.style;
-    var base = st.fontSize, size = base, min = Math.max(8, Math.min(base, 10));
     var fam = safeFamily(st.fontFamily);
     text.style.fontFamily = '"' + fam + '", "CMG Sans", sans-serif';
     text.style.color = st.color;
     text.style.textAlign = st.textAlign;
-    text.style.webkitTextStroke = st.textStrokeWidth + 'px ' + st.textStrokeColor;
     box.style.top = ''; box.style.bottom = ''; box.style.transform = '';
     if (st.verticalAlign === 'top') box.style.top = '43px';
     else if (st.verticalAlign === 'bottom') box.style.bottom = '43px';
     else { box.style.top = '50%'; box.style.transform = 'translateY(-50%)'; }
-    // Vòng giảm cỡ chữ y hệt live.html: giảm 1px tới khi vừa khung 864x454 (stroke co theo).
-    for (;;) {
-      text.style.fontSize = size + 'px';
-      text.style.webkitTextStroke = Math.round(st.textStrokeWidth * size / base) + 'px ' + st.textStrokeColor;
-      if (box.scrollHeight <= 454 || size <= min) break;
-      size -= 1;
-    }
+    TextFit.fit(text, box, { fontSize: st.fontSize, strokeWidth: st.textStrokeWidth, strokeColor: st.textStrokeColor });   // cùng thuật toán với màn chiếu
   }
   function scaleStage() {
     var stage = $('pvStage');

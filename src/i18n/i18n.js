@@ -2,14 +2,16 @@
    Cách làm: văn bản gốc trong index.html/JS vẫn là tiếng Việt. Khi chọn "en", bộ máy dịch TRỰC TIẾP trên DOM:
    tra từ điển (src/i18n/en.js) theo nguyên văn tiếng Việt cho text node + thuộc tính title/placeholder/aria-label/alt,
    rồi theo dõi DOM (MutationObserver) để dịch cả nội dung do JS dựng động. Đổi về "vi" thì khôi phục nguyên văn.
+   Một ít chữ gốc trong mã là tiếng Anh (nút của hộp soạn bài, bảng màu, hoạt ảnh…): khi chọn "vi" chúng được dịch sang tiếng Việt
+   theo đúng cách trên, bằng từ điển src/i18n/vi.js. Tên sản phẩm (Schedule, Preview, Live, Style, Media…) giữ nguyên ở cả hai ngôn ngữ.
    KHÔNG dịch nội dung người dùng: lời bài hát, tên bài, thẻ slide, tin nhắn của band, ô nhập. */
 (function (global) {
   'use strict';
-  var dict = {}, rules = [], byId = {};
+  var packs = { en: { dict: {}, rules: [], byId: {} }, vi: { dict: {}, rules: [], byId: {} } };
   var lang = 'vi';
   var observer = null;
   // Vùng chứa nội dung của NGƯỜI DÙNG/dữ liệu — không bao giờ dịch.
-  var SKIP = 'script,style,textarea,input,[contenteditable="true"],[data-no-i18n],#lyrics-editor-container,' +
+  var SKIP = 'script,style,textarea,input,[contenteditable="true"],[data-no-i18n],#lyrics-editor-container .lyrics-slide-content,' +
     '#preview-slides-container,#live-slides-container,tr[data-library-key],[data-schedule-item],.text-layer-box,' +
     '.bp-msg:not(.sys),.bp-sl-sub,#bpOnlineList,#song-title-input,.se-slide-text';
   // Thuộc tính title/placeholder/aria-label là chữ GIAO DIỆN kể cả trên <input>/<textarea> → chỉ loại các vùng chứa nội dung người dùng.
@@ -18,29 +20,34 @@
 
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
 
-  function lookup(key, el) {
+  function find(key, el) {
     if (!key) return null;
-    var id = el && el.id;
-    if (id && Object.prototype.hasOwnProperty.call(byId, id) && Object.prototype.hasOwnProperty.call(dict, key)) return byId[id];
-    if (Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
-    for (var i = 0; i < rules.length; i++) {
-      var m = key.match(rules[i].re);
-      if (m) return key.replace(rules[i].re, rules[i].to);
+    var P = packs[lang], id = el && el.id;
+    if (id && Object.prototype.hasOwnProperty.call(P.byId, id) && Object.prototype.hasOwnProperty.call(P.dict, key)) return P.byId[id];
+    if (Object.prototype.hasOwnProperty.call(P.dict, key)) return P.dict[key];
+    for (var i = 0; i < P.rules.length; i++) {
+      var m = key.match(P.rules[i].re);
+      if (m) return key.replace(P.rules[i].re, P.rules[i].to);
     }
     return null;
+  }
+  // Thông báo nhiều dòng: thử cả khối trước, không có thì dịch từng dòng (giữ nguyên chỗ xuống dòng).
+  function lookup(text, el) {
+    var out = find(norm(text), el);
+    if (out != null || !/\S\s*\n\s*\S/.test(text)) return out;
+    var hit = false, lines = String(text).trim().split('\n').map(function (l) { var o = find(norm(l), el); if (o == null) return l; hit = true; return o; });
+    return hit ? lines.join('\n') : null;
   }
 
   function skipped(el) { return !el || (el.closest && el.closest(SKIP)); }
 
   // ---- text node ----
   function tx(node) {
-    if (lang !== 'en') return;
     var v = node.nodeValue;
     if (node.__en !== undefined && v === node.__en) return;            // chính là bản dịch ta vừa ghi
     var parent = node.parentElement;
     if (!parent || skipped(parent)) { delete node.__vi; delete node.__en; return; }
-    var key = norm(v);
-    var out = lookup(key, parent);
+    var out = lookup(v, parent);
     if (out == null) { delete node.__vi; delete node.__en; return; }
     node.__vi = v;
     node.__en = v.match(/^\s*/)[0] + out + v.match(/\s*$/)[0];
@@ -49,13 +56,13 @@
 
   // ---- thuộc tính ----
   function at(el, name) {
-    if (lang !== 'en' || !el.getAttribute) return;
+    if (!el.getAttribute) return;
     var v = el.getAttribute(name);
     if (v == null) return;
     var st = el.__i18nA || (el.__i18nA = {});
     if (st[name] && st[name].en === v) return;
     if (el.closest && el.closest(SKIP_ATTR)) { delete st[name]; return; }
-    var out = lookup(norm(v), el);
+    var out = lookup(v, el);
     if (out == null) { delete st[name]; return; }
     st[name] = { vi: v, en: out };
     el.setAttribute(name, out);
@@ -106,26 +113,31 @@
 
   var API = {
     get lang() { return lang; },
-    // Đăng ký từ điển cho một ngôn ngữ (hiện chỉ 'en'); gọi trước hoặc sau set() đều được.
+    // Đăng ký từ điển cho một ngôn ngữ; gọi trước hoặc sau set() đều được.
     register: function (pack) {
-      if (!pack || pack.lang !== 'en') return;
-      dict = pack.dict || {}; byId = pack.byId || {};
-      rules = (pack.rules || []).map(function (r) { return { re: new RegExp(r[0]), to: r[1] }; });
-      if (lang === 'en') walk(document.body);
+      if (!pack || !packs[pack.lang]) return;
+      packs[pack.lang] = { dict: {}, rules: [], byId: pack.byId || {} };
+      API.extend(pack);
+    },
+    // Ghép thêm vào từ điển đã có (app Android dùng chung từ điển này rồi thêm chữ riêng của nó).
+    extend: function (pack) {
+      var P = packs[pack.lang];
+      P.dict = Object.assign({}, P.dict, pack.dict);
+      P.rules = P.rules.concat((pack.rules || []).map(function (r) { return { re: new RegExp(r[0]), to: r[1] }; }));
+      if (pack.lang === lang && document.body) { walk(document.body); startObserver(); }
     },
     set: function (l) {
       l = l === 'en' ? 'en' : 'vi';
       document.documentElement.setAttribute('lang', l);   // luôn đúng ngôn ngữ đang dùng (index.html gốc ghi sẵn lang="en")
-      if (l === lang && (l === 'vi' || observer)) return;
+      if (l === lang && observer) return;
+      stopObserver(); restore(document.body);
       lang = l;
-      if (l === 'en') { walk(document.body); startObserver(); }
-      else { stopObserver(); restore(document.body); }
+      walk(document.body); startObserver();
       try { global.dispatchEvent(new CustomEvent('i18n-change', { detail: { lang: l } })); } catch (e) { /* bỏ qua */ }
     },
     // Dịch một chuỗi tiếng Việt do JS tự dựng (không đi qua DOM); không có bản dịch → trả nguyên văn.
     t: function (vi) {
-      if (lang !== 'en') return vi;
-      var out = lookup(norm(vi), null);
+      var out = lookup(vi, null);
       return out == null ? vi : out;
     }
   };

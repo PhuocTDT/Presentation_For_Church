@@ -13,7 +13,7 @@
 - Là modal chỉnh sửa bài hát (file `edit-song.html` cũ đã xóa). Thanh công cụ có Text Color và Background Color dùng chung một bảng màu kiểu Office (`src/editor/color-picker.js`: Automatic → Theme → Standard → Custom → More Colors; Custom nằm ngay dưới Standard). Khung xem trước có tiêu đề "Preview · Live Preview", chip nền và nút toàn màn hình; chân hộp có Help & Tips; mỗi thẻ lời có biểu tượng mắt mở panel Text/Background/Animation (`src/editor/seg-panel.js`; phạm vi = vùng chữ đang tô chọn, không tô = cả thẻ). Các nút B/I/U, font, cỡ, màu chữ, màu nền ở thanh công cụ áp cho vùng tô chọn nếu có (chip "Vùng chọn: …" hiện ở cuối thanh công cụ), không thì cho cả bài. Chân hộp có Undo/Redo (Ctrl+Z / Ctrl+Y trong ô lời). Nền gồm 5 kiểu (brush, brush khô, giấy xé, dải bo tròn, marker), mỗi kiểu có màu, độ mờ, đệm, xoay, tỉ lệ, vị trí, lớp trước/sau; có thể xếp nhiều lớp. Kinh Thánh không có các tính năng này. Từ bản thiết kế lại, hộp này dùng phong cách **tối giản hiện đại, cùng ngôn ngữ với hộp Cài đặt** (không còn kiểu Windows cổ điển/Tahoma).
 - Toàn bộ phần trình bày nằm trong MỘT khối `<style id="song-editor-redesign">` ở cuối `<head>` của `index.html`, mọi luật có tiền tố `#song-editor-modal`; token màu `--se-*` khớp với `--stg-*` của hộp Cài đặt (accent `#5048e5`, nền `#f6f6f8`, viền `#dcdce6`).
 - **Màu phẳng, không gradient.** Thanh tiêu đề nền trắng + viền mảnh; nút OK là nút chính (màu accent đặc), Apply/Cancel phụ.
-- Hộp luôn nền sáng (như trước): JS đặt vài màu inline giả định nền sáng (màu nhãn slide `getLabelColor`, `#color-indicator`).
+- Hộp luôn nền sáng (như trước): JS đặt vài màu inline giả định nền sáng (màu nhãn slide `getLabelColor`, `#color-indicator`). Thẻ có nhãn được tô màu nhãn cả đầu thẻ (`.has-label-color`, `--label-color`), chữ trắng, kể cả khi thẻ đang được sửa dưới skin.
 - Tab **Slides** (`setEditorTab`, `renderSlidesView`, các hàm `se*` trong `index.html`) vẽ hình thu nhỏ từ các thẻ ở `#lyrics-editor-container` bằng `applyStyleToElement`; **không ẩn khung Words bằng `display:none`** (xem `.se-pane-hidden`) vì `innerText` của phần tử không render mất dấu xuống dòng → hỏng `getLyricsFromEditor()`.
 - Khi sửa: giữ nguyên ID/lớp mà JS dùng; thanh tiêu đề phải là `div` đầu tiên của `.win-modal-container` (tay kéo); `.win-button` và `.toolbar-btn` dùng chung nơi khác nên chỉ override trong phạm vi `#song-editor-modal`.
 
@@ -39,12 +39,15 @@
 ## Ngôn ngữ giao diện (Việt / Anh)
 
 - Chọn ở **Cài đặt → Chung → Ngôn ngữ**: đổi thử ngay, "Lưu thay đổi" mới giữ, "Huỷ"/X khôi phục đúng nguyên văn; lưu ở `settings.json` (`language`).
-- Văn bản gốc trong `index.html`/JS **vẫn là tiếng Việt**. Khi chọn Anh, `src/i18n/i18n.js` dịch TRỰC TIẾP trên DOM: tra từ điển `src/i18n/en.js` theo nguyên văn tiếng Việt (text node + `title`/`placeholder`/`aria-label`/`alt`), rồi theo dõi DOM (MutationObserver) để dịch cả nội dung do JS dựng động. Đổi về Việt thì khôi phục nguyên văn; ở tiếng Việt bộ máy không chạy gì (chỉ đặt `<html lang>`).
+- Văn bản gốc trong `index.html`/JS **vẫn là tiếng Việt**. Khi chọn Anh, `src/i18n/i18n.js` dịch TRỰC TIẾP trên DOM: tra từ điển `src/i18n/en.js` theo nguyên văn tiếng Việt (text node + `title`/`placeholder`/`aria-label`/`alt`), rồi theo dõi DOM (MutationObserver) để dịch cả nội dung do JS dựng động. Đổi về Việt thì khôi phục nguyên văn.
+- Chữ gốc còn bằng tiếng Anh (trình soạn bài, bảng màu) dịch sang Việt bằng `src/i18n/vi.js`, nên bộ máy chạy cả khi chọn tiếng Việt. `test/i18n.test.mjs` bắt chữ Anh TĨNH chưa có bản dịch.
+- Tên giữ nguyên ở cả hai ngôn ngữ: Schedule, Preview, Live, Go Live, Screen Live, Clear, Style, Media, Slide, Text, OBS, Preview Output, Mirror Live, Screen Monitor, YTB.
 - **Thêm chữ giao diện mới → thêm vào `src/i18n/en.js`** (khóa = nguyên văn tiếng Việt, gom khoảng trắng; chuỗi có tham số dùng `RULES` regex khớp TOÀN CHUỖI; ngoại lệ theo `id` ở `BYID`). `test/i18n.test.mjs` bắt buộc mọi chữ tiếng Việt TĨNH trong `index.html` đều có bản dịch.
-- KHÔNG dịch nội dung người dùng: bộ máy bỏ qua `#lyrics-editor-container`, thẻ slide Preview/Live, hàng thư viện, hàng Schedule, tin nhắn band, `.text-layer-box`, `textarea`/`input` (giá trị), và mọi phần tử có `data-no-i18n`.
+- KHÔNG dịch nội dung người dùng: bộ máy bỏ qua `#lyrics-editor-container .lyrics-slide-content`, thẻ slide Preview/Live, hàng thư viện, hàng Schedule, tin nhắn band, `.text-layer-box`, `textarea`/`input` (giá trị), và mọi phần tử có `data-no-i18n`.
 - Chuỗi JS tự ghép từ nhiều mảnh (vd. "Đã nhập … bài") và tên sách Kinh Thánh KHÔNG nằm trong từ điển → vẫn tiếng Việt. Dùng `I18N.t('chuỗi việt')` khi cần dịch một chuỗi do JS tự dựng mà không đi qua DOM.
-- Menu hệ điều hành dịch ở `main.js` (`MENU_EN`/`translateMenuTemplate`), dựng lại khi đổi ngôn ngữ. Không áp dụng cho: màn Live, trang điện thoại `comm/`, website.
+- Menu hệ điều hành viết tiếng Việt, dịch ở `main.js` (`MENU_EN`/`translateMenuTemplate`), dựng lại khi đổi ngôn ngữ. Không áp dụng cho: màn Live, trang điện thoại `comm/`, website.
 - Tên ngôn ngữ trong ô chọn ("Tiếng Việt", "English") luôn hiện bằng chính ngôn ngữ đó.
+- Bản Android dùng chung hai từ điển này, chữ riêng nằm ở `mobile/www/en.js`; `test/mobile-panel.e2e.mjs` mở từng hộp ở cả hai ngôn ngữ và báo chữ sai.
 - Test: `test/i18n.test.mjs` (từ điển/menu), `test/i18n.e2e.mjs` (app thật).
 
 ## Virtual canvas

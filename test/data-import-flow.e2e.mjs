@@ -102,7 +102,7 @@ test('người dùng MỚI (không có gì): app mở sạch, Kinh Thánh trốn
     })()`);
     assert.ok(hint.headerImport, 'thiếu nút Import');
     // chuyển sang tab Bible (trống) → phải hiện hướng dẫn nhập + nút tải file mẫu
-    await app.ev("(function(){ var t = Array.from(document.querySelectorAll('button')).find(b => /^\\s*Bible\\s*$/i.test(b.textContent)); if (t) t.click(); return !!t; })()");
+    await app.ev("(function(){ var t = Array.from(document.querySelectorAll('button')).find(b => /^\\s*(Bible|Kinh Thánh)\\s*$/i.test(b.textContent)); if (t) t.click(); return !!t; })()");
     await new Promise((r) => setTimeout(r, 800));
     const bibleTab = await app.ev("document.querySelector('tbody') ? document.querySelector('tbody').innerText : ''");
     assert.match(bibleTab, /Chưa có bản dịch Kinh Thánh/, 'tab Bible trống phải hướng dẫn nhập: ' + bibleTab);

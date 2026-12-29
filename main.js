@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { pathToFileURL, fileURLToPath } = require('url');
+const APP_CONFIG = require('./src/app-config');
 const { validateItem, migrateItem } = require('./src/schema');
 const { createStore: createBandCommStore } = require('./src/band-comm/store');
 const { createOperatorAuthStore } = require('./src/band-comm/operator-auth');
@@ -85,7 +86,7 @@ const YtDownload = require('./src/youtube-download');
 let ytJob = null;   // video YouTube đang tải: { id, percent, stage, cancel }
 const { chooseLiveDisplay, windowedLiveBounds, displayKey } = require('./src/live-display');
 const { createObsServer, normalizeOptions: normalizeObsOptions } = require('./src/obs/server');
-const YT_EMBED_REFERER = 'https://worship-official.link/';
+const YT_EMBED_REFERER = APP_CONFIG.WEBSITE + '/';
 
 
 // CPU Usage helper
@@ -167,7 +168,7 @@ if (!app.isPackaged) {
 // Worker "band-identity" (cloud/identity/) — nơi DUY NHẤT giữ AWS credentials
 // cho đăng nhập Cognito trung tâm; main process gọi thẳng, không qua comm
 // server local (giống hệt cách comm/mobile/app.js gọi cho band member).
-const IDENTITY_API_BASE = 'https://identity.worship-official.link';
+const IDENTITY_API_BASE = APP_CONFIG.IDENTITY;
 
 // 2. Global State
 let userDataPath, songsFilePath, bibleFilePath, settingsFilePath, defaultMediaFolderPath, userBibleDataPath, bibleVersionRegistryPath, styleTemplatesPath, customFontsPath, customFontsDir;
@@ -196,68 +197,9 @@ function getBundledDataDirs() {
 }
 
 const bundledBibleDataPath = path.join(__dirname, 'data');
+const { bibleBookMap, bibleBookMapReverse, bibleBooksOrdered, bibleBooksOrderedVi, detectBibleLanguage, resolveBibleBookName } = require('./src/bible-names');
 const defaultBibleXmlName = 'Bible_Vietnamese_Version_1925.xml';
 const bibleMigrationMarkerPath = () => path.join(userBibleDataPath || userDataPath || app.getPath('userData'), '.bible-versions-migrated');
-
-// Bible book name mapping (English XML → Vietnamese)
-const bibleBookMap = {
-  "Genesis": "Sáng Thế Ký", "Exodus": "Xuất Ê-díp-tô Ký", "Leviticus": "Lê-vi Ký", "Numbers": "Dân Số Ký", "Deuteronomy": "Phục Truyền Luật Lệ Ký",
-  "Joshua": "Giô-suê", "Judges": "Các Quan Xét", "Ruth": "Ru-tơ", "1 Samuel": "1 Sa-mu-ên", "2 Samuel": "2 Sa-mu-ên",
-  "1 Kings": "1 Các Vua", "2 Kings": "2 Các Vua", "1 Chronicles": "1 Sử Ký", "2 Chronicles": "2 Sử Ký", "Ezra": "Ê-xơ-ra",
-  "Nehemiah": "Nê-hê-mi", "Esther": "Ê-xơ-tê", "Job": "Gióp", "Psalm": "Thi Thiên", "Psalms": "Thi Thiên", "Proverbs": "Châm Ngôn",
-  "Ecclesiastes": "Truyền Đạo", "Song of Solomon": "Nhã Ca", "Isaiah": "Ê-sai", "Jeremiah": "Giê-rê-mi", "Lamentations": "Ca Thương",
-  "Ezekiel": "Ê-xê-chi-ên", "Daniel": "Đa-ni-ên", "Hosea": "Ô-sê", "Joel": "Giô-ên", "Amos": "A-mốt",
-  "Obadiah": "Áp-đia", "Jonah": "Giô-na", "Micah": "Mi-chê", "Nahum": "Na-hum", "Habakkuk": "Ha-ba-cúc",
-  "Zephaniah": "Sô-phô-ni", "Haggai": "A-ghê", "Zechariah": "Xa-cha-ri", "Malachi": "Ma-la-chi", "Matthew": "Ma-thi-ơ",
-  "Mark": "Mác", "Luke": "Lu-ca", "John": "Giăng", "Acts": "Công Vụ Các Sứ Đồ", "Romans": "Rô-ma",
-  "1 Corinthians": "1 Cô-rinh-tô", "2 Corinthians": "2 Cô-rinh-tô", "Galatians": "Ga-la-ti", "Ephesians": "Ê-phê-sô", "Philippians": "Phi-líp",
-  "Colossians": "Cô-lô-se", "1 Thessalonians": "1 Tê-sa-lô-ni-ca", "2 Thessalonians": "2 Tê-sa-lô-ni-ca", "1 Timothy": "1 Ti-mô-thê", "2 Timothy": "2 Ti-mô-thê",
-  "Titus": "Tít", "Philemon": "Phi-lê-môn", "Hebrews": "Hê-bơ-rơ", "James": "Gia-cơ", "1 Peter": "1 Phi-e-rơ",
-  "2 Peter": "2 Phi-e-rơ", "1 John": "1 Giăng", "2 John": "2 Giăng", "3 John": "3 Giăng", "Jude": "Giu-đe",
-  "Revelation": "Khải Huyền"
-};
-
-const bibleBookMapReverse = Object.fromEntries(
-  Object.entries(bibleBookMap).map(([en, vi]) => [vi, en])
-);
-
-// Standard Bible books in order (1-66) for mapping numbers to names if needed
-const bibleBooksOrdered = [
-  "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel",
-  "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs",
-  "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos",
-  "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi", "Matthew",
-  "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians", "Philippians",
-  "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews", "James",
-  "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
-];
-
-const bibleBooksOrderedVi = bibleBooksOrdered.map(name => bibleBookMap[name] || name);
-
-function detectBibleLanguage(xmlData = '', xmlName = '') {
-  const sample = `${xmlName}\n${xmlData.slice(0, 2000)}`.toLowerCase();
-
-  if (/translation\s*=\s*["'][^"']*english|english niv|niv|esv|kjv/.test(sample)) return 'en';
-  if (/translation\s*=\s*["'][^"']*vietnamese|bpt|nvb|viet|thánh kinh|kinh thánh|ban đầu thượng đế|thượng đế/.test(sample)) return 'vi';
-  if (/bible_vietnamese|ban[_ -]?pho[_ -]?thong|ban[_ -]?dich[_ -]?moi|englishnivbible/i.test(xmlName)) {
-    return /englishnivbible/i.test(xmlName) ? 'en' : 'vi';
-  }
-
-  const hasVietnameseDiacritics = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(sample);
-  if (hasVietnameseDiacritics || /thượng đế|đức chúa trời|ban đầu|buổi chiều|buổi sáng|phúc âm/i.test(sample)) {
-    return 'vi';
-  }
-
-  const firstBookMatch = xmlData.match(/<(?:BIBLEBOOK|book)\s+[^>]*(?:bname|number)=['"]([^'"]+)['"]/i);
-  if (firstBookMatch) {
-    const bookRef = firstBookMatch[1];
-    if (bibleBookMap[bookRef]) return 'en';
-    if (bibleBookMapReverse[bookRef]) return 'vi';
-    if (/^\d+$/.test(bookRef)) return 'unknown';
-  }
-
-  return 'unknown';
-}
 
 function getBibleLanguageLabel(language) {
   if (language === 'en') return 'English';
@@ -268,25 +210,6 @@ function getBibleLanguageLabel(language) {
 function getBibleVersionDisplayName(fileName, language = 'unknown') {
   const baseName = path.basename(fileName).replace(/\.xml$/i, '').replace(/_/g, ' ').trim();
   return `${baseName} - ${getBibleLanguageLabel(language)}`;
-}
-
-function resolveBibleBookName(bookRef, language = 'unknown') {
-  if (/^\d+$/.test(String(bookRef))) {
-    const idx = parseInt(bookRef, 10) - 1;
-    if (language === 'en') return bibleBooksOrdered[idx] || `Book ${bookRef}`;
-    if (language === 'vi') return bibleBooksOrderedVi[idx] || `Sách ${bookRef}`;
-    return bibleBooksOrderedVi[idx] || bibleBooksOrdered[idx] || `Book ${bookRef}`;
-  }
-
-  if (language === 'en') {
-    return bookRef;
-  }
-
-  if (language === 'vi') {
-    return bibleBookMap[bookRef] || bookRef;
-  }
-
-  return bibleBookMap[bookRef] || bookRef;
 }
 
 // Electron mặc định lưu userData ở %APPDATA%\<appName> — LUÔN nằm ở ổ hệ
@@ -1931,6 +1854,8 @@ const MENU_EN = {
   'Đồng bộ thư viện từ bản cũ...': 'Sync library from an older version...', 'Thêm vào Schedule': 'Add to Schedule',
   'Bật/Tắt màn hình Live': 'Toggle Live window', 'Xóa màn hình Live': 'Clear Live screen', 'Cửa sổ mới': 'New Window',
   'Cài đặt...': 'Settings...', 'Thoát ứng dụng': 'Quit', 'Kênh Band (sidebar)': 'Band Channel (sidebar)', 'Trợ giúp': 'Help',
+  'Tệp': 'File', 'Sửa': 'Edit', 'Xem': 'View', 'Kênh Band': 'Channel', 'Hoàn tác': 'Undo', 'Làm lại': 'Redo', 'Cắt': 'Cut', 'Sao chép': 'Copy', 'Dán': 'Paste',
+  'Tải lại': 'Reload', 'Tải lại, bỏ bộ nhớ đệm': 'Force Reload', 'Công cụ cho lập trình viên': 'Toggle Developer Tools', 'Cỡ gốc': 'Actual Size', 'Phóng to': 'Zoom In', 'Thu nhỏ': 'Zoom Out',
   'Chính sách riêng tư': 'Privacy Policy', 'Liên hệ hỗ trợ': 'Contact Support'
 };
 function translateMenuTemplate(items, lang) {
@@ -1945,7 +1870,7 @@ function translateMenuTemplate(items, lang) {
 function setupMenu(win) {
   const template = [
     {
-      label: 'File',
+      label: 'Tệp',
       // Nhóm theo chức năng. Phím tắt và hành động giữ nguyên như trước; tên khớp bảng lệnh trong app.
       submenu: [
         // Lịch trình (Schedule)
@@ -1976,15 +1901,15 @@ function setupMenu(win) {
       ]
     },
     {
-      label: 'Edit',
-      submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }]
+      label: 'Sửa',
+      submenu: [{ role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' }, { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Sao chép' }, { role: 'paste', label: 'Dán' }]
     },
     {
-      label: 'View',
-      submenu: [{ role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }]
+      label: 'Xem',
+      submenu: [{ role: 'reload', label: 'Tải lại' }, { role: 'forceReload', label: 'Tải lại, bỏ bộ nhớ đệm' }, { role: 'toggleDevTools', label: 'Công cụ cho lập trình viên' }, { type: 'separator' }, { role: 'resetZoom', label: 'Cỡ gốc' }, { role: 'zoomIn', label: 'Phóng to' }, { role: 'zoomOut', label: 'Thu nhỏ' }]
     },
     {
-      label: 'Channel',
+      label: 'Kênh Band',
       submenu: [
         { label: 'Kênh Band (sidebar)', accelerator: 'CmdOrCtrl+Shift+B', click: () => {
           const targetWin = BrowserWindow.getFocusedWindow() || win || mainWindow;
@@ -1995,8 +1920,8 @@ function setupMenu(win) {
     {
       label: 'Trợ giúp',
       submenu: [
-        { label: 'Chính sách riêng tư', click: () => openExternalSafe('https://worship-official.link/privacy') },
-        { label: 'Liên hệ hỗ trợ', click: () => openExternalSafe('mailto:tdtp2005@gmail.com') }
+        { label: 'Chính sách riêng tư', click: () => openExternalSafe(APP_CONFIG.PRIVACY_URL) },
+        { label: 'Liên hệ hỗ trợ', click: () => openExternalSafe('mailto:' + APP_CONFIG.SUPPORT.email) }
       ]
     }
   ];
@@ -3729,7 +3654,7 @@ app.whenReady().then(() => {
     const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
     const dialogOptions = {
       title,
-      filters: [{ name: 'Song files', extensions: ['txt', 'docx', 'json'] }],
+      filters: [{ name: 'Bài hát / Songs', extensions: ['txt', 'docx', 'json'] }],
       properties: ['openFile', 'multiSelections']
     };
     const result = parent ? await dialog.showOpenDialog(parent, dialogOptions) : await dialog.showOpenDialog(dialogOptions);

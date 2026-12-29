@@ -4,7 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const IDENTITY_API_BASE = 'https://identity.worship-official.link';
+  const IDENTITY_API_BASE = window.SITE_CONFIG.IDENTITY_API;
   const OP_SESSION_KEY = 'kenhband_operator_session';
 
   // 1. Session & Auth Guard
@@ -246,8 +246,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Band URLs (Links always point to ?room=<code> without password)
-    const bandUrl = `https://channel.worship-official.link/m/?room=${encodeURIComponent(code)}`;
-    const compUrl = `https://channel.worship-official.link/setlist/?room=${encodeURIComponent(code)}`;
+    const bandUrl = `${window.SITE_CONFIG.CHANNEL}/m/?room=${encodeURIComponent(code)}`;
+    const compUrl = `${window.SITE_CONFIG.CHANNEL}/setlist/?room=${encodeURIComponent(code)}`;
 
     if (metricBandLink) metricBandLink.textContent = bandUrl;
     if (btnOpenBandLink) btnOpenBandLink.href = bandUrl;
@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnCopyBandLink) {
     btnCopyBandLink.addEventListener('click', () => {
-      const url = `https://channel.worship-official.link/m/?room=${currentRoom.code || ''}`;
+      const url = `${window.SITE_CONFIG.CHANNEL}/m/?room=${currentRoom.code || ''}`;
       navigator.clipboard.writeText(url).then(() => {
         showToast('Đã sao chép đường dẫn Kênh Band cho điện thoại!');
       });
@@ -300,7 +300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnCopyComposerLink) {
     btnCopyComposerLink.addEventListener('click', () => {
-      const url = `https://channel.worship-official.link/setlist/?room=${currentRoom.code || ''}`;
+      const url = `${window.SITE_CONFIG.CHANNEL}/setlist/?room=${currentRoom.code || ''}`;
       navigator.clipboard.writeText(url).then(() => {
         showToast('Đã sao chép đường dẫn Soạn Setlist Từ Xa!');
       });
@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Fullscreen Stage View Modal
   const openQrModalHandler = () => {
-    const bandUrl = `https://channel.worship-official.link/m/?room=${currentRoom.code || ''}`;
+    const bandUrl = `${window.SITE_CONFIG.CHANNEL}/m/?room=${currentRoom.code || ''}`;
     if (fsRoomCode) fsRoomCode.textContent = currentRoom.code || '------';
     if (fsRoomPass) fsRoomPass.textContent = currentRoom.password || '------';
     if (fsRoomName) fsRoomName.textContent = currentRoom.name || 'Phòng Kênh Band';
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnDownloadQr) {
     btnDownloadQr.addEventListener('click', () => {
       const code = currentRoom.code || 'kenhband';
-      const url = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(`https://channel.worship-official.link/m/?room=${code}`)}&margin=15`;
+      const url = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(`${window.SITE_CONFIG.CHANNEL}/m/?room=${code}`)}&margin=15`;
       const a = document.createElement('a');
       a.href = url;
       a.download = `QR_KenhBand_${code}.png`;

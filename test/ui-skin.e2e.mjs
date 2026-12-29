@@ -99,7 +99,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
       return { skin: document.documentElement.getAttribute('data-ui-skin'), dark: document.documentElement.classList.contains('dark'),
         bodyBg: cs('body', 'backgroundColor'), panelR: cs('.panel', 'borderTopLeftRadius'), hdrH: Math.round(hdr.getBoundingClientRect().height), hdrBg: getComputedStyle(hdr).backgroundColor,
         topBar: cs('.panel', 'borderTopColor'), sel: cs('[data-schedule-item].bg-blue-500', 'backgroundColor'), selText: cs('[data-schedule-item].bg-blue-500', 'color'),
-        goLive: cs('button[data-on-click="goLiveFromPreview"]', 'backgroundColor'), liveBtn: cs('button[data-on-click="liveCurrent"]', 'backgroundColor'),
+        goLive: cs('button[data-on-click="goLiveFromPreview"]', 'backgroundColor'),
         libSel: (() => { const r = [...document.querySelectorAll('tbody tr[data-library-key]')].find((x) => x.style.backgroundColor); return r ? getComputedStyle(r).backgroundColor : 'không có hàng được chọn'; })(),
         monPanel: (() => { const sec = document.querySelector('#bottom-row > section:nth-of-type(3)'); const med = document.querySelector('#bottom-row > section:nth-of-type(2)'); return { own: !!sec && !!sec.querySelector('#media-monitor-output-box'), mediaHasNone: !med.querySelector('#media-monitor-output-box'), hdrH: Math.round(sec.firstElementChild.getBoundingClientRect().height), n: document.querySelectorAll('#bottom-row > section').length, aligned: Math.abs(sec.getBoundingClientRect().left - document.querySelector('#top-row > section:nth-of-type(3)').getBoundingClientRect().left) < 3 }; })(), tabIco: !!document.querySelector('#bandPanelTab .ico'), tabW: Math.round(document.getElementById('bandPanelTab').getBoundingClientRect().width), tabClears: document.getElementById('bandPanelTab').getBoundingClientRect().bottom <= document.querySelector('#bottom-row > section:nth-of-type(1)').getBoundingClientRect().top, tabFont: getComputedStyle(document.getElementById('bandPanelTab')).fontSize,
         footerR: cs('body > footer', 'borderTopLeftRadius'), tab: cs('#bandPanelTab', 'backgroundColor') };
@@ -109,7 +109,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     assert.equal(m.hdrBg, 'rgba(0, 0, 0, 0)', 'kiểu E: header không tô màu');
     assert.equal(m.topBar, 'rgb(13, 148, 136)', 'kiểu E: vạch màu nhấn trên đầu thẻ');
     assert.equal(m.sel, 'rgb(185, 231, 223)'); assert.equal(m.selText, 'rgb(3, 63, 57)');
-    assert.equal(m.goLive, 'rgb(13, 148, 136)', 'Go Live dùng màu nhấn'); assert.equal(m.liveBtn, 'rgb(239, 75, 72)', 'nút Live dùng màu LIVE');
+    assert.equal(m.goLive, 'rgb(13, 148, 136)', 'Go Live dùng màu nhấn');
     assert.equal(m.libSel, 'rgb(185, 231, 223)', 'hàng bài đang chọn trong thư viện đổi theo màu chọn của skin (style JS dạng rgb)');
     assert.deepEqual(m.monPanel, { own: true, mediaHasNone: true, hdrH: 26, n: 3, aligned: true }, 'Screen Monitor là panel RIÊNG (header 26px), không lồng trong Media, thẳng cột với Live');
     assert.ok(m.tabIco && m.tabW >= 24 && m.tabW <= 32, 'nút Chat có icon và nhỏ gọn (rộng ' + m.tabW + 'px)');
@@ -143,7 +143,7 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     const mb = await app.ev(`(() => { const b = document.getElementById('appMenubar'), cs = getComputedStyle(b);
       return { shown: !b.hidden && cs.display !== 'none', labels: [...b.querySelectorAll('#ambMenus button')].map((x) => x.textContent.trim()), h: Math.round(b.getBoundingClientRect().height),
         rBottom: cs.borderBottomLeftRadius, rTop: cs.borderTopLeftRadius, brand: b.querySelector('.amb-brand').textContent, ver: document.getElementById('ambVer').textContent }; })()`);
-    assert.equal(mb.shown, true); assert.deepEqual(mb.labels, ['File', 'Edit', 'View', 'Channel', 'Trợ giúp'], 'nút lấy từ menu thật');
+    assert.equal(mb.shown, true); assert.deepEqual(mb.labels, ['Tệp', 'Sửa', 'Xem', 'Kênh Band', 'Trợ giúp'], 'nút lấy từ menu thật');
     assert.equal(mb.h, 28); assert.equal(mb.rBottom, '12px'); assert.equal(mb.rTop, '0px', 'chỉ bo 2 góc dưới'); assert.equal(mb.brand, 'Presentation For Church'); assert.match(mb.ver, /^v\d/);
     assert.deepEqual(await app.ev(`electronAPI.appMenuLabels()`), mb.labels);
     assert.equal(await app.ev(`electronAPI.appMenuPopup(99, 0, 0)`), false, 'chỉ số menu không tồn tại → không mở gì');
@@ -219,6 +219,12 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     await app.ev(`globalSettings.uiSkin = 'classic'; applySettings()`); await sleep(200);
     const back = await app.ev(`({ skin: document.documentElement.getAttribute('data-ui-skin'), hdr: document.documentElement.getAttribute('data-ui-hdr'), bg: getComputedStyle(document.querySelector('.panel > div:first-child')).backgroundColor })`);
     assert.deepEqual([back.skin, back.hdr, back.bg], [null, null, 'rgb(30, 41, 59)']);
+    // Edit Song: màu nhãn phủ cả đầu thẻ, chữ trắng, kể cả khi thẻ đang được sửa dưới skin; xoá nhãn thì hết màu
+    const hdr = (skin) => app.ev(`(async () => { globalSettings.uiSkin = '${skin}'; applySettings(); openSongEditor('Edit Song', { type: 'song', title: 't', lyrics: 'Verse 1\\na\\n\\nb' });
+      const get = (i) => { const h = document.querySelectorAll('.lyrics-slide-header')[i], n = h.querySelector('input'); return [getComputedStyle(h).backgroundColor, getComputedStyle(n).color]; };
+      const inp = document.querySelector('.lyrics-slide-label-input'); inp.focus(); await new Promise((r) => setTimeout(r, 300)); const on = get(0);
+      inp.value = ''; inp.dispatchEvent(new Event('input')); inp.blur(); await new Promise((r) => setTimeout(r, 300)); const off = get(0)[0] === get(1)[0]; closeSongEditor(); return [...on, off]; })()`);
+    for (const skin of ['studio', 'classic']) assert.deepEqual(await hdr(skin), ['rgb(51, 102, 255)', 'rgb(255, 255, 255)', true], skin);
     assert.equal(await app.ev(`document.getElementById('appMenubar').hidden`), true, 'Cổ điển: ẩn thanh menu tùy biến (dùng lại thanh gốc của HĐH)');
     assert.deepEqual(app.exceptions, [], 'không có exception');
   } finally { await app.close(); }

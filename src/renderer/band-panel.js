@@ -87,10 +87,10 @@
   // kèm ID phòng qua ?room=. Không còn IP LAN/worship.local/Public URL
   // rời rạc như LAN cũ (band-comm-plan.md §14) — mọi mạng (WiFi hội thánh
   // lẫn 4G) đều vào được CÙNG 1 link.
-  var MOBILE_JOIN_BASE = 'https://channel.worship-official.link/m/';
+  var APP = window.AppConfig, SUPPORT = APP.SUPPORT;
   var currentRoomCode = '';
   function mobileJoinUrl(code) {
-    return code ? MOBILE_JOIN_BASE + '?room=' + encodeURIComponent(code) : '';
+    return code ? APP.mobileUrl(code) : '';
   }
 
   function doToggle() {
@@ -117,11 +117,13 @@
     }
     menu.classList.toggle('bp-hidden', !show);
   });
+  $('bpSupportEmail').textContent = '✉️ Email: ' + SUPPORT.email;
+  $('bpSupportZalo').textContent = '💬 Zalo: ' + SUPPORT.zalo.replace(/^(\+84)/, '$1 ');
   $('bpSupportEmail').addEventListener('click', function () {
-    openExternalLink('mailto:tdtp2005@gmail.com?subject=' + encodeURIComponent('Hỗ trợ Phần Mềm Worship'));
+    openExternalLink('mailto:' + SUPPORT.email + '?subject=' + encodeURIComponent('Hỗ trợ Phần Mềm Worship'));
   });
-  $('bpSupportZalo').addEventListener('click', function () { openExternalLink('https://zalo.me/84845910084'); });
-  $('bpSupportFb').addEventListener('click', function () { openExternalLink('https://www.facebook.com/phuoctdt.260823/'); });
+  $('bpSupportZalo').addEventListener('click', function () { openExternalLink('https://zalo.me/' + SUPPORT.zalo.replace('+', '')); });
+  $('bpSupportFb').addEventListener('click', function () { openExternalLink(SUPPORT.facebook); });
 
   // Tạo lại mật khẩu phòng — không ảnh hưởng máy đã join (token riêng),
   // chỉ chặn người mới dùng mật khẩu cũ. Chữ+số (bỏ ký tự dễ nhầm
@@ -161,7 +163,7 @@
     if (!input) return;
     api.getConfig().then(function (cfg) {
       var roomId = (cfg && cfg.room && cfg.room.code) || (cfg && cfg.cloudRoomId);
-      input.value = roomId ? ('https://channel.worship-official.link/setlist/?room=' + encodeURIComponent(roomId)) : '';
+      input.value = roomId ? APP.setlistUrl(roomId) : '';
     }).catch(function () {});
   }
   refreshComposerLink();

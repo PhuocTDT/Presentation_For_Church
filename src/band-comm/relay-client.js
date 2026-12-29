@@ -15,7 +15,7 @@
 // còn khái niệm đó (setlistEnabled luôn true), giữ hàm rỗng chỉ để main.js
 // gọi không lỗi, không cần sửa call site.
 
-const RELAY_HTTP_BASE_DEFAULT = 'https://channel.worship-official.link';
+const RELAY_HTTP_BASE_DEFAULT = require('../app-config').CHANNEL;
 
 function relayHttpBase() {
   // Cho phép override lúc dev/test (BAND_RELAY_BASE=http://127.0.0.1:18787

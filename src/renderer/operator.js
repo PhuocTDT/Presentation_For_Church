@@ -1965,7 +1965,7 @@ function applySettings() {
     updateNextVerseVisibility();
 
     // Refresh Preview
-    if (currentSlides && currentPreviewIndex >= 0) {
+    if (currentSlides[currentPreviewIndex]) {   // vừa gỡ mục đang xem trước thì không còn slide nào
         updatePreviewOutput(currentSlides[currentPreviewIndex].content);
     }
     // Refresh Live & Monitor
@@ -2051,7 +2051,7 @@ function toggleNextVerseSetting() {
 
 
     // Refresh Preview
-    if (currentSlides && currentPreviewIndex >= 0) {
+    if (currentSlides[currentPreviewIndex]) {   // vừa gỡ mục đang xem trước thì không còn slide nào
         updatePreviewOutput(currentSlides[currentPreviewIndex].content);
     }
 
@@ -2307,9 +2307,9 @@ function openSettings() {
                 var elCode = document.getElementById('stgBandRoomCode');
                 if (elCode) elCode.value = roomCode || '—';
                 var elMobile = document.getElementById('stgBandMobileLink');
-                if (elMobile) elMobile.value = roomCode ? ('https://channel.worship-official.link/m/?room=' + encodeURIComponent(roomCode)) : 'https://channel.worship-official.link/m/';
+                if (elMobile) elMobile.value = AppConfig.mobileUrl(roomCode);
                 var elComposer = document.getElementById('stgBandComposerLink');
-                if (elComposer) elComposer.value = roomCode ? ('https://channel.worship-official.link/setlist/?room=' + encodeURIComponent(roomCode)) : '';
+                if (elComposer) elComposer.value = roomCode ? AppConfig.setlistUrl(roomCode) : '';
 
             }).catch(function () {});
         }
@@ -2737,12 +2737,13 @@ function replaceWordBoundaries(source, find, replacement) {
     return source.replace(new RegExp(`\\b${escaped}\\b`, 'g'), replacement);
 }
 
+// Tên gọi khác đã chuẩn hóa sẵn; chỉ chạy regex khi dòng có chứa tên đó (đa số dòng lời không có).
+const SEARCH_ALIAS_LIST = SEARCH_ALIAS_GROUPS.flatMap(group => group.aliases.map(alias => ({ find: normalizeSearchBase(alias), to: group.canonical })));
+
 function applySearchAliases(normalized) {
     let value = normalized;
-    SEARCH_ALIAS_GROUPS.forEach(group => {
-        group.aliases.forEach(alias => {
-            value = replaceWordBoundaries(value, normalizeSearchBase(alias), group.canonical);
-        });
+    SEARCH_ALIAS_LIST.forEach(({ find, to }) => {
+        if (value.includes(find)) value = replaceWordBoundaries(value, find, to);
     });
 
     value = replaceWordBoundaries(value, 'jesus', 'giexu');
@@ -2960,7 +2961,22 @@ function renderHighlightedSnippet(line, query) {
     };
 }
 
+// Nhớ kết quả theo từng dòng chữ: gõ tiếp ký tự sau không phải chuẩn hóa lại cả thư viện.
+const matchVariantCache = { full: new Map(), noCompact: new Map() };
+const MATCH_VARIANT_CACHE_MAX = 40000;
+
 function getMatchVariants(str, options = {}) {
+    const cache = options.allowCompact === false ? matchVariantCache.noCompact : matchVariantCache.full;
+    let variants = cache.get(str);
+    if (!variants) {
+        variants = computeMatchVariants(str, options);
+        if (cache.size >= MATCH_VARIANT_CACHE_MAX) cache.clear();
+        cache.set(str, variants);
+    }
+    return variants;
+}
+
+function computeMatchVariants(str, options) {
     if (options.allowCompact === false) {
         const base = normalizeSearchBase(str);
         if (!base) return [];
@@ -3018,14 +3034,8 @@ function getSearchScore(item, query, options = {}) {
     return 0;
 }
 
-function truncateTitleWords(title, maxWords = 9) {
-    const words = String(title || '').trim().split(/\s+/).filter(Boolean);
-    if (words.length <= maxWords) return String(title || '').trim();
-    return `${words.slice(0, maxWords).join(' ')}....`;
-}
-
 function formatSongListTitle(item, songNumber) {
-    const displayTitle = truncateTitleWords(item.title);
+    const displayTitle = String(item.title || '').trim();   // dài quá thì CSS cắt "…" theo bề rộng cột
     if (!songNumber) return displayTitle;
     return `${songNumber} - ${displayTitle}`;
 }
@@ -3109,9 +3119,45 @@ function handleMainImport() {
     }
 }
 
+// Vẽ danh sách theo từng đợt: đủ lấp khung nhìn trước, cuộn gần tới cuối thì vẽ tiếp. Vẽ lại thì giữ chỗ đang cuộn.
+const LIBRARY_ROW_CHUNK = 60;
+let libraryRowObserver = null;
+let libraryScrollTop = 0;
+let libraryListKey = '';
+
+function renderLibraryRows(tbody, entries, buildRow) {
+    const box = tbody.closest('table').parentElement;
+    let drawn = 0;
+    const drawChunk = () => {
+        const part = document.createDocumentFragment();
+        entries.slice(drawn, drawn + LIBRARY_ROW_CHUNK).forEach(entry => part.appendChild(buildRow(entry)));
+        drawn += LIBRARY_ROW_CHUNK;
+        tbody.appendChild(part);
+    };
+    const observer = libraryRowObserver = new IntersectionObserver(seen => {
+        if (!seen.some(e => e.isIntersecting)) return;
+        observer.disconnect();
+        drawChunk();
+        applyLibrarySelection();
+        if (drawn < entries.length) observer.observe(tbody.lastElementChild);
+    }, { root: box, rootMargin: '600px 0px' });
+
+    drawChunk();
+    while (drawn < entries.length && libraryScrollTop > 0 && box.scrollHeight < libraryScrollTop + box.clientHeight) drawChunk();
+    if (libraryScrollTop > 0) box.scrollTop = libraryScrollTop;
+    applyLibrarySelection();
+    if (drawn < entries.length) observer.observe(tbody.lastElementChild);
+}
+
 function renderLibrary() {
     const tbody = document.querySelector('tbody');
     if (!tbody) return;
+    const scrollBox = tbody.closest('table').parentElement;
+    const listKey = currentLibraryTab + '|' + document.getElementById('library-search').value.trim();
+    libraryScrollTop = listKey === libraryListKey ? scrollBox.scrollTop : 0;   // đổi từ khóa/tab thì về đầu danh sách
+    libraryListKey = listKey;
+    scrollBox.scrollTop = libraryScrollTop;
+    if (libraryRowObserver) libraryRowObserver.disconnect();
     tbody.innerHTML = '';
     syncLibraryHeaderActions();
 
@@ -3146,7 +3192,7 @@ function renderLibrary() {
                 : emptyLibraryHintHtml('songs');
             return;
         }
-        sorted.forEach(({ item, songNumber }) => {
+        renderLibraryRows(tbody, sorted, ({ item, songNumber }) => {
             const tr = document.createElement('tr');
             tr.className = 'cursor-pointer select-none';
             tr.dataset.libraryKey = getLibraryItemKey(item);
@@ -3155,7 +3201,7 @@ function renderLibrary() {
             tr.innerHTML = `<td class="px-3 py-1.5">
                 <div class="group flex items-start gap-2">
                     <div class="min-w-0 flex-1">
-                        <div class="text-[11px] font-medium text-slate-900 dark:text-slate-100 transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-400" title="${escapeHtml(`${songNumber ? `${songNumber} - ` : ''}${item.title}`)}">${escapeHtml(displayTitle)}</div>
+                        <div class="truncate text-[11px] font-medium text-slate-900 dark:text-slate-100 transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-400" title="${escapeHtml(`${songNumber ? `${songNumber} - ` : ''}${item.title}`)}">${escapeHtml(displayTitle)}</div>
                         ${snippet ? `<div class="text-[9px] text-indigo-400 mt-0.5 truncate">${snippet.highlightedHtml}</div>` : ''}
                     </div>
                     <button type="button" class="library-add-hint shrink-0 opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto" title="Thêm vào schedule">+</button>
@@ -3173,9 +3219,8 @@ function renderLibrary() {
                     addToSchedule(item);
                 };
             }
-            tbody.appendChild(tr);
+            return tr;
         });
-        applyLibrarySelection();
     } else {
         const filtered = query
             ? bibleLibrary
@@ -3196,7 +3241,7 @@ function renderLibrary() {
                 : '<tr><td class="px-4 py-2 text-[10px] text-slate-400">Không tìm thấy chương nào.</td></tr>';
             return;
         }
-        sorted.forEach(({ item }) => {
+        renderLibraryRows(tbody, sorted, ({ item }) => {
             const tr = document.createElement('tr');
             tr.className = 'cursor-pointer select-none';
             tr.dataset.libraryKey = getLibraryItemKey(item);
@@ -3222,9 +3267,8 @@ function renderLibrary() {
                     addToSchedule(item);
                 };
             }
-            tbody.appendChild(tr);
+            return tr;
         });
-        applyLibrarySelection();
     }
 }
 
@@ -3255,7 +3299,7 @@ async function handleExportImportTemplates() {
 async function importSongsFromFile() {
     const result = await window.electronAPI.showOpenDialogMulti({
         title: 'Import bài hát',
-        filters: [{ name: 'Song files', extensions: ['txt', 'docx', 'json'] }]
+        filters: [{ name: 'Bài hát / Songs', extensions: ['txt', 'docx', 'json'] }]
     });
     if (result.canceled || !result.filePaths.length) return;
     const imported = await window.electronAPI.importSongsFromFile(result.filePaths);
@@ -3584,7 +3628,6 @@ function openSongEditor(title, song = null) {
     console.log('Opening Block Editor:', title, song);
     seBibleMode = !!((song && song.type === 'bible') || String(title).includes('Bible'));   // Kinh Thánh: không có định dạng giàu
     seActive = null; seCurBlock = null;
-    document.getElementById('editor-preview-text').dataset.paragraph = seBibleMode ? '1' : '';
     document.getElementById('modal-title').innerText = title;
     document.getElementById('song-title').value = song ? song.title : '';
     const modal = document.getElementById('song-editor-modal');
@@ -3687,7 +3730,7 @@ function renderEditorMediaPicker() {
     grid.innerHTML = '';
 
     if (!mediaLibrary || mediaLibrary.length === 0) {
-        grid.innerHTML = '<div class="col-span-3 text-[11px] text-slate-500 text-center py-4 leading-snug">Chưa có ảnh/video nền.<br>Thêm bằng <b>File → Import Media</b>.</div>';
+        grid.innerHTML = '<div class="col-span-3 text-[11px] text-slate-500 text-center py-4 leading-snug">Chưa có ảnh/video nền.<br>Thêm từ menu Tệp, mục Nhập Media.</div>';
         return;
     }
 
@@ -3891,9 +3934,10 @@ function addSlideToEditor(content, index, focus = false, richParts = null, expli
     // Apply label color immediately
     function updateLabelColor() {
         const color = getLabelColor(labelInput.value);
-        labelInput.style.color = color || '#333';
         const header = block.querySelector('.lyrics-slide-header');
-        if (color) header.style.borderLeftColor = color;
+        header.classList.toggle('has-label-color', !!color);   // màu nhãn phủ cả đầu thẻ, chữ trắng (như Preview/Live)
+        header.style.setProperty('--label-color', color || 'transparent');
+        labelInput.style.color = color ? '#fff' : '#333';
     }
     updateLabelColor();
     labelInput.addEventListener('input', () => { updateLabelColor(); seHistCommitSoon(); });
@@ -5662,7 +5706,6 @@ function goLiveFromPreview() {
 
         currentLiveScheduleIndex = indexGoingLive;
         currentLiveSlideIndex = currentPreviewIndex;
-        markLiveCleared(false);   // bấm GO LIVE là muốn chữ hiện lại
         goLive(currentSlides[currentPreviewIndex]);
 
         // Auto-advance to next item in Schedule if available
@@ -5684,7 +5727,7 @@ function goLiveFromPreview() {
     }
 }
 
-// Clear là TRẠNG THÁI bật/tắt. Không gửi background: null nên nền đang chiếu vẫn giữ.
+// Clear là TRẠNG THÁI bật/tắt: đổi slide, đổi bài, Go Live đều giữ, chỉ bấm Clear lần nữa mới tắt. Không gửi background: null nên nền đang chiếu vẫn giữ.
 function clearLive() {
     setLiveCleared(!liveTextCleared);
 }
@@ -5714,13 +5757,13 @@ function setLiveCleared(on) {
     sendToLiveWindow({ text: slide.content });
 }
 
+// Phím "Live hiện tại" (Ctrl+Enter): như Go Live nhưng Preview đứng yên
 function liveCurrent() {
     if (isYoutubeItem(schedule[currentScheduleIndex])) { ytHintUseMonitor(); return; }
     if (currentSlides.length > 0 && currentPreviewIndex !== -1) {
         if (videoBlocked(currentSlides[currentPreviewIndex])) return;
         currentLiveScheduleIndex = currentScheduleIndex;
         currentLiveSlideIndex = currentPreviewIndex;
-        markLiveCleared(false);
         goLive(currentSlides[currentPreviewIndex]);
     }
 }
@@ -6131,15 +6174,11 @@ function fitTextToBox(el, textBox, styleOverride = null) {
     if (!el || !textBox) return;
     const style = normalizeSlideStyle(styleOverride || {});
     // Thuật toán DÙNG CHUNG với live.html (src/editor/text-fit.js) ⇒ cùng cỡ chữ, cùng chỗ ngắt dòng với màn chiếu.
-    // Giới hạn: tối đa 5 dòng; khung đang HIỆN hợp âm + next verse bật thì 4 (màn chiếu không bao giờ hiện hợp âm → 5).
-    const hasChords = el.innerHTML.includes('chord-mark');
     const isNextVerseOn = !!globalSettings.showNextVerse;
     TextFit.fit(el, textBox, {
         fontSize: parsePixelValue(style.fontSize, 80),
         strokeWidth: style.textStrokeWidth, strokeColor: style.textStrokeColor,
         autoFit: style.autoFitText !== false,
-        // Kinh Thánh là đoạn văn tự xuống dòng: giới hạn số dòng sẽ co chữ dù khung còn trống → chỉ co theo khung.
-        maxLines: el.dataset.paragraph === '1' ? Infinity : ((hasChords && isNextVerseOn) ? 4 : 5),
         reserveNextVerse: isNextVerseOn && !(style.textBox && style.textBox.top != null),
         safeBottom: NEXT_VERSE_SAFE_BOTTOM
     });
@@ -6246,7 +6285,6 @@ function updateMediaMonitorOutput(content, nextVerse = '') {
     const mediaText = document.getElementById('media-monitor-lyrics-text');
     if (mediaText) {
         const liveSlide = liveSlides && liveSlides[currentLiveIndex];
-        mediaText.dataset.paragraph = liveSlide && liveSlide.isBible ? '1' : '';
         if (!paintRichText(mediaText, content || '', liveSlide && liveSlide.content === content ? liveSlide.rich : null, currentLiveStyle)) {
             RichRender.clear(mediaText);
             mediaText.innerHTML = renderChordsHTML(content || '');
@@ -6294,7 +6332,6 @@ function updatePreviewOutput(content) {
     const previewText = document.getElementById('preview-lyrics-text');
     if (previewText) {
         const curSlide = currentSlides && currentSlides[currentPreviewIndex];
-        previewText.dataset.paragraph = curSlide && curSlide.isBible ? '1' : '';
         if (!paintRichText(previewText, content, curSlide && curSlide.content === content ? curSlide.rich : null, currentPreviewStyle)) {
             RichRender.clear(previewText);
             previewText.innerHTML = renderChordsHTML(content);
@@ -6362,34 +6399,46 @@ async function importMedia() {
     }
 }
 
+// Ô Media chỉ nạp ảnh/video khi nằm trong hoặc gần khung nhìn; video cuộn đi xa thì nhả ra để đỡ RAM.
+let mediaThumbObserver = null;
+
+function toggleMediaThumb(el, show) {
+    if (show) {
+        if (!el.getAttribute('src')) el.src = el.dataset.src;
+    } else if (el.tagName === 'VIDEO' && el.getAttribute('src')) {
+        el.removeAttribute('src');
+        el.load();
+    }
+}
+
 function renderMedia() {
     const container = document.querySelector('#media-library-container .grid');
     if (!container) return;
+    if (mediaThumbObserver) mediaThumbObserver.disconnect();
+    mediaThumbObserver = new IntersectionObserver(seen => seen.forEach(e => toggleMediaThumb(e.target, e.isIntersecting)),
+        { root: document.getElementById('media-library-container'), rootMargin: '300px 0px' });
     container.innerHTML = '';
     if (mediaLibrary.length === 0) {
         container.innerHTML = `
             <div class="col-span-10 flex flex-col items-center justify-center py-6 text-slate-400">
                 <span class="text-2xl mb-2 font-bold">Media</span>
-                <p class="text-[10px] italic">No media files</p>
-                <p class="text-[9px] mt-1 opacity-60">File > Import Media to add</p>
+                <p class="text-[10px] italic">Chưa có ảnh/video nền.</p>
+                <p class="text-[9px] mt-1 opacity-60">Thêm từ menu Tệp, mục Nhập Media.</p>
             </div>`;
         return;
     }
     mediaLibrary.forEach(item => {
         const div = document.createElement('div');
         const url = item.url || `app-media://${encodeURIComponent(item.name)}`;
-        const mimeType = item.mimeType || (item.type === 'video' ? 'video/mp4' : '');
         div.className = 'aspect-video rounded-md overflow-hidden relative border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-primary transition-all';
         if (item.type === 'video') {
             div.innerHTML = `
-            <video class="w-full h-full object-cover" muted playsinline preload="metadata">
-                <source src="${url}" type="${mimeType}" />
-            </video>
+            <video class="w-full h-full object-cover" muted playsinline preload="metadata" data-src="${escapeHtml(url)}"></video>
             <span class="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold bg-black/20">VIDEO</span>
         `;
         } else {
             div.innerHTML = `
-            <img class="w-full h-full object-cover" src="${url}"/>
+            <img class="w-full h-full object-cover" data-src="${escapeHtml(url)}"/>
         `;
             div.querySelector('img').addEventListener('error', (e) => { e.target.style.visibility = 'hidden'; });
         }
@@ -6405,6 +6454,7 @@ function renderMedia() {
             setLiveBackgroundFromMedia(item);
         };
         container.appendChild(div);
+        mediaThumbObserver.observe(div.querySelector('video, img'));
     });
 }
 
@@ -6572,10 +6622,6 @@ function sendToLiveWindow(data) {
     if (typeof data.text === 'string' && data.text && data.rich === undefined) {
         const cur = liveSlides && liveSlides[currentLiveIndex];
         if (cur && cur.content === data.text) data = { ...data, rich: cur.rich || null };
-    }
-    if (typeof data.text === 'string' && data.text) {
-        const cur = liveSlides && liveSlides[currentLiveIndex];
-        data = { ...data, paragraph: !!(cur && cur.isBible && cur.content === data.text) };
     }
     // Gói đổi nội dung cũng quyết định lớp ảnh: chỉ slide ảnh đang chiếu (và không Clear) mới có; còn lại thì gỡ.
     if (typeof data.text === 'string') {

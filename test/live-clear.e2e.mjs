@@ -1,4 +1,4 @@
-// E2E (app Electron thật) — Clear giữ nguyên khi đổi slide/bài/câu; chỉ tắt khi bấm Clear lại hoặc Live / Go Live.
+// E2E (app Electron thật) — Clear giữ nguyên khi đổi slide/bài/câu; kể cả Go Live; chỉ tắt khi bấm Clear lại.
 //   node --test test/live-clear.e2e.mjs
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ after(() => {
   for (const id of instances) { try { removeInstanceUserData(id); } catch (e) { console.error('cleanup userData:', e.message); } }
 });
 
-test('Clear: Live chỉ còn nền qua mọi lần chuyển, tới khi bấm Clear lại hoặc Live', async () => {
+test('Clear: Live chỉ còn nền qua mọi lần chuyển, kể cả Go Live, tới khi bấm Clear lại', async () => {
   const id = 'e2e-clear-' + Math.random().toString(36).slice(2, 8); instances.push(id);
   const copy = makeAppCopy(); copies.push(copy);
   const app = await launchApp({ appDir: copy.dir, instanceId: id });
@@ -49,13 +49,17 @@ test('Clear: Live chỉ còn nền qua mọi lần chuyển, tới khi bấm Cle
     assert.equal(await pressed(), 'false');
 
     await app.ev('clearLive(); liveCurrent()');
-    assert.notEqual((await shown()).live, '', 'bấm Live thì chữ hiện lại');
-    assert.equal(await pressed(), 'false');
+    assert.deepEqual(await shown(), blank, 'Live hiện tại (Ctrl+Enter) vẫn giữ Clear');
+    assert.equal(await pressed(), 'true');
 
     await app.ev('setLiveCleared(true); setLiveCleared(true)');
     assert.deepEqual(await shown(), blank, 'bật hai lần (Esc Esc) vẫn là Clear');
     await app.ev(`goLiveFromPreview()`);
-    assert.notEqual((await shown()).live, '', 'bấm GO LIVE thì chữ hiện lại');
+    assert.deepEqual(await shown(), blank, 'GO LIVE vẫn giữ Clear');
+    assert.equal(await app.ev(`document.querySelector('button[data-on-click="liveCurrent"]')`), null, 'không còn nút Live');
+    await app.ev('clearLive()');
+    assert.notEqual((await shown()).live, '', 'tắt Clear thì chữ hiện lại');
+    assert.equal(await pressed(), 'false');
     live.close();
     assert.deepEqual(app.exceptions, []);
   } finally {

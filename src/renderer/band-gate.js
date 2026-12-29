@@ -37,7 +37,7 @@
   });
 
   // "Chưa có tài khoản?" — mở website đăng ký tài khoản
-  var REGISTER_URL = 'https://worship-official.link/#get-account';
+  var REGISTER_URL = window.AppConfig.REGISTER_URL;
   var regBtn = $('opgateRegisterBtn');
   if (regBtn) {
     regBtn.addEventListener('click', function () {

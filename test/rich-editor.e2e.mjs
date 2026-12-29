@@ -92,7 +92,7 @@ test('trình soạn giàu định dạng: từ-theo-từ, nền, hoạt ảnh, l
     await ev(`(() => { const c = document.querySelector('.se-seg-panel .sp-ck[title="Viền chữ"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(200);
     assert.ok(parseFloat((await VUA()).stroke) > 0, 'viền chữ riêng');
     await app.screenshot(path.join(process.env.TEMP || os.tmpdir(), 'rich-1-format.png'));
-    await btn('Reset formatting');
+    await btn('Xóa định dạng');
     await sleep(200);
     assert.equal((await runs()).length, 0, 'Reset formatting gỡ mọi định dạng riêng của vùng chọn → về chữ thuần');
     assert.deepEqual(await ev(`seBlocks()[0]._rich.marks`), []);
