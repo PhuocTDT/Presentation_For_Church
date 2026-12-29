@@ -13,12 +13,18 @@ function onVersion() {   // chạy khi đã có cả tin 'version' lẫn dữ li
 hostOn.version = (m) => { version = m; onVersion(); };
 /* Dữ liệu của bản thử 0.1 nằm trong localStorage: chuyển sang kho mới một lần. */
 function oldItems() { return local.get('pfc.items', []).map((x) => ({ ...x, type: x.type === 'text' ? 'song' : x.type, scheduleId: x.id, id: null, lyrics: x.lyrics || '' })); }
+/* Bài hát, Kinh Thánh kèm trong APK: thêm vào kho một lần. Xóa đi thì không tự quay lại. */
+async function seed() {
+  if (await Store.load('seed', null)) return; let m, L; try { const r = await fetch('seed/index.json'); if (!r.ok) return; m = await r.json(); if (!m) return; L = await (await fetch('seed/songs.json')).json(); } catch (e) { return; }
+  addSongs(L); BIBLES = [...BIBLES, ...m.bibles.filter((b) => !BIBLES.some((x) => x.id === b.id))]; saveBibles(); Store.save('seed', () => ({ v: 1 }));
+}
 (async () => {
   const splash = $('#splash'), say = (p) => { splash.style.setProperty('--p', p); }, t0 = performance.now(); say(0.1);
   try {
     const [o, s, sch, tpl, bib] = await Promise.all(['opts', 'songs', 'schedule', 'templates', 'bibles'].map((n) => Store.load(n, null))); say(0.45);
     opt = cleanOpt(o); applyTheme(); I18N.set(opt.lang); TEMPLATES = cleanTpl(tpl); SONGS = Array.isArray(s) ? s.filter((x) => isObj(x) && x.id != null && typeof x.title === 'string' && typeof x.lyrics === 'string') : []; reIndex(); if (!opt.bibleId && isObj(bib)) opt.bibleId = bib.def || null;
     items = cleanList(isObj(sch) ? sch.items : sch || oldItems()); schSaved = isObj(sch) && typeof sch.saved === 'string' ? sch.saved : '[]'; if (items.length) sel = items[0].scheduleId; BIBLES = isObj(bib) && Array.isArray(bib.list) ? bib.list.filter((b) => isObj(b) && /^[a-z0-9]{1,30}$/.test(b.id)).map((b) => ({ id: b.id, name: String(b.name) })) : []; say(0.65);
+    await seed(); say(0.7);
     drawBar(); rTitle(); sz(); applyLay();
     await Promise.race([Promise.all([document.fonts.load('700 40px "CMG Sans"', 'Đấng'), document.fonts.load('500 14px Inter', 'Đấng'), hostObj ? new Promise((r) => { hostOn.mediaReady = r; host('hello'); }) : 0]), new Promise((r) => setTimeout(r, 4000))]);
   } catch (e) { console.error(e); toast('Không đọc được một phần dữ liệu đã lưu'); }

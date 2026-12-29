@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def kemNoiDung = !project.hasProperty('khongKemNoiDung')
+
 android {
     namespace 'com.church.presentation.mobile'
     compileSdk 35
@@ -7,11 +9,13 @@ android {
         applicationId 'com.church.presentation.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '0.2.1'
+        versionCode 4
+        versionName '0.2.2'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
+    // Kèm bài hát, Kinh Thánh, media của repo. Bản phát hành công khai: gradle -PkhongKemNoiDung …
+    if (kemNoiDung) sourceSets.main.assets.srcDir rootProject.file('../../media')   // nằm ngay gốc assets, xem MainActivity.seedMedia
 }
 
 dependencies {
@@ -23,6 +27,7 @@ dependencies {
 // Phần web lấy từ mã nguồn desktop (live.html, src/, fonts/) mỗi lần build
 tasks.register('buildWww', Exec) {
     workingDir rootProject.file('../..')
+    environment 'PFC_CONTENT', kemNoiDung ? '1' : '0'
     commandLine 'node', 'mobile/build-www.mjs'
 }
 preBuild.dependsOn 'buildWww'

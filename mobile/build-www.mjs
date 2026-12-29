@@ -67,4 +67,15 @@ await obs.start();
 const css = await (await fetch(obs.url + 'fonts.css')).text();
 obs.stop();
 write('obs/fonts.css', css.split("url('/fonts/").join("url('fonts/").split('url(/fonts/').join('url(fonts/').split('url("/fonts/').join('url("fonts/'));
+
+// Nội dung kèm sẵn (chỉ khi PFC_CONTENT=1, build.gradle đặt): bài hát và Kinh Thánh của data/. Kinh Thánh được đọc sẵn thành đúng dạng kho /store/ dùng.
+if (process.env.PFC_CONTENT === '1') {
+  const src = read('mobile/www/files.js'), a = src.indexOf('const ENT = '), z = src.indexOf('const saveBibles');
+  if (a < 0 || z < a) throw new Error('files.js: không thấy parseBible');
+  const parseBible = new Function('window', src.slice(a, z) + '\nreturn parseBible;')({ BibleNames: require('../src/bible-names.js') });
+  const bibles = [['btt1925', 'Truyền Thống 1925', 'Bible_Vietnamese_Version_1925.xml'], ['bdm', 'Bản Dịch Mới', 'Bản_Dịch_Mới.xml'], ['bpt', 'Bản Phổ Thông', 'Bản_Phổ_Thông.xml'], ['niv', 'English NIV', 'EnglishNIVBible.xml']];
+  for (const [id, , f] of bibles) { const b = parseBible(read('data/' + f), f); if (!b || b.length < 60) throw new Error(f + ': không đọc được'); write(`seed/bible-${id}.json`, JSON.stringify(b)); }
+  write('seed/songs.json', read('data/songs.json'));
+  write('seed/index.json', JSON.stringify({ bibles: bibles.map(([id, name]) => ({ id, name })) }));
+} else write('seed/index.json', 'null');
 console.log('www →', OUT);

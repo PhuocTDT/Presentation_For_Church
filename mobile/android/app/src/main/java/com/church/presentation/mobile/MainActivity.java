@@ -54,7 +54,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private static final long MAX_IMPORT = 60L * 1024 * 1024, MAX_FONT = 30L * 1024 * 1024;
     private static final String KEY_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = Executors.newSingleThreadExecutor(), seeder = Executors.newSingleThreadExecutor();
     private FrameLayout root;
     private WebView web;
     private JavaScriptReplyProxy reply;
@@ -97,6 +97,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         obs = new ObsServer(p -> getAssets().open("www/" + p), obsKey(false), () -> runOnUiThread(this::sendObs));
         applyInsets();
         createWeb();
+        seeder.execute(this::seedMedia);   // luồng riêng: đang chép vẫn lưu được Schedule, bài hát
         tv = new TvStage(this, content, this);
         tv.setOn(prefs.getBoolean("tvOn", true));
         if (prefs.getBoolean("obsOn", false)) startObs();
@@ -107,6 +108,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         if (obs != null) obs.stop();
         if (net != null) net.reset();
         io.shutdown();
+        seeder.shutdown();
         if (web != null) { WebView w = web; web = null; reply = null; root.removeView(w); w.destroy(); }
         super.onDestroy();
     }
@@ -318,6 +320,25 @@ public class MainActivity extends Activity implements TvStage.Listener {
         }
         String err = error;
         runOnUiThread(() -> { if (to == fonts) { send(json("ev", "media.progress", "text", "")); sendFonts(err); } else sendMedia(err, null, null); });
+    }
+
+    /** Chép media kèm trong APK (gốc của assets) vào kho, một lần duy nhất; bị ngắt giữa chừng thì lần mở sau làm tiếp phần còn thiếu. */
+    private void seedMedia() {
+        if (prefs.getInt("seedMedia", 0) >= 1) return;
+        try {
+            List<String> names = new ArrayList<>();
+            for (String n : getAssets().list("")) if (media.valid(n) && !media.has(n)) names.add(n);
+            for (int i = 0; i < names.size(); i++) {
+                if (isDestroyed()) return;
+                String text = "Đang chuẩn bị media " + (i + 1) + "/" + names.size();
+                runOnUiThread(() -> send(json("ev", "media.progress", "text", text)));
+                if (getFilesDir().getUsableSpace() < 300L * 1024 * 1024) throw new IOException("Máy không đủ chỗ trống để chép media kèm sẵn");
+                try (InputStream in = getAssets().open(names.get(i))) { media.add(names.get(i), null, in, n -> {}); }
+                if (i % 12 == 11) runOnUiThread(() -> sendMedia(null, null, null));
+            }
+            prefs.edit().putInt("seedMedia", 1).apply();
+            if (!names.isEmpty()) runOnUiThread(() -> sendMedia(null, null, null));
+        } catch (IOException e) { String m = e.getMessage(); runOnUiThread(() -> sendMedia(m, null, null)); }
     }
 
     private void sendFonts(String error) { JSONObject m = json("ev", "fonts", "files", new JSONArray(fonts.list())); put(m, "error", error); send(m); }

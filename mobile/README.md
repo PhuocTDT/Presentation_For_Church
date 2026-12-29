@@ -35,6 +35,8 @@ Build (cần JDK 17+, Node, Android SDK 35, Gradle 8.13+; đặt `ANDROID_HOME`)
 cd mobile/android && gradle assembleDebug testDebugUnitTest
 ```
 
+APK kèm sẵn bài hát, 4 bản Kinh Thánh (`data/`) và toàn bộ `media/`, nặng khoảng 640 MB; khi cài và mở lần đầu máy cần khoảng 1,3 GB trống vì media được chép vào kho để đổi tên, xóa được. Build không kèm nội dung: thêm `-PkhongKemNoiDung` (bắt buộc nếu phát hành công khai, xem `docs/drafts/content-license-inventory.md`).
+
 APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --test test/mobile-panel.e2e.mjs` (cần `playwright`; `MOBILE_SHOTS=<thư mục>` để lưu ảnh chụp).
 
 ## Quy tắc

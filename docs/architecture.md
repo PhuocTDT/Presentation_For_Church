@@ -6,7 +6,7 @@
 
 Ứng dụng Electron desktop cho trình chiếu thờ phượng. Hai cửa sổ renderer (Operator, Live) + một **client relay** trong main process. **Kênh Band** là sidebar bên trong `index.html` (`#bandPanel`), không phải cửa sổ riêng. Cả máy operator lẫn điện thoại ban hát đều là **client kết nối ra ngoài** tới relay trên Cloudflare (`channel.worship-official.link`); không có server nào lắng nghe trên máy operator, không có LAN, không có tunnel.
 
-Bản phát hành **không đóng gói nội dung** (Kinh Thánh, bài hát, media): người dùng tự nhập theo `templates/import/HUONG-DAN-NHAP-DU-LIEU.md`.
+Bản phát hành desktop **không đóng gói nội dung** (Kinh Thánh, bài hát, media): người dùng tự nhập theo `templates/import/HUONG-DAN-NHAP-DU-LIEU.md`.
 
 ### Thành phần chạy trên máy
 

@@ -21,11 +21,11 @@ let server, browser, base, store = {}, imports = [];
 
 before(async () => {
   if (skip) return;
-  execFileSync('node', [path.join(ROOT, 'mobile/build-www.mjs'), WWW]);
+  execFileSync('node', [path.join(ROOT, 'mobile/build-www.mjs'), WWW], { env: { ...process.env, PFC_CONTENT: '1' } });
   server = http.createServer((q, r) => {
     let p = decodeURIComponent(q.url.split('?')[0]), m; if (p === '/') p = '/index.html';
     const json = (v) => { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(v)); };
-    if ((m = /^\/store\/([a-z0-9-]+)\.json$/.exec(p))) return json(store[m[1]] ?? null);
+    if ((m = /^\/store\/([a-z0-9-]+)\.json$/.exec(p))) { if (store[m[1]] == null && m[1].startsWith('bible-')) p = `/seed/${m[1]}.json`; else return json(store[m[1]] ?? null); }
     if (p === '/userfonts/index.json') return json([]);
     if ((m = /^\/import\/(\d+)$/.exec(p))) { r.writeHead(200); return r.end(imports[m[1]]); }
     const f = /^\/(media|thumb)\//.test(p) ? path.join(ROOT, 'icon.jpg') : path.join(WWW, p);
@@ -48,7 +48,7 @@ const ITEMS = [
 const MEDIA = ['nen.jpg', 'canh.jpg', 'clip.mp4', 'moi.jpg'];
 
 async function open(o = {}) {
-  store = { songs: SONGS, schedule: { items: ITEMS, saved: '[]' }, ...o.store }; imports = [];
+  store = { songs: SONGS, schedule: { items: ITEMS, saved: '[]' }, seed: { v: 1 }, ...o.store }; imports = [];
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, hasTouch: true });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(e.message));
@@ -176,6 +176,14 @@ test('media: đổi tên, xóa, mục trong Schedule đổi theo; TV và OBS tro
   await a.say({ ev: 'media', files: ['doi.jpg', 'canh.jpg', 'moi.jpg'], removed: 'clip.mp4' }); assert.equal(await a.ev(() => items.some((i) => i.type === 'video')), false);
   await a.say({ ev: 'obs', on: true, url: 'http://192.168.1.20:17321/abcdefghjk/', clients: 0, size: 28, bandOpacity: 64 }); await a.ev(() => settings('hienthi')); assert.match(await page.innerText('#box'), /192\.168\.1\.20:17321/); await a.shot('cai-dat');
   await a.close();
+});
+
+test('nội dung kèm sẵn: nạp một lần, có bài hát và Kinh Thánh ngay; bài trùng không bị nhân đôi', { skip }, async () => {
+  const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/songs.json'), 'utf8'));
+  let a = await open({ store: { songs: [src[0]], schedule: null, seed: null } }); const n = await a.ev(() => SONGS.length); assert.equal(n, src.length);
+  await a.page.tap('#b-add'); await a.page.tap('[data-t=bible]'); await a.page.fill('#q', 'Giăng 3:16'); await a.page.waitForFunction(() => /yêu thương thế gian/.test(document.querySelector('#res').textContent)); await a.shot('kinh-thanh-san');
+  assert.equal(await a.ev(() => BIBLES.length), 4); await a.ev(() => Store.flush()); const put = Object.fromEntries((await a.sent('store.put')).map((m) => [m.name, JSON.parse(m.data)])); assert.ok(put.seed && put.songs.length === n && put.bibles.list.length === 4); await a.close();
+  a = await open({ store: { songs: [], bibles: { list: [] }, schedule: null } }); assert.deepEqual(await a.ev(() => [SONGS.length, BIBLES.length]), [0, 0], 'đã xóa thì không tự quay lại'); await a.close();
 });
 
 test('Kênh Band: đăng nhập, vào phòng, tin nhắn, báo hiệu, setlist; không gửi thư viện lên cloud', { skip }, async () => {

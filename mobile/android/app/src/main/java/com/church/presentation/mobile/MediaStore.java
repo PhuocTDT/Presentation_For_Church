@@ -52,6 +52,9 @@ final class MediaStore {
         return out;
     }
 
+    /** Đã có file mang đúng tên này (dùng khi nạp media kèm sẵn: chạy lại không tạo bản trùng). */
+    boolean has(String display) { String n = cleanName(display, null); return n != null && file(n) != null; }
+
     /** Tên hiển thị do app khác đưa vào là dữ liệu lạ: làm sạch, đuôi suy từ kiểu MIME nếu thiếu, trùng thì thêm số. */
     String cleanName(String display, String mime) {
         String n = display == null ? "" : display.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}#%]", " ").replaceAll("\\s+", " ").replaceAll("^[. ]+", "").trim();

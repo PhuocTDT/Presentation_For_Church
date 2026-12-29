@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var DICT = {
+ "Máy không đủ chỗ trống để chép media kèm sẵn": "Not enough free space to copy the bundled media",
  "Đổi mật khẩu phòng?": "Change the room password?",
  "Người đang trong phòng vẫn ở lại. Lần vào sau cần mật khẩu mới.": "People in the room stay connected. The new password is needed the next time they join.",
  "Đã đổi mật khẩu phòng": "Room password changed",
@@ -377,6 +378,7 @@
  "Sửa đoạn Kinh Thánh": "Edit Bible passage"
 };
   var RULES = [
+["^Đang chuẩn bị media (\\d+/\\d+)$","Preparing media $1"],
 ["^1 slide$", "1 slide"],
 ["^1 ảnh$", "1 image"],
 ["^1 bài$", "1 song"],

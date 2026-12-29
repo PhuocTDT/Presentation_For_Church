@@ -135,4 +135,12 @@ public class ShellTest {
         assertEquals(Arrays.asList("Lora.ttf"), f.list());
         assertNull(f.file("../store/songs.json"));
     }
+
+    @Test public void seededMediaIsNotDuplicated() throws IOException {
+        MediaStore m = new MediaStore(tmp.newFolder("seed"));
+        assertFalse(m.has("Love.mp4"));
+        m.add("Love.mp4", null, data(), n -> {});
+        assertTrue(m.has("Love.mp4"));
+        assertFalse("thư mục images, www của assets không phải media", m.valid("www"));
+    }
 }

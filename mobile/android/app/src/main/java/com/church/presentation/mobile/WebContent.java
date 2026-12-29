@@ -46,7 +46,7 @@ final class WebContent {
             if (path.startsWith("/thumb/")) { File f = media.file(path.substring(7)); return f == null ? error(404) : fileResponse(thumbs.get(f), "image/jpeg"); }
             if (path.equals("/userfonts/index.json")) return bytes(new JSONArray(fonts.list()).toString().getBytes(StandardCharsets.UTF_8), "application/json");
             if (path.startsWith("/userfonts/")) { File f = fonts.file(path.substring(11)); return f == null ? error(404) : fileResponse(f, Mime.of(f.getName())); }
-            if (path.startsWith("/store/") && path.endsWith(".json")) { byte[] b = docs.get(path.substring(7, path.length() - 5)); return bytes(b == null ? "null".getBytes(StandardCharsets.UTF_8) : b, "application/json"); }
+            if (path.startsWith("/store/") && path.endsWith(".json")) { String n = path.substring(7, path.length() - 5); byte[] b = docs.get(n); if (b == null && n.startsWith("bible-") && DocStore.valid(n)) return new WebResourceResponse("application/json", "utf-8", 200, "OK", headers(), assets.open("www/seed/" + n + ".json")); return bytes(b == null ? "null".getBytes(StandardCharsets.UTF_8) : b, "application/json"); }
             if (path.matches("/import/\\d{1,4}")) { File f = new File(imports, path.substring(8)); return f.isFile() ? fileResponse(f, "application/octet-stream") : error(404); }
             if (path.equals("/")) path = "/index.html";
             if (path.contains("..")) return error(404);
