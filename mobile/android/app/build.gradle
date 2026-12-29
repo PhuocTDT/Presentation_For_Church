@@ -2,9 +2,11 @@ plugins { id 'com.android.application' }
 
 // Kèm bài hát, Kinh Thánh của data/. Bản phát hành công khai: gradle -PkhongKemNoiDung …
 def kemNoiDung = !project.hasProperty('khongKemNoiDung')
-// Phiên bản lấy từ package.json, chung số với bản desktop: 3.6.0 -> versionCode so[0] * 10000 + so[1] * 100 + so[2]
+// Phiên bản lấy từ package.json, chung số với bản desktop: 3.6.0 -> versionCode 30600x, x = lanDung
 def phienBan = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
 def so = phienBan.tokenize('.')*.toInteger()
+// Phát hành lại cùng số phiên bản thì tăng thêm 1 để máy đã cài nhận bản mới; đổi phiên bản thì về 0
+def lanDung = 1
 // Khóa ký bản phát hành: chỉ có trong biến môi trường (GitHub Actions đặt từ secrets), không nằm trong repo
 def khoaKy = System.getenv('ANDROID_KEYSTORE_FILE')
 
@@ -15,9 +17,12 @@ android {
         applicationId 'com.church.presentation.mobile'
         minSdk 26
         targetSdk 35
-        versionCode so[0] * 10000 + so[1] * 100 + so[2]
+        versionCode = (so[0] * 10000 + so[1] * 100 + so[2]) * 10 + lanDung
         versionName phienBan
     }
+    // Python và QuickJS của phần tải YouTube phải nằm thành file thật trên máy thì Android mới cho chạy
+    packaging { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/libpython*.so', '**/libqjs.so'] } }
+    sourceSets.main.jniLibs.srcDir layout.buildDirectory.dir('ytTools')
     signingConfigs {
         if (khoaKy) release {
             storeFile file(khoaKy)
@@ -31,7 +36,20 @@ android {
     buildFeatures { buildConfig true }
 }
 
+// Python + QuickJS dựng sẵn cho Android (chỉ lấy phần chạy, không dùng mã của thư viện). x86_64 chỉ để thử trên máy ảo: gradle -PmayAo
+configurations { ytTools { transitive = false } }
+def cpu = ['arm64-v8a', 'armeabi-v7a'] + (project.hasProperty('mayAo') ? ['x86_64'] : [])
+tasks.register('ytTools', Sync) {
+    from { configurations.ytTools.collect { zipTree(it) } }
+    cpu.each { include "jni/$it/libpython*.so", "jni/$it/libqjs.so" }
+    eachFile { path = path.replaceFirst('^jni/', '') }
+    includeEmptyDirs = false
+    inputs.property('cpu', cpu)
+    into layout.buildDirectory.dir('ytTools')
+}
+
 dependencies {
+    ytTools 'io.github.junkfood02.youtubedl-android:library:0.18.1@aar'
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'   // WebSocket có header cho Kênh Band
     testImplementation 'junit:junit:4.13.2'
@@ -43,4 +61,4 @@ tasks.register('buildWww', Exec) {
     environment 'PFC_CONTENT', kemNoiDung ? '1' : '0'
     commandLine 'node', 'mobile/build-www.mjs'
 }
-preBuild.dependsOn 'buildWww'
+preBuild.dependsOn 'buildWww', 'ytTools'

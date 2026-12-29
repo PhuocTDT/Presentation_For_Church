@@ -50,8 +50,9 @@ function setItemBg(it, name) {
 function setGlobalBg(name) { opt.bg = name; saveOpt(); if (live && !onTvPlayer(live.it)) pushContent(); all(); }
 function addToSet(it, name) { if (it.files.length >= ScheduleMedia.MAX_FILES) return; replaceItem(it.scheduleId, { ...it, files: [...it.files, name] }); toast('Đã thêm vào bộ ảnh'); }
 sortable($('#strip'), '.md', 'x', {
-  over(x, y) { if (inside($('#media'), x, y)) return null; if (inside($('#sch'), x, y)) return dropList; if (inside($('#prev'), x, y)) return dropPrev; if (inside($('#live'), x, y)) return dropLive; return null; },
+  over(x, y) { if (inside($('#media'), x, y)) return null; if (inside($('#sch'), x, y)) return dropList; if (mtab === 'ytb') return null; if (inside($('#prev'), x, y)) return dropPrev; if (inside($('#live'), x, y)) return dropLive; return null; },
   drop(el, to, x, y) {
+    if (el.dataset.y) { rMedia(); insertItems([ytItem(el.dataset.y)], to.at); toast('Đã thêm vào Schedule', 'Hoàn tác', undo); return; }
     const name = MEDIA[el.dataset.i]; rMedia();
     if (to === dropList) {
       const it = to.pick, at = to.at, add = () => { insertItems([mkMedia(name)], at); toast('Đã thêm vào Schedule', 'Hoàn tác', undo); };
@@ -65,7 +66,7 @@ sortable($('#strip'), '.md', 'x', {
     else if (it.type === 'image' && kindOf(name) === 'image') addToSet(it, name);
     else toast('Ảnh và video không dùng nền');
   },
-  done(L, ok) { if (ok) { const o = L.map((e) => MEDIA[e.dataset.i]); if (o.some((m, i) => m !== MEDIA[i])) { MEDIA = o; opt.mediaOrder = o; saveOpt(); } } rMedia(); }
+  done(L, ok) { if (ok && mtab === 'media') { const o = L.map((e) => MEDIA[e.dataset.i]); if (o.some((m, i) => m !== MEDIA[i])) { MEDIA = o; opt.mediaOrder = o; saveOpt(); } } rMedia(); }
 });
 
 /* ---------- kích thước khung ---------- */

@@ -6,6 +6,11 @@ name: Release
 # Phiên bản lấy từ package.json, ghi chú từ docs/release-notes/v<phiên bản>.md (dòng đầu là tiêu đề).
 on:
   workflow_dispatch:
+    inputs:
+      ghi_de:
+        description: 'Ghi đè: thay file và ghi chú của release đã có cùng phiên bản (có hiệu lực ngay)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -80,6 +85,7 @@ jobs:
       - name: Kiểm tra trước khi build
         env:
           GH_TOKEN: ${{ github.token }}
+          GHI_DE: ${{ inputs.ghi_de }}
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Chỉ phát hành từ nhánh main.' }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
@@ -87,7 +93,8 @@ jobs:
           if (-not (Test-Path $notes)) { throw "Thiếu ghi chú phát hành: $notes" }
           $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == `"v$version`") | .id"
           if ($LASTEXITCODE -ne 0) { throw 'Không đọc được danh sách release.' }
-          if ($existing) { throw "Đã có release (hoặc bản nháp) v$version. Xóa bản nháp cũ hoặc tăng phiên bản rồi chạy lại." }
+          if ($existing -and $env:GHI_DE -ne 'true') { throw "Đã có release (hoặc bản nháp) v$version. Chọn ô ghi đè, xóa bản nháp cũ hoặc tăng phiên bản rồi chạy lại." }
+          "EXISTING=$existing" >> $env:GITHUB_ENV
           "VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Cài thư viện
@@ -104,7 +111,7 @@ jobs:
           name: android
           path: dist
 
-      - name: Tạo release nháp
+      - name: Tạo release nháp hoặc ghi đè release đã có
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -118,5 +125,14 @@ jobs:
           $lines = Get-Content "docs/release-notes/v$env:VERSION.md" -Encoding utf8
           $title = $lines[0].Trim()
           $lines | Select-Object -Skip 1 | Set-Content release-body.md -Encoding utf8
+          if ($env:EXISTING) {
+            gh release upload "v$env:VERSION" @files --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Thay file của release thất bại.' }
+            gh release edit "v$env:VERSION" --title $title --notes-file release-body.md
+            if ($LASTEXITCODE -ne 0) { throw 'Cập nhật ghi chú release thất bại.' }
+            gh api -X PATCH "repos/$env:GITHUB_REPOSITORY/git/refs/tags/v$env:VERSION" -f sha=$env:GITHUB_SHA -F force=true
+            if ($LASTEXITCODE -ne 0) { echo "::warning::File đã thay xong nhưng chưa dời được tag v$env:VERSION sang $env:GITHUB_SHA." }
+            exit 0
+          }
           gh release create "v$env:VERSION" @files --draft --target $env:GITHUB_SHA --title $title --notes-file release-body.md
           if ($LASTEXITCODE -ne 0) { throw 'Tạo release thất bại.' }

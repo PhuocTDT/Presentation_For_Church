@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [3.6.0] - 2026-12-29 - Phát hành lại: Android tải video YouTube, tự ẩn thanh trạng thái
+
+- **Android, tab YTB trong khung Media:** tải video YouTube về máy để chiếu không cần mạng. Tải từ nút YouTube ở Media hoặc nút "Tải về máy" dưới khung xem thử; có tiến độ, dừng, kéo vào Schedule, xóa. Video đã tải thì Preview và TV phát file trong máy (`mobile/www/ytb.js`, `YtDownload`, `YtStore`, `Muxer`).
+- Android: thanh trạng thái và thanh điều hướng tự ẩn trên mọi máy, vuốt từ mép thì hiện tạm (`MainActivity.fullScreen`). Trước đây chỉ ẩn trên màn nhỏ.
+- `versionCode` nay là số phiên bản x 10 + `lanDung`, để bản phát hành lại cài đè được lên bản 3.6.0 cũ và bản 3.6.1 gửi thử.
+- `release.yml`: ô **ghi đè** thay file của release đã đăng cùng phiên bản.
+- Bản desktop không đổi mã so với 3.6.0 trước.
+
 ## [3.6.0] - 2026-12-29 - Bản Android, Clear giữ nguyên, thư viện nhanh hơn
 
 - Bản phát hành gồm các mục `[3.6.0]` bên dưới và toàn bộ `[3.5.0]` (3.5.0 chỉ có bản nháp, chưa đăng).

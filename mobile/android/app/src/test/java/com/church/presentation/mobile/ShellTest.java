@@ -154,4 +154,59 @@ public class ShellTest {
         assertEquals("đã có thì không tải lại", 0, opened[0]);
         for (MediaPack.Item i : new MediaPack.Item[] { bad, shorter }) try { MediaPack.run(Arrays.asList(i), m, src, () -> false, (f, n, d, t) -> {}); throw new AssertionError(i.name); } catch (IOException e) { assertNull(m.file(i.name)); }
     }
+
+    /* ---------- tải YouTube ---------- */
+    private static final String YT = "dQw4w9WgXcQ";
+
+    @Test public void ytArgsOnlyFromValidId() {
+        java.util.List<String> a = YtDownload.args(YT, new File("/a/100%/x"), "/lib/libqjs.so");
+        assertEquals("https://www.youtube.com/watch?v=" + YT, a.get(a.size() - 1));
+        assertEquals("--", a.get(a.size() - 2));
+        assertTrue(a.contains("--ignore-config") && a.contains("/a/100%%/x/%(id)s.%(format_id)s.%(ext)s"));
+        for (String bad : new String[] { "--exec=x", "../../etc/x", "", "dQw4w9WgXcQ1", "dQw4w9WgXc\n" }) assertFalse(bad, YtDownload.validId(bad));
+        assertEquals(46, YtDownload.percent(true, 50));
+        assertEquals(98, YtDownload.percent(false, 100));
+    }
+
+    @Test public void ytToolNeedsMatchingChecksum() throws Exception {
+        File d = java.nio.file.Files.createTempDirectory("yt").toFile();
+        byte[] tool = "yt".getBytes();
+        String sum = MediaPack.hex(java.security.MessageDigest.getInstance("SHA-256").digest(tool)), other = sum.replace(sum.charAt(0), sum.charAt(0) == 'a' ? 'b' : 'a');
+        for (String list : new String[] { other + "  yt-dlp\n" + sum + "  yt-dlp.exe\n", "" }) {
+            YtDownload y = new YtDownload(new YtStore(new File(d, "v")), new File(d, "w"), d);
+            try { y.fetchTool(u -> new java.io.ByteArrayInputStream(u.endsWith("SUMS") ? list.getBytes() : tool), (s, p) -> { }); org.junit.Assert.fail(); } catch (java.io.IOException e) { /* đúng */ }
+            assertFalse(new File(d, "w/yt-dlp").exists());
+        }
+        new YtDownload(new YtStore(new File(d, "v")), new File(d, "w"), d).fetchTool(u -> new java.io.ByteArrayInputStream(u.endsWith("SUMS") ? (sum + "  yt-dlp\n").getBytes() : tool), (s, p) -> { });
+        assertEquals(2, new File(d, "w/yt-dlp").length());
+        YtDownload.delete(d);
+    }
+
+    @Test public void ytUnzipMakesLinksAndStaysInside() throws Exception {
+        File d = java.nio.file.Files.createTempDirectory("yt").toFile();
+        YtDownload y = new YtDownload(new YtStore(new File(d, "v")), d, d);
+        y.unzip(zip("usr/lib/liba.so.1.2", "ELF", "usr/lib/liba.so", "liba.so.1.2"), new File(d, "p"));
+        assertTrue(java.nio.file.Files.isSymbolicLink(new File(d, "p/usr/lib/liba.so").toPath()));
+        assertEquals(3, new File(d, "p/usr/lib/liba.so").length());
+        try { y.unzip(zip("../../x", "a"), new File(d, "p")); org.junit.Assert.fail(); } catch (java.io.IOException e) { /* đúng */ }
+        YtDownload.delete(d);
+    }
+    private static java.io.InputStream zip(String... kv) throws java.io.IOException {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(b)) { for (int i = 0; i < kv.length; i += 2) { z.putNextEntry(new java.util.zip.ZipEntry(kv[i])); z.write(kv[i + 1].getBytes()); } }
+        return new java.io.ByteArrayInputStream(b.toByteArray());
+    }
+
+    @Test public void ytStoreListsAndRemoves() throws Exception {
+        File d = java.nio.file.Files.createTempDirectory("yt").toFile(), f = new File(d, "tmp");
+        YtStore s = new YtStore(new File(d, "v"));
+        java.nio.file.Files.write(f.toPath(), new byte[5]);
+        s.accept(YT, f);
+        assertEquals("YouTube " + YT, s.list().get(0).title);
+        s.title(YT, "Tên\n1");
+        assertEquals("Tên 1", s.list().get(0).title);
+        assertEquals(null, s.file("../v/" + YT));
+        assertTrue(s.remove(YT) && s.list().isEmpty() && !s.remove(YT));
+        YtDownload.delete(d);
+    }
 }

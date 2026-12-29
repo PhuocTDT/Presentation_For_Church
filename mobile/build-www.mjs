@@ -63,7 +63,7 @@ ed = swap(ed, '</head>', '<link rel="stylesheet" href="editor.css" />\n</head>',
 const end = ed.lastIndexOf('</body>');
 write('editor.html', ed.slice(0, end) + '<script src="editor-post.js"></script>\n' + ed.slice(end));
 write('src/renderer/operator.js', swap(read('src/renderer/operator.js'), "window.addEventListener('DOMContentLoaded'", "window.addEventListener('pfc-khong-khoi-dong'", 'operator.js'));
-write('src/local-player.js', swap(read('src/local-player.js'), "url.indexOf('file:') !== 0", "!/^\\/media\\/[^/]+$/.test(url)", 'local-player.js'));
+write('src/local-player.js', swap(read('src/local-player.js'), "url.indexOf('file:') !== 0", "!/^\\/(media|yt)\\/[^/]+$/.test(url)", 'local-player.js'));
 
 // Trang phụ đề OBS: đường dẫn tương đối, vì trên máy tính bảng trang nằm dưới /<mã>/
 write('obs/index.html', swap(swap(read('src/obs/lower.html'), 'href="/fonts.css"', 'href="fonts.css"', 'lower.html'), 'src="/lower.js"', 'src="lower.js"', 'lower.html'));

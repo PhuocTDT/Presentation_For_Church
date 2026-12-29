@@ -110,7 +110,7 @@ hostOn.media = (m) => {
   if (m.removed) { items = items.map((x) => (x.files ? { ...x, files: x.files.filter((f) => f !== m.removed) } : x)).filter((x) => !x.files || x.files.length); if (sel && !byKey(sel)) sel = null; hist = []; }
   if (rn || m.removed) { saveItems(); syncLive(); } if (opt.bg && booted && !hasMedia(opt.bg)) opt.bg = null; saveOpt(); if (m.error) toast(m.error); if (live && booted && !onTvPlayer(live.it) && old.length !== MEDIA.length) pushContent(); all(); refreshSettings(); if (hostOn.mediaReady) hostOn.mediaReady();
 };
-hostOn['media.progress'] = (m) => { mediaBusy = m.text; $('#m-note').textContent = m.text; };
+hostOn['media.progress'] = (m) => { mediaBusy = m.text; mNote(); };
 hostOn.fonts = (m) => {
   FONTS_OWN = (m.files || []).map((f) => ({ file: f, name: baseName(f).replace(/["'\\]/g, '') })); if (m.error) toast(m.error); let st = $('#own-fonts'); if (!st) { st = document.createElement('style'); st.id = 'own-fonts'; document.head.append(st); }
   st.textContent = FONTS_OWN.map((f) => `@font-face{font-family:"${f.name}";src:url("/userfonts/${encodeURIComponent(f.file)}");font-display:swap}`).join('\n'); toTv('fonts', null); refreshSettings();
@@ -120,7 +120,7 @@ let mtap = null;   // chạm một lần mở menu, chạm đúp đổi nền đ
 document.addEventListener('click', (e) => { const t = mtap; if (!t || e.timeStamp - t.at > 400 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 30) return; mtap = null; e.stopPropagation(); e.preventDefault(); if (popMenu) popMenu(); bgToLive(t.m); }, true);
 const usesMedia = (n) => items.filter((x) => (x.files || []).includes(n) || (x.background && x.background.mediaName === n));
 $('#strip').onclick = (e) => {
-  const b = e.target.closest('.md'); if (!b) return; const m = MEDIA[b.dataset.i]; mtap = { m, at: e.timeStamp, x: e.clientX, y: e.clientY }; const it = cur(), ext = m.slice(m.lastIndexOf('.'));
+  const b = e.target.closest('.md'); if (!b) return; if (b.dataset.y) { ytMenu(b.dataset.y, b); return; } const m = MEDIA[b.dataset.i]; mtap = { m, at: e.timeStamp, x: e.clientX, y: e.clientY }; const it = cur(), ext = m.slice(m.lastIndexOf('.'));
   menu(m, [['Thêm vào Schedule', () => { insertItems([mkMedia(m)]); $('#list').scrollTop = 1e6; toast('Đã thêm vào Schedule', 'Hoàn tác', undo); }],
     it && it.type === 'image' && kindOf(m) === 'image' ? ['Thêm vào bộ ảnh đang chọn', () => addToSet(it, m)] : null,
     isText(it) ? (it.background && it.background.mediaName === m ? ['Bỏ nền của mục đang chọn', () => setItemBg(it, null)] : ['Làm nền mục đang chọn', () => setItemBg(it, m)]) : null,
@@ -130,16 +130,6 @@ $('#strip').onclick = (e) => {
     ['Xóa khỏi máy', () => { const u = usesMedia(m); if (live && ((live.it.files || []).includes(m) || bgName(live.it) === m)) { toast('File này đang chiếu. Dừng trước khi xóa.'); return; } ask('Xóa file khỏi máy?', (u.length ? `File đang dùng trong ${u.length} mục của Schedule. ` : '') + 'Không hoàn tác được. File gốc trong thư viện ảnh của máy vẫn còn.', 'Xóa', () => host('media.remove', { name: m })); }, 'del']], b);
 };
 
-/* ---------- YouTube ---------- */
-$('#yt').onclick = () => {
-  form('<h3>Thêm video YouTube</h3><label>Link YouTube<input id="f1" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"></label><p>Dán link từ YouTube. Video được thêm vào cuối Schedule, khi chiếu cần có mạng.</p>', () => { const id = YT.parseYouTubeId($('#f1').value); if (!id) { toast('Link YouTube chưa đúng'); return false; } addYt(id); return true; }, 'Thêm').classList.add('ytp');
-};
-async function addYt(id) {
-  const it = cleanItem({ type: 'youtube', ytId: id, title: 'YouTube ' + id }); insertItems([it]); $('#list').scrollTop = 1e6; toast('Đã thêm vào Schedule', 'Hoàn tác', undo);
-  const r = await net('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(YT.watchUrl(id))).catch(() => null), now = byKey(it.scheduleId); if (!r || !now) return;
-  if ([401, 403, 404].includes(r.status)) { toast('Video này riêng tư, không tồn tại hoặc không cho phát ngoài YouTube.'); return; }
-  try { const t = String(JSON.parse(r.body).title || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); if (t) { items = items.map((x) => (x === now ? { ...x, title: t } : x)); if (live && live.it === now) live.it = byKey(it.scheduleId); saveItems(); rList(); rPrev(); } } catch (e) { /* giữ tên tạm */ }
-}
 /* ---------- mạng: WebView bị chặn CORS nên vỏ Android gọi hộ, chỉ tới các máy chủ của app ---------- */
 const nets = {}; let netN = 0;
 function net(url, o = {}) { return new Promise((ok, no) => { if (!hostObj) { no(new Error('offline')); return; } const id = ++netN; nets[id] = { ok, no }; host('net', { id, url, method: o.method || 'GET', headers: o.headers || {}, body: o.body == null ? null : String(o.body) }); setTimeout(() => { if (nets[id]) { delete nets[id]; no(new Error('timeout')); } }, 40000); }); }
