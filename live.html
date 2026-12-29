@@ -510,7 +510,9 @@
                 textBox.style.left = `${tb.left}px`;
                 textBox.style.width = `${tb.width}px`;
                 textBox.style.maxHeight = '454px';
-                textBox.style.overflow = 'hidden';
+                // clip + lề vẽ 16px thay cho hidden: dấu chữ hoa (Ế, Ộ) ở dòng đầu nhô lên khỏi khung, nhất là font Oswald
+                textBox.style.overflow = 'clip';
+                textBox.style.overflowClipMargin = '16px';
 
                 if (tb && tb.top != null) {
                     textBox.style.top = tb.top + 'px';

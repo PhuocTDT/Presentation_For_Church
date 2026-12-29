@@ -66,7 +66,9 @@
   function measureOverflow(el, textBox) {
     if (!el || !textBox) return false;
     if (textBox.clientWidth <= 0 || textBox.clientHeight <= 0) return false;
-    return Math.ceil(el.scrollWidth) > Math.ceil(textBox.clientWidth) || Math.ceil(el.scrollHeight) > Math.ceil(textBox.clientHeight);
+    // offsetHeight, không phải scrollHeight: font có ascent + descent > LINE_HEIGHT (Oswald 1.48) làm scrollHeight luôn lớn hơn
+    // khung tự cao theo chữ, nên cỡ nào cũng bị coi là tràn và chữ bị co mãi
+    return Math.ceil(el.scrollWidth) > Math.ceil(textBox.clientWidth) || Math.ceil(el.offsetHeight) > Math.ceil(textBox.clientHeight);
   }
 
   // đáy khối chữ trong khung ảo, đo bằng hình học layout (không phụ thuộc tỉ lệ thu phóng của khung)

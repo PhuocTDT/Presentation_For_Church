@@ -24,7 +24,9 @@ test('chữ phải co thì lấp đầy khung, ở cả ba màn', async () => {
     const probe = (sel) => `(() => { const el = document.querySelector('${sel}'); return { fs: parseInt(el.style.fontSize, 10), lines: TextFit.lineCount(el), h: el.offsetHeight, lh: el.style.lineHeight }; })()`;
     await app.ev(`schedule.push({ id: null, scheduleId: 1, type: 'bible', title: 'Ê-xơ-tê 8:9', lyrics: ${JSON.stringify(VERSE)}, style: {} },
       { id: null, scheduleId: 2, type: 'song', title: 'Khổ 4 câu', lyrics: ${JSON.stringify(SONG)}, style: {} },
-      { id: null, scheduleId: 3, type: 'song', title: 'Ngắn', lyrics: 'Ngợi khen Chúa', style: {} }); renderSchedule(); selectScheduleItem(0);`);
+      { id: null, scheduleId: 3, type: 'song', title: 'Ngắn', lyrics: 'Ngợi khen Chúa', style: {} },
+      { id: null, scheduleId: 4, type: 'song', title: 'Oswald ngắn', lyrics: 'Hãy tôn vinh Ngài', style: { fontFamily: 'Oswald' } },
+      { id: null, scheduleId: 5, type: 'song', title: 'Oswald dài', lyrics: ${JSON.stringify(VERSE)}, style: { fontFamily: 'Oswald' } }); renderSchedule(); selectScheduleItem(0);`);
     await sleep(600);
     await app.ev('(async () => { await toggleLiveWindow(); })()'); await sleep(2500);
     const live = await app.attach(/live\.html/);
@@ -43,6 +45,18 @@ test('chữ phải co thì lấp đầy khung, ở cả ba màn', async () => {
     await app.ev('selectScheduleItem(2)'); await sleep(500);
     const short = await app.ev(probe('#preview-lyrics-text'));
     assert.deepEqual([short.fs, short.lh], [80, '1.4'], 'chữ ngắn giữ nguyên cỡ đã đặt');
+
+    // Oswald: ascent + descent = 1.48 cỡ chữ, cao hơn một dòng 1.4 → từng bị coi là tràn ở mọi cỡ và co còn ~1/3
+    await app.ev('selectScheduleItem(3)'); await sleep(900);
+    assert.match(await app.ev(`getComputedStyle(document.querySelector('#preview-lyrics-text')).fontFamily`), /Oswald/);
+    const osw = await app.ev(probe('#preview-lyrics-text'));
+    assert.deepEqual([osw.fs, osw.lh], [80, '1.4'], 'Oswald chữ ngắn giữ nguyên cỡ đã đặt');
+    await app.ev('goLiveFromPreview()'); await sleep(1500);
+    assert.deepEqual(await live.ev(probe('#lyrics-text')), osw, 'Screen Live khớp Preview với Oswald');
+    assert.deepEqual(await live.ev(`(() => { const s = getComputedStyle(document.querySelector('#text-box')); return [s.overflowY, s.overflowClipMargin]; })()`), ['clip', '16px'], 'Screen Live không cắt dấu chữ hoa');
+    await app.ev('selectScheduleItem(4)'); await sleep(900);
+    const oswLong = await app.ev(probe('#preview-lyrics-text'));
+    assert.ok(oswLong.fs < 80 && oswLong.h <= AVAIL && oswLong.h > AVAIL * 0.96, 'Oswald chữ dài vẫn co vừa khung: ' + JSON.stringify(oswLong));
     live.close();
     assert.deepEqual(app.exceptions, []);
   } finally {
