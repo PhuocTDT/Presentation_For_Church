@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [3.6.1] - 2026-12-29 - Android: tự ẩn thanh trạng thái trên máy tính bảng
+
+- Máy tính bảng cũng chạy toàn màn hình như điện thoại: thanh trạng thái và thanh điều hướng tự ẩn, vuốt từ mép thì hiện tạm rồi ẩn lại; đóng bàn phím hoặc quay về app thì ẩn lại (`MainActivity.fullScreen`). Trước đây chỉ ẩn trên màn nhỏ.
+- Bản desktop không đổi so với 3.6.0.
+
 ## [3.6.0] - 2026-12-29 - Bản Android, Clear giữ nguyên, thư viện nhanh hơn
 
 - Bản phát hành gồm các mục `[3.6.0]` bên dưới và toàn bộ `[3.5.0]` (3.5.0 chỉ có bản nháp, chưa đăng).

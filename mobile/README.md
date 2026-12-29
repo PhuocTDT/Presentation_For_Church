@@ -65,6 +65,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 
 ## Quy tắc
 
+- App luôn toàn màn hình trên mọi máy: thanh trạng thái, thanh điều hướng tự ẩn, vuốt từ mép để hiện tạm.
 - App luôn nằm ngang (`sensorLandscape`): lật máy thì xoay 180°, không có bố cục dọc.
 - Chạm một lần vào mục hoặc slide ở Preview chỉ xem trước. Go Live, chạm đúp slide ở Preview và chạm slide ở Live mới đổi nội dung trên TV.
 - Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule. Menu Chiếu (hoặc Ctrl+Enter) chiếu mà Preview đứng yên.

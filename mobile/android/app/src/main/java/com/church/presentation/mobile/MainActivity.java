@@ -139,7 +139,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
         web.loadUrl(WebContent.ORIGIN + "/index.html");
     }
 
-    /** Chừa thanh hệ thống. Bàn phím chỉ đè lên trên: trang không co lại, chỉ được báo phần bị che để đẩy ô đang gõ lên. */
+    /** Thanh hệ thống ẩn (xem fullScreen); máy nào không cho ẩn thì chừa chỗ cho nó. Bàn phím chỉ đè lên trên: trang không co lại, chỉ được báo phần bị che để đẩy ô đang gõ lên. */
     @SuppressWarnings("deprecation")
     private void applyInsets() {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -151,8 +151,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
                 v.setPadding(i.left, i.top, i.right, i.bottom);
                 cover = in.isVisible(WindowInsets.Type.ime()) ? in.getInsets(WindowInsets.Type.ime()).bottom - i.bottom : 0;
             } else {
-                if (small()) v.setPadding(0, 0, 0, 0);
-                else v.setPadding(in.getStableInsetLeft(), in.getStableInsetTop(), in.getStableInsetRight(), in.getStableInsetBottom());
+                v.setPadding(0, 0, 0, 0);
                 cover = in.getSystemWindowInsetBottom() - v.getPaddingBottom();
             }
             int page = v.getHeight() - v.getPaddingTop() - v.getPaddingBottom();
@@ -161,21 +160,18 @@ public class MainActivity extends Activity implements TvStage.Listener {
         });
     }
 
-    private boolean small() { return getResources().getConfiguration().smallestScreenWidthDp < 600; }
-
-    /** Màn nhỏ (điện thoại): ẩn thanh trạng thái và thanh điều hướng cho rộng chỗ; vuốt từ mép để hiện lại. */
+    /** Mọi máy: ẩn thanh trạng thái và thanh điều hướng; vuốt từ mép thì hiện tạm rồi tự ẩn. Gọi lại khi quay về app và khi đóng bàn phím. */
     @SuppressWarnings("deprecation")
     private void fullScreen() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c == null) return;
-            if (!small()) { c.show(WindowInsets.Type.systemBars()); return; }
             c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             c.hide(WindowInsets.Type.systemBars());
         } else {
             View d = getWindow().getDecorView();
             int hide = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION, f = d.getSystemUiVisibility();
-            d.setSystemUiVisibility(small() ? f | hide : f & ~hide);
+            d.setSystemUiVisibility(f | hide);
         }
     }
 
@@ -184,6 +180,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private void keyboard(float part) {
         if (part == keyboardPart) return;
         keyboardPart = part;
+        if (part == 0) fullScreen();
         send(json("ev", "kb", "open", part > 0, "part", (double) part));
     }
 
