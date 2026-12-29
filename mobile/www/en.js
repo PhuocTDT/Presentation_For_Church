@@ -383,7 +383,7 @@
  "Chưa chiếu gì": "Nothing is live",
  "Chưa cắm TV": "No TV connected",
  "TV đang tắt": "TV is off",
- "Dừng hẳn": "Stop",
+
  "Vị trí phát": "Playback position",
  "Âm lượng": "Volume",
  "Đang Clear": "Cleared",

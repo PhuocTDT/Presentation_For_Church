@@ -109,28 +109,31 @@ function rLive() {
   L.classList.toggle('clr', cleared && out); L.classList.toggle('off', !out);
   if (it && isVideo(it)) {
     foot('#l-ft', false);
-    player(B, 'v' + it.scheduleId + it.ytMode, () => (audioOnly(it) ? [ytFrame(it, true, ytp.cur), modeChips(it), para('Tiếng phát từ máy tính bảng. TV hiện tên bài trên nền.'), stopButton()] : [canvas(it, 0), ...(it.type === 'youtube' ? [modeChips(it)] : []), playerUi()])); rPlayer();
+    player(B, 'v' + it.scheduleId + it.ytMode, () => (audioOnly(it) ? [ytFrame(it, true, ytp.cur), audioUi(it), para('Tiếng phát từ máy tính bảng. TV hiện tên bài trên nền.')] : [playerUi(it)])); rPlayer();
   } else { B._pl = ''; foot('#l-ft', m === 'text', canvas(it, i, { blank: cleared || !out, next: true, bg: liveBgName(it) }), !tv.connected ? 'CHƯA CÓ TV' : !tv.on ? 'SCREEN LIVE ĐANG TẮT' : cleared ? 'ĐANG CLEAR' : 'MIRROR LIVE', it, 'Chưa chiếu gì'); slidesUi(B, it, i, m, true); }
   $('#clr').disabled = !live; $('#clr').setAttribute('aria-pressed', cleared); $('#scr').setAttribute('aria-pressed', tv.on); $('#obs').setAttribute('aria-pressed', !!obs.on);
   const s = $('#tvst'); s.className = out ? 'on' : ''; s.lastElementChild.textContent = !tv.connected ? 'Chưa cắm TV' : tv.on ? 'TV: ' + (tv.name || 'HDMI') : 'TV đang tắt';
 }
-function stopButton() { const b = document.createElement('button'); b.className = 'btn ghost'; b.dataset.pl = 'stop'; b.innerHTML = IC.stop + '<span>Dừng hẳn</span>'; return b; }
-function playerUi() {
+const stopHtml = `<button class="btn ghost stp" data-pl="stop">${IC.stop}<span>Dừng</span></button>`;
+// Thanh điều khiển video trên TV: ảnh và tên bài, thanh tua, một hàng nút, âm lượng, chọn hình hay chỉ tiếng (YouTube)
+function playerUi(it) {
   const d = document.createElement('div'); d.className = 'plc';
-  d.innerHTML = `<b data-st></b><div class="ln"><input type="range" data-seek min="0" max="0" step="1" value="0" aria-label="Vị trí phát"><output data-tm>0:00</output></div>
-  <div class="ln"><span>Âm lượng</span><input type="range" data-vol min="0" max="100" value="${volume}" aria-label="Âm lượng"><output data-vv>${volume}</output></div>
-  <div class="ln sk"><button class="btn ghost" data-pl="back" aria-label="Lùi 10 giây">−10</button><button class="btn pri" data-pl="play"></button><button class="btn ghost" data-pl="fwd" aria-label="Tới 10 giây">+10</button></div>
-  <div class="ln"><button class="btn ghost" data-pl="mute"></button><button class="btn ghost" data-pl="stop">${IC.stop}<span>Dừng hẳn</span></button></div>`;
-  return d;
+  d.innerHTML = `<div class="now"><div class="tt"><b data-no-i18n>${esc(it.title)}</b><small data-st></small></div></div>
+  <div class="ln"><output data-tm>0:00</output><input type="range" data-seek min="0" max="0" step="1" value="0" aria-label="Vị trí phát"><output data-du>0:00</output></div>
+  <div class="ln sk"><button class="btn ghost" data-pl="back" aria-label="Lùi 10 giây">${IC.back10}</button><button class="btn pri" data-pl="play"></button><button class="btn ghost" data-pl="fwd" aria-label="Tới 10 giây">${IC.fwd10}</button>${stopHtml}</div>
+  <div class="ln"><button class="btn ghost mu" data-pl="mute"></button><input type="range" data-vol min="0" max="100" value="${volume}" aria-label="Âm lượng"><output data-vv>${volume}</output></div>`;
+  d.querySelector('.now').prepend(canvas(it, 0)); if (it.type === 'youtube') d.append(modeChips(it)); return d;
 }
+function audioUi(it) { const d = document.createElement('div'); d.className = 'ln'; d.append(modeChips(it)); d.insertAdjacentHTML('beforeend', stopHtml); return d; }
 function rPlayer() {
-  const d = $('#l-body .plc'); if (!d || !live) return; const q = (s) => d.querySelector(s), on = playing() && !cleared, key = on ? 'pause' : 'play';
-  q('[data-st]').textContent = cleared ? 'Đang Clear' : { 0: 'Đã hết', 1: 'Đang phát trên TV', 2: 'Đang tạm dừng', 3: 'Đang tải' }[ytp.state] || 'Đang mở…';
+  const d = $('#l-body .plc'); if (!d || !live) return; const q = (s) => d.querySelector(s), on = playing() && !cleared, key = on ? 'pause' : 'play', open = ytp.dur > 0;
+  q('[data-st]').textContent = cleared ? 'Đang Clear' : { 0: 'Đã hết', 1: 'Đang phát trên TV', 2: 'Đang tạm dừng', 3: 'Đang tải' }[ytp.state] || 'Đang mở…'; d.classList.toggle('run', on);
   const b = q('[data-pl=play]'); if (b.dataset.st !== key) { b.dataset.st = key; b.innerHTML = IC[key] + `<span>${on ? 'Tạm dừng' : 'Phát'}</span>`; }
-  q('[data-pl=mute]').textContent = T(muted ? 'Bật tiếng' : 'Tắt tiếng');
-  q('[data-seek]').max = Math.floor(ytp.dur); if (!dragSeek) { q('[data-seek]').value = Math.floor(ytp.cur); q('[data-tm]').textContent = clock(ytp.cur) + ' / ' + clock(ytp.dur); }
+  const m = q('[data-pl=mute]'), mk = muted ? 'volx' : 'vol'; if (m.dataset.st !== mk) { m.dataset.st = mk; m.innerHTML = IC[mk]; m.setAttribute('aria-label', muted ? 'Bật tiếng' : 'Tắt tiếng'); m.setAttribute('aria-pressed', muted); d.classList.toggle('mut', muted); }
+  q('[data-seek]').disabled = q('[data-pl=back]').disabled = q('[data-pl=fwd]').disabled = !open; q('[data-seek]').max = Math.floor(ytp.dur); q('[data-du]').textContent = clock(ytp.dur);
+  if (!dragSeek) { q('[data-seek]').value = Math.floor(ytp.cur); q('[data-tm]').textContent = clock(ytp.cur); }
 }
-$('#l-body').addEventListener('input', (e) => { const t = e.target; if (t.matches('[data-seek]')) { dragSeek = true; t.parentNode.querySelector('output').textContent = clock(t.value) + ' / ' + clock(ytp.dur); } else if (t.matches('[data-vol]')) { volume = +t.value; t.parentNode.querySelector('output').textContent = volume; ytSend({ action: 'volume', vol: volume }); } });
+$('#l-body').addEventListener('input', (e) => { const t = e.target; if (t.matches('[data-seek]')) { dragSeek = true; t.parentNode.querySelector('[data-tm]').textContent = clock(t.value); } else if (t.matches('[data-vol]')) { volume = +t.value; if (muted) mute(); t.parentNode.querySelector('output').textContent = volume; ytSend({ action: 'volume', vol: volume }); } });
 $('#l-body').addEventListener('change', (e) => { if (e.target.matches('[data-seek]')) { dragSeek = false; ytp.cur = +e.target.value; ytSend({ action: 'seek', sec: ytp.cur }); rPlayer(); } });
 
 /* ---------- Media ---------- */
