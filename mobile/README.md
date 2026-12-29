@@ -39,6 +39,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 
 ## Quy tắc
 
+- App luôn nằm ngang (`sensorLandscape`): lật máy thì xoay 180°, không có bố cục dọc.
 - Chạm vào mục hoặc slide ở Preview chỉ xem trước. Chỉ Go Live và chạm slide ở Live mới đổi nội dung trên TV.
 - Xanh dương = đang chọn, đỏ = đang chiếu, vàng = Clear, xám = TV tắt.
 - Đang gõ mà chạm ra ngoài: cú chạm chỉ đóng bàn phím.
