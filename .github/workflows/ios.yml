@@ -61,12 +61,15 @@ jobs:
           cp icon.jpg "$DATA/Library/Application Support/media/nen.jpg"
           cp mobile/www/logo.png "$DATA/Library/Application Support/media/anh.png"
           cp mobile/ios/test/phim.mp4 "$DATA/Library/Application Support/media/phim.mp4"
-          SIMCTL_CHILD_PFC_TEST=$(base64 -i test/ios-selftest.js | tr -d '\n') xcrun simctl launch "$ID" $B
+          SIMCTL_CHILD_PFC_TEST=$(base64 -i test/ios-selftest.js | tr -d '\n') xcrun simctl launch --stdout="$RUNNER_TEMP/app.log" --stderr="$RUNNER_TEMP/app.log" "$ID" $B
           R="$DATA/Library/Application Support/selftest.json"
-          for i in $(seq 60); do sleep 3; [ $i = 3 ] && xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/ipad-1.png"; [ -f "$R" ] && break; done
+          for i in $(seq 80); do sleep 3; [ $i = 20 ] && xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/ipad-1.png"; grep -q '"xong"' "$R" 2>/dev/null && break; done
           xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/ipad-2.png"
-          [ -f "$R" ] || { xcrun simctl spawn "$ID" log show --last 3m --predicate 'process CONTAINS "Presentation"' | tail -80; exit 1; }
-          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(r);process.exit(Object.keys(r).length>10&&Object.values(r).every((x)=>x===true)?0:1)' "$R"
+          tail -40 "$RUNNER_TEMP/app.log" || true
+          # Ảnh thu nhỏ ngay trong nhật ký, để xem được mà không phải tải Artifacts
+          for f in "$RUNNER_TEMP"/ipad-*.png; do sips -Z 1180 -s format jpeg -s formatOptions 55 "$f" --out "$f.jpg" > /dev/null; echo "ANH $(basename "$f") $(base64 -i "$f.jpg" | tr -d '\n')"; done
+          [ -f "$R" ] || { echo "::error::App không trả kết quả tự kiểm."; exit 1; }
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(r);process.exit(r.xong===true&&Object.keys(r).length>10&&Object.values(r).every((x)=>x===true)?0:1)' "$R"
 
       - uses: actions/upload-artifact@v4
         if: always()

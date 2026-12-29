@@ -31,9 +31,9 @@ final class Panel: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
         let c = NotificationCenter.default
         c.addObserver(self, selector: #selector(keyboard(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         c.addObserver(self, selector: #selector(awake), name: UIApplication.willEnterForegroundNotification, object: nil)
-        content.start { [weak self] ok in ok ? self?.load() : self?.noServer() }
+        content.start { [weak self] ok in SelfTest.note("máy chủ: \(ok)"); ok ? self?.load() : self?.noServer() }
         if obs.isOn { obs.start() }
-        SelfTest.run(self)
+        SelfTest.start(self)
     }
 
     private func load() {
@@ -79,6 +79,7 @@ final class Panel: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
 
     // MARK: WebView
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) { decisionHandler(Webs.allows(a) ? .allow : .cancel) }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { SelfTest.note("không nạp được trang: \(e)"); if w === web { noServer() } }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { crashed = true; load() }   // mở lại rồi chiếu tiếp mục đang chiếu
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -115,7 +116,8 @@ final class Panel: UIViewController, WKScriptMessageHandler, WKNavigationDelegat
         case "pack.stop": net.stopPack()
         case "font.pick": choose(.fonts, photos: false, [.font])
         case "font.remove": _ = content.fonts.remove(str("name")); sendFonts()
-        case "ui": view.backgroundColor = m["dark"] as? Bool == true ? UIColor(red: 24 / 255, green: 34 / 255, blue: 47 / 255, alpha: 1) : .white
+        case "ui": view.backgroundColor = m["dark"] as? Bool == true ? UIColor(red: 24 / 255, green: 34 / 255, blue: 47 / 255, alpha: 1) : .white; SelfTest.ready(self)
+        case "test": SelfTest.write(str("text"))
         case "store.put":
             let n = str("name"), d = str("data")
             io.async { do { try self.content.docs.put(n, d) } catch { DispatchQueue.main.async { self.toast("Không lưu được: bộ nhớ đầy") } } }

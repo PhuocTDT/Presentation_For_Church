@@ -1,7 +1,9 @@
-// Chạy trong trang bảng điều khiển của app iPad giả lập (.github/workflows/ios.yml). Trả JSON {tên: kết quả}; mọi kết quả phải là true.
+// Chạy trong trang bảng điều khiển của app iPad giả lập (.github/workflows/ios.yml). Báo dần {tên: kết quả} bằng lệnh 'test', xong thì có 'xong'; mọi kết quả phải là true.
 const out = {}, wait = (n) => new Promise((r) => setTimeout(r, n)), tvs = [];
-const step = async (n, f) => { try { out[n] = await f(); } catch (e) { out[n] = String(e); } };
-const until = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 200) { if (await f()) return true; await wait(200); } return false; };
+const tell = () => window.PFCHost.postMessage(JSON.stringify({ op: 'test', text: JSON.stringify(out) }));
+addEventListener('error', (e) => { out['lỗi trang'] = e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno; });
+const step = async (n, f) => { out[n] = 'đang chạy'; tell(); try { out[n] = await f(); } catch (e) { out[n] = String(e); } tell(); };
+const until = async (f, ms = 10000) => { for (let t = 0; t < ms; t += 200) { if (await f()) return true; await wait(200); } return false; };
 const yt = hostOn.yt; hostOn.yt = (m) => { tvs.push(m.state); yt(m); };
 await step('trang khởi động', () => until(() => booted && !document.querySelector('#splash')));
 await step('font', () => document.fonts.check('700 40px "CMG Sans"', 'Đấng'));
@@ -18,4 +20,4 @@ await step('OBS mở cổng', async () => { host('obs.set', { on: true }); retur
 await step('trình soạn bài', async () => { editItem(items.find((x) => x.type === 'song')); const ok = await until(() => edF && edF.contentDocument && edF.contentDocument.querySelector('#song-editor-modal')?.checkVisibility()); return ok; });
 await step('đóng trình soạn bài', async () => { edF.contentWindow.ED.back(); return until(() => !editorOpen()); });
 await step('không có mục tải YouTube', () => document.querySelector('#mtab').hidden);
-return JSON.stringify(out);
+out.xong = true; tell();
