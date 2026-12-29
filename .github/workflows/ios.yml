@@ -52,6 +52,8 @@ jobs:
       - name: Chạy thử trên iPad giả lập
         run: |
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -1); echo "$APP"; plutil -p "$APP/Info.plist"
+          # Bản Swift của WebKit (callAsyncJavaScript trả Result, evaluateJavaScript(in:in:)…) không có trên iOS 18 giả lập: app sập ngay khi mở
+          if otool -L "$APP"/PresentationForChurch "$APP"/*.dylib 2>/dev/null | grep swiftWebKit; then echo '::error::Mã đang dùng hàm WebKit cần libswiftWebKit.'; exit 1; fi
           ID=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat();console.log(d.find((x)=>/^iPad.*1[01]/.test(x.name)).udid)')
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" "$APP"

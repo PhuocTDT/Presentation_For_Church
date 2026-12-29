@@ -39,8 +39,8 @@ enum SelfTest {
         started = true
         guard let js = script, let w = p.view.subviews.compactMap({ $0 as? WKWebView }).last else { write(Json.text(["xong": true, "loi": "không có trang"])); return }
         note("trang: \(w.url?.path ?? "-")")
-        w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-            if case .failure(let e) = r { write(Json.text(["xong": true, "loi": "\(e)"])) }
+        w.evaluateJavaScript("(async () => {\(js)\n})().catch((e) => PFCHost.postMessage(JSON.stringify({ op: 'test', text: JSON.stringify({ xong: true, loi: String(e) }) })));0") { _, e in
+            if let e { write(Json.text(["xong": true, "loi": "\(e)"])) }
         }
     }
 

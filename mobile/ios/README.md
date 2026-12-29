@@ -32,4 +32,5 @@ Cần iPadOS 16.4 trở lên. TV nối bằng cáp USB-C/Lightning sang HDMI ho�
 - `www.pack` do `mobile/build-ios.mjs` tạo, không commit. Sửa `mobile/www` xong phải chạy lại lệnh này.
 - Trang chạy trên `http://localhost` vì YouTube đòi Referer http(s). App khác cũng gọi được localhost nên mọi yêu cầu phải có cookie ngẫu nhiên của lần mở app; giữ kiểm tra này và kiểm tra Host.
 - Thêm lệnh `{op}` mới thì thêm ở cả `MainActivity.java` và `Panel.swift`.
+- Không dùng các hàm WebKit chỉ có ở Swift (`callAsyncJavaScript` trả `Result`, `evaluateJavaScript(in:in:)`): chúng cần `libswiftWebKit`, máy nào thiếu thì app sập ngay khi mở. Workflow kiểm việc này.
 - Khác bản Android: không tải được video YouTube về máy, vì iOS không cho app chạy công cụ ngoài (`window.PFC_IOS` ẩn phần đó).
