@@ -2,6 +2,11 @@ plugins { id 'com.android.application' }
 
 // Kèm bài hát, Kinh Thánh của data/. Bản phát hành công khai: gradle -PkhongKemNoiDung …
 def kemNoiDung = !project.hasProperty('khongKemNoiDung')
+// Phiên bản lấy từ package.json, chung số với bản desktop: 3.6.0 -> versionCode so[0] * 10000 + so[1] * 100 + so[2]
+def phienBan = new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version
+def so = phienBan.tokenize('.')*.toInteger()
+// Khóa ký bản phát hành: chỉ có trong biến môi trường (GitHub Actions đặt từ secrets), không nằm trong repo
+def khoaKy = System.getenv('ANDROID_KEYSTORE_FILE')
 
 android {
     namespace 'com.church.presentation.mobile'
@@ -10,9 +15,18 @@ android {
         applicationId 'com.church.presentation.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 15
-        versionName '0.2.13'
+        versionCode so[0] * 10000 + so[1] * 100 + so[2]
+        versionName phienBan
     }
+    signingConfigs {
+        if (khoaKy) release {
+            storeFile file(khoaKy)
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias 'presentation'
+            keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { if (khoaKy) signingConfig signingConfigs.release } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
 }

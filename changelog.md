@@ -2,7 +2,14 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
-## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
+## [3.6.0] - 2026-12-29 - Bản Android, Clear giữ nguyên, thư viện nhanh hơn
+
+- Bản phát hành gồm các mục `[3.6.0]` bên dưới và toàn bộ `[3.5.0]` (3.5.0 chỉ có bản nháp, chưa đăng).
+- Bỏ nút **Live** ở khung Live, chỉ còn **Go Live**. Phím Ctrl+Enter vẫn chiếu slide đang xem mà Preview đứng yên.
+- **Clear** giữ nguyên cả khi Go Live hay Ctrl+Enter; chữ chỉ hiện lại khi bấm Clear lần nữa. Test: `test/live-clear.e2e.mjs`.
+- `.github/workflows/release.yml` build thêm APK Android đã ký, không kèm bài hát và Kinh Thánh, đính vào release nháp. Phiên bản Android lấy từ `package.json`.
+
+## [3.6.0] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
 
 **Android (`mobile/`, bản thử 0.2.13)**
 
@@ -43,7 +50,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Bảng tên sách Kinh Thánh chuyển từ `main.js` sang `src/bible-names.js` để bản Android dùng chung.
 - Test: `test/i18n.test.mjs` bắt thêm chữ Anh tĩnh chưa dịch.
 
-## [Chưa phát hành] 2026-12-29 - Màu lệnh xóa và màu nhãn slide
+## [3.6.0] 2026-12-29 - Màu lệnh xóa và màu nhãn slide
 
 - "Xóa khỏi Schedule" có màu đỏ như lệnh Delete, ở giao diện Cổ điển và mọi skin (trước đây là màu chữ thường). Test: `test/schedule-menu.e2e.mjs`.
 - Edit Song: slide có nhãn (Verse, Điệp khúc, Bridge, Kết…) có màu nhãn phủ cả đầu thẻ, chữ trắng, giống Preview/Live; xóa nhãn thì màu trở về bình thường. Test: `test/ui-skin.e2e.mjs`.
@@ -51,7 +58,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Dấu của chữ hoa ở dòng đầu (Ế, Ộ, Ẵ…) không còn bị Screen Live cắt mất phần đỉnh, rõ nhất ở font Oswald.
 - Lưu Cài đặt sau khi vừa gỡ mục đang xem trước khỏi Schedule không còn báo lỗi và bỏ dở giữa chừng.
 
-## [Chưa phát hành] 2026-12-28 - Library và Media nhẹ hơn
+## [3.6.0] 2026-12-28 - Library và Media nhẹ hơn
 
 - Tìm trong Library nhanh hơn khoảng 10 lần (269 bài: từ 400–470 ms còn 24–52 ms mỗi lần, đo trên máy test). Kết quả tìm không đổi (so 20 từ khóa với bản cũ).
 - Library vẽ 60 mục đầu, cuộn gần tới cuối thì vẽ tiếp. Đổi từ khóa thì về đầu danh sách.
@@ -59,34 +66,34 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Tựa bài dài trong Library luôn một dòng, cắt "…" theo bề rộng cột; rê chuột thấy tên đầy đủ (trước đây cắt theo 9 từ nên vẫn có bài rớt hai dòng).
 - Test: `test/library-media-lazy.e2e.mjs`, `test/library-title.e2e.mjs`.
 
-## [Chưa phát hành] 2026-12-28 - Bản Android thử nghiệm
+## [3.6.0] 2026-12-28 - Bản Android thử nghiệm
 
 - Thêm `mobile/`: app Android dùng máy tính bảng làm bảng điều khiển, chiếu ra TV qua HDMI bằng chính `live.html`. Có: danh sách lời/ảnh/video/YouTube (thêm, sửa, nhân đôi, sắp xếp, xóa có hoàn tác), GO LIVE, tiến/lùi, Clear, nền, phụ đề OBS qua Wi-Fi. Chưa có: thư viện bài hát, Kinh Thánh, nhập/xuất với desktop, Kênh Band.
 - Đang tìm kiếm mà chạm ra ngoài: chỉ đóng bàn phím, không chọn hay chiếu mục bên dưới.
 - Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
 
-## [Chưa phát hành] 2026-12-28 - Dọn repo, gom địa chỉ viết cứng
+## [3.6.0] 2026-12-28 - Dọn repo, gom địa chỉ viết cứng
 
 - Địa chỉ dịch vụ và liên hệ hỗ trợ chỉ còn khai báo ở `src/app-config.js` (app) và `website/config.js` (3 trang web); trước đây lặp lại ở 9 file. `test/app-config.test.mjs` chặn viết cứng trở lại.
 - Relay đọc cấu hình Cognito từ `[vars]` trong `cloud/worker/wrangler.toml` thay vì ghi trong mã; thiếu cấu hình thì từ chối đăng nhập.
 - Xóa file không còn dùng: `swot_architecture_analysis.md`, `website/assets/images/app-icon.png`, `app-icon.jpg`; bỏ dòng `cloudflared` cũ trong `.gitignore`.
 - **Deploy lại** `cloud/worker/` và `cloud/website/` để nhận thay đổi.
 
-## [Chưa phát hành] 2026-12-28 - Chữ tự co luôn lấp đầy khung
+## [3.6.0] 2026-12-28 - Chữ tự co luôn lấp đầy khung
 
 - Trước đây bài hát bị ép về tối đa 5 dòng nên chữ co nhỏ dù khung còn trống; Kinh Thánh và bài hát cũng để hở khi chữ vừa nhảy dòng. Nay `src/editor/text-fit.js` bỏ giới hạn số dòng, lấy cỡ lớn nhất còn vừa, chia câu dài thành các dòng đều nhau, rồi giãn dòng (tối đa 2.0) để lấp phần còn lại. Chữ ngắn vẫn giữ đúng cỡ đã đặt.
 - Khung chữ kéo tay xuống thấp: chữ co lại thay vì tràn khỏi đáy màn chiếu.
 - Bỏ cờ `paragraph` trong gói gửi Screen Live (không còn cần).
 - Trang `/setlist/` dùng cùng thuật toán (`comm/setlist/text-fit.js`, bản sao). **Cần `npx wrangler deploy` ở `cloud/worker/`** để trang web nhận.
 
-## [Chưa phát hành] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
+## [3.6.0] 2026-12-25 - Sửa chính tả thư viện mẫu `data/songs.json`
 
 - Rà 286 bài, sửa 143 bài: lỗi gõ (ví dụ "ân điện" → "ân điển", "Sức dầu" → "Xức dầu", "chu thay" → "chịu thay", "thắng thiên" → "thăng thiên", "Xin Quy" → "Xin Quý"), viết thống nhất "Ha-lê-lu-gia"/"Giê-xu", dấu câu, và bỏ ký tự rác đầu dòng (`?`, `n`, `*` kèm tab).
 - Sửa thêm theo người dùng xác nhận: "Trời chang nắng", "Hiển vinh", bổ sung hai câu hát bị cụt.
 - Theo yêu cầu người dùng: bỏ nhãn đoạn (Verse, Chorus, Bridge, Điệp khúc, ĐK); ghi số lần lặp thống nhất kiểu `(x2)`; xóa 12 bản trùng và 5 bản rút gọn (286 → 269 bài).
 - Các bản khác lời của cùng một bài và các liên khúc vẫn giữ. File này không nằm trong bản phát hành.
 
-## [Chưa phát hành] 2026-12-23 - Phát hành bằng GitHub Actions
+## [3.6.0] 2026-12-23 - Phát hành bằng GitHub Actions
 
 - Thêm `.github/workflows/release.yml` (bấm tay, chỉ từ `main`): build Setup + Portable trên Windows, chạy unit test, tạo release **nháp** với ghi chú lấy từ `docs/release-notes/v<phiên bản>.md`.
 

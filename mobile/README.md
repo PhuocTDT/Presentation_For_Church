@@ -41,6 +41,14 @@ APK kèm sẵn bài hát và 4 bản Kinh Thánh của `data/`, nặng khoảng 
 
 Màn thấp hơn 540 điểm (điện thoại) được `www/viewport.js` dựng như màn cao 540 rồi thu nhỏ cả trang; `MainActivity` phải bật `setUseWideViewPort` và `setLoadWithOverviewMode` thì mới có tác dụng.
 
+### Phát hành
+
+APK phát hành đi cùng bản desktop: Actions → **Release** build bản không kèm nội dung, ký rồi đính vào release nháp. Số phiên bản lấy từ `package.json`.
+
+- Khóa ký nằm ở hai secret của repo: `ANDROID_KEYSTORE_BASE64` (file `.jks` mã hóa base64) và `ANDROID_KEYSTORE_PASSWORD`; alias là `presentation`.
+- **Giữ file `.jks` và mật khẩu ở chỗ an toàn, không đưa vào repo.** Mất khóa thì người dùng phải gỡ app rồi cài lại mới lên được bản sau.
+- Bản debug và bản phát hành ký khác khóa nên không cài đè nhau: sao lưu trong app, gỡ, cài bản mới, khôi phục.
+
 ### Kho media trên R2
 
 Ảnh, video nền không nằm trong APK. Người dùng đăng nhập tài khoản hội thánh rồi tải ở Cài đặt, mục Media và font; dừng giữa chừng thì lần sau tải tiếp phần còn thiếu. Lần đầu, chạy trong `cloud/worker/` sau `npx wrangler login`, đúng thứ tự:
@@ -59,7 +67,7 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 
 - App luôn nằm ngang (`sensorLandscape`): lật máy thì xoay 180°, không có bố cục dọc.
 - Chạm một lần vào mục hoặc slide ở Preview chỉ xem trước. Go Live, chạm đúp slide ở Preview và chạm slide ở Live mới đổi nội dung trên TV.
-- Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule. Nút Live chiếu mà Preview đứng yên.
+- Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule. Menu Chiếu (hoặc Ctrl+Enter) chiếu mà Preview đứng yên.
 - Bài không có nền riêng và không có nền chung thì giữ nền đang chiếu (`liveBg`). Chạm đúp một ảnh trong Media đổi nền Live ngay.
 - Mỗi mục có một nền riêng; kéo thả chỉ đổi nền của đúng mục đó. Nền chung chỉ đặt từ menu của Media.
 - Phím rời nằm ở `keys.js`; Esc chỉ bật Clear, không tắt.

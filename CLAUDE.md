@@ -42,7 +42,7 @@ npm run build:mac  # electron-builder --mac  (dmg)
 npm run build       # both platforms
 ```
 
-**Releasing:** bump the version, write `docs/release-notes/v<version>.md` (first line = release title), merge to `main`, then the user runs Actions → **Release** (`.github/workflows/release.yml`), which builds on Windows and creates a **draft** GitHub Release for them to publish.
+**Releasing:** bump the version, write `docs/release-notes/v<version>.md` (first line = release title), merge to `main`, then the user runs Actions → **Release** (`.github/workflows/release.yml`), which builds the signed content-free Android APK (secrets `ANDROID_KEYSTORE_BASE64`/`ANDROID_KEYSTORE_PASSWORD`, see `mobile/README.md` "Phát hành") and the Windows app, and creates a **draft** GitHub Release for them to publish.
 
 No linter and no `npm test` script are configured. Tests live in `test/` (unit: `node --test test/*.test.mjs`; `*.e2e.mjs` drive the real Electron app or a local relay). Manual verification is still required for every change — run the app and exercise the touched flow.
 

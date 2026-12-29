@@ -1,7 +1,8 @@
 name: Release
 
 # Bấm tay: tab Actions → Release → Run workflow (nhánh main).
-# Build bản Windows rồi tạo GitHub Release NHÁP; người dùng kiểm tra và tự bấm Publish.
+# Build APK Android (không kèm bài hát, Kinh Thánh) và bản Windows rồi tạo GitHub Release NHÁP; người dùng kiểm tra và tự bấm Publish.
+# Cần hai secret của repo để ký APK: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD (xem mobile/README.md, "Phát hành").
 # Phiên bản lấy từ package.json, ghi chú từ docs/release-notes/v<phiên bản>.md (dòng đầu là tiêu đề).
 on:
   workflow_dispatch:
@@ -10,7 +11,62 @@ permissions:
   contents: write
 
 jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Kiểm tra nhánh và khóa ký
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo '::error::Chỉ phát hành từ nhánh main.'; exit 1; }
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || { echo '::error::Thiếu secret ANDROID_KEYSTORE_BASE64 hoặc ANDROID_KEYSTORE_PASSWORD (Settings, Secrets and variables, Actions).'; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build và ký APK
+        working-directory: mobile/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          gradle -PkhongKemNoiDung testReleaseUnitTest assembleRelease
+          rm -f "$ANDROID_KEYSTORE_FILE"
+
+      - name: Kiểm tra APK
+        run: |
+          version=$(node -p "require('./package.json').version")
+          apk=Presentation.For.Church.Android.$version.apk
+          mv mobile/android/app/build/outputs/apk/release/app-release.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          if unzip -l "$apk" | grep -E 'assets/www/seed/(songs|bible-)'; then echo '::error::APK phát hành không được kèm bài hát, Kinh Thánh.'; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Presentation.For.Church.Android.*.apk
+          if-no-files-found: error
+
   windows:
+    needs: android
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -43,6 +99,11 @@ jobs:
       - name: Build Setup và Portable
         run: npm run build:win -- --publish never
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: dist
+
       - name: Tạo release nháp
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +111,8 @@ jobs:
           $files = @(
             "dist/Presentation.For.Church.Setup.$env:VERSION.exe",
             "dist/Presentation.For.Church.Setup.$env:VERSION.exe.blockmap",
-            "dist/Presentation.For.Church.Portable.$env:VERSION.exe"
+            "dist/Presentation.For.Church.Portable.$env:VERSION.exe",
+            "dist/Presentation.For.Church.Android.$env:VERSION.apk"
           )
           foreach ($f in $files) { if (-not (Test-Path $f)) { throw "Thiếu file build: $f" } }
           $lines = Get-Content "docs/release-notes/v$env:VERSION.md" -Encoding utf8

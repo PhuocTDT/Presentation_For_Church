@@ -33,3 +33,7 @@ songs_txt/
 # relay test local (sinh bởi test/start-test-relay.mjs)
 cloud/worker/wrangler.test.toml
 test/.shots/
+
+# Khóa ký APK
+*.jks
+*.keystore
