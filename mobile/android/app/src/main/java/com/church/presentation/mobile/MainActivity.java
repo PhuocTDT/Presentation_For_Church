@@ -322,21 +322,22 @@ public class MainActivity extends Activity implements TvStage.Listener {
         runOnUiThread(() -> { if (to == fonts) { send(json("ev", "media.progress", "text", "")); sendFonts(err); } else sendMedia(err, null, null); });
     }
 
-    /** Chép media kèm trong APK (gốc của assets) vào kho, một lần duy nhất; bị ngắt giữa chừng thì lần mở sau làm tiếp phần còn thiếu. */
+    /** Chép media kèm trong APK (gốc của assets) vào kho. Mỗi file chỉ một lần: xóa rồi thì không quay lại, bản APK sau có file mới thì chép thêm. */
     private void seedMedia() {
-        if (prefs.getInt("seedMedia", 0) >= 1) return;
+        java.util.Set<String> done = new java.util.HashSet<>(prefs.getStringSet("seededMedia", Collections.emptySet()));
         try {
             List<String> names = new ArrayList<>();
-            for (String n : getAssets().list("")) if (media.valid(n) && !media.has(n)) names.add(n);
+            for (String n : getAssets().list("")) if (media.valid(n) && !done.contains(n)) names.add(n);
             for (int i = 0; i < names.size(); i++) {
                 if (isDestroyed()) return;
                 String text = "Đang chuẩn bị media " + (i + 1) + "/" + names.size();
                 runOnUiThread(() -> send(json("ev", "media.progress", "text", text)));
                 if (getFilesDir().getUsableSpace() < 300L * 1024 * 1024) throw new IOException("Máy không đủ chỗ trống để chép media kèm sẵn");
-                try (InputStream in = getAssets().open(names.get(i))) { media.add(names.get(i), null, in, n -> {}); }
+                if (!media.has(names.get(i))) try (InputStream in = getAssets().open(names.get(i))) { media.add(names.get(i), null, in, n -> {}); }
+                done.add(names.get(i));
+                prefs.edit().putStringSet("seededMedia", new java.util.HashSet<>(done)).apply();
                 if (i % 12 == 11) runOnUiThread(() -> sendMedia(null, null, null));
             }
-            prefs.edit().putInt("seedMedia", 1).apply();
             if (!names.isEmpty()) runOnUiThread(() -> sendMedia(null, null, null));
         } catch (IOException e) { String m = e.getMessage(); runOnUiThread(() -> sendMedia(m, null, null)); }
     }
