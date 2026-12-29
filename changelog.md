@@ -4,7 +4,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 ## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
 
-**Android (`mobile/`, bản thử 0.2.12)**
+**Android (`mobile/`, bản thử 0.2.13)**
 
 - Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
 - Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
@@ -14,7 +14,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - APK kèm sẵn 269 bài hát và 4 bản Kinh Thánh, nạp một lần ở lần mở đầu; thứ đã xóa không tự quay lại. Build không kèm: `-PkhongKemNoiDung`. Bản desktop vẫn không kèm nội dung.
 - Chạm đúp slide ở Preview để chiếu; mục vừa lên Live thì Preview tự mở mục kế tiếp, như bản desktop.
 - Đối chiếu toàn bộ với desktop và bù phần thiếu:
-  - Chiếu: nút Live (chiếu mà Preview đứng yên); bài không có nền riêng giữ nền đang chiếu; chạm đúp một ảnh trong Media đổi nền Live ngay.
+  - Chiếu: menu Chiếu hoặc Ctrl+Enter chiếu mà Preview đứng yên (đã bỏ nút Live, chỉ còn Go Live); bài không có nền riêng giữ nền đang chiếu; chạm đúp một ảnh trong Media đổi nền Live ngay.
   - Phím rời, bút bấm (`mobile/www/keys.js`): Space, mũi tên, Esc chỉ bật Clear, các phím Ctrl của desktop; bảng phím ở Cài đặt → Phím tắt.
   - Tìm bài dùng nguyên bộ tìm của desktop (Jesus ra Giê-xu, tìm theo số bài, đánh số và xếp theo tên); chạm đúp một bài để thêm vào Schedule.
   - Mẫu Style: đổi tên, nhân đôi, đặt làm mặc định (menu Xem); đưa kiểu chữ mặc định về ban đầu (Cài đặt). Hộp Style giữ bản đơn giản.
