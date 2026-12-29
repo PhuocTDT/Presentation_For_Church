@@ -4,7 +4,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 ## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
 
-**Android (`mobile/`, bản thử 0.2.3)**
+**Android (`mobile/`, bản thử 0.2.4)**
 
 - Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
 - Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
@@ -12,6 +12,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Nhập/xuất cùng định dạng với desktop: bài hát `.txt/.docx/.json`, Kinh Thánh Zefania XML, Schedule `.bcsch`; sao lưu và khôi phục toàn bộ.
 - Màn hình khởi động riêng.
 - APK kèm sẵn 269 bài hát và 4 bản Kinh Thánh, nạp một lần ở lần mở đầu; thứ đã xóa không tự quay lại. Build không kèm: `-PkhongKemNoiDung`. Bản desktop vẫn không kèm nội dung.
+- Điện thoại (màn thấp hơn 540 điểm): cả giao diện thu nhỏ theo tỉ lệ và chạy toàn màn hình, vuốt từ mép để hiện thanh hệ thống. Trước đó WebView bỏ qua `viewport.js` vì thiếu `setUseWideViewPort`.
 - Ảnh, video nền nằm trên R2: Cài đặt → Media và font → Tải toàn bộ. Cần đăng nhập tài khoản hội thánh, dừng và tải tiếp được. Phía server: `GET /media-pack` trong `cloud/worker/` và `upload-media-pack.mjs` (rớt mạng thì tự thử lại, chạy lại là tải tiếp); phải tạo bucket `church-media-pack` trước khi deploy. Test: `test/media-pack.test.mjs`.
 - App luôn nằm ngang, lật máy chiều nào thì màn hình xoay theo chiều đó, kể cả khi máy đang khóa xoay.
 - Chưa có: tải video YouTube về máy, đẩy thư viện lên cloud, skin của desktop.

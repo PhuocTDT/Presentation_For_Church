@@ -49,7 +49,7 @@ const MEDIA = ['nen.jpg', 'canh.jpg', 'clip.mp4', 'moi.jpg'];
 
 async function open(o = {}) {
   store = { songs: SONGS, schedule: { items: ITEMS, saved: '[]' }, seed: { v: 1 }, ...o.store }; imports = [];
-  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, hasTouch: true, ...o.ctx });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL|youtube/.test(m.text() + m.location().url)) errors.push(m.text()); });
@@ -232,6 +232,18 @@ const STEPS = [
   `bandS={session:{refreshToken:'x'},cfg:{room:{code:'A',name:'',password:'b'}}};bandState='on';roomBox()`, `shut();feed=[{k:'alert',who:'N',t:'x',ts:1},{k:'alert',who:'N',t:'x',ts:1,ack:1},{k:'set',who:'L',sl:{id:'s',name:'C',from:{name:'L'},items:[{title:'a',id:1}]},ts:1,st:'',open:true}];rChat()`, 'repliesBox()',
   'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)
 ];
+test('điện thoại 800x360: cả trang thu nhỏ theo tỉ lệ, không hộp nào tràn ra ngoài', { skip }, async () => {
+  const size = { width: 800, height: 360 }, a = await open({ viewport: size, ctx: { screen: size, isMobile: true, deviceScaleFactor: 2.5 } }), out = [];
+  const [w, h, sch, live, med] = await a.ev(() => [innerWidth, innerHeight, ...['#sch', '#live', '#media'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON())]);
+  assert.ok(Math.abs(w - 1200) < 3 && Math.abs(h - 540) < 3, `trang ${w}x${h}`); assert.ok(live.right <= w && med.bottom <= h && sch.height > 200, 'các khung nằm trọn trong màn');
+  await a.shot('dt-chinh'); let n = 0;
+  for (const s of STEPS) {
+    await a.page.evaluate(s); await a.page.waitForTimeout(s.includes('editItem') ? 1500 : 60);
+    const bad = await a.ev(() => [...document.querySelectorAll('#box.open>*,#add.open .pop,#chat.open,.pmenu,.szl,#dd')].filter((e) => e.checkVisibility()).map((e) => [e.className || e.id, e.getBoundingClientRect()]).filter(([, b]) => b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1).map(([c, b]) => `${c} ${Math.round(b.top)}-${Math.round(b.bottom)}`));
+    if (bad.length) out.push(s.slice(0, 40) + ': ' + bad); await a.shot('dt-' + n++);
+  }
+  assert.deepEqual(out, []); await a.close();
+});
 for (const lang of ['vi', 'en']) test('ngôn ngữ: mọi hộp chỉ có chữ ' + (lang === 'en' ? 'tiếng Anh' : 'tiếng Việt'), { skip }, async () => {
   const a = await open({ store: { opts: { lang } } }), bad = new Set();
   for (const s of ['', ...STEPS]) {

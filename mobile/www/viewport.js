@@ -1,2 +1,10 @@
-/* Máy nhỏ hơn 900 điểm bề ngang: dựng theo bề ngang 1000 rồi thu nhỏ, để ba khung và Media vẫn đủ chỗ. */
-if (Math.max(screen.width, screen.height) < 900) document.querySelector('meta[name=viewport]').content = 'width=1000, user-scalable=no, viewport-fit=cover';
+/* Màn thấp hơn 540 điểm (điện thoại): dựng trang như trên màn cao 540 rồi thu nhỏ cả trang theo tỉ lệ. WebView cần setUseWideViewPort (MainActivity). */
+(function () {
+  var meta = document.querySelector('meta[name=viewport]'), normal = meta.content;
+  function fit() {
+    var w = Math.max(screen.width, screen.height), h = Math.min(screen.width, screen.height);
+    var c = h > 0 && h < 540 ? 'width=' + Math.round(w * 540 / h) + ', user-scalable=no, viewport-fit=cover' : normal;
+    if (meta.content !== c) meta.content = c;
+  }
+  fit(); addEventListener('resize', fit);   // máy gập: cỡ màn đổi khi đang mở
+})();

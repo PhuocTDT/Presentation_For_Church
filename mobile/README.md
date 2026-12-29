@@ -39,6 +39,8 @@ cd mobile/android && gradle assembleDebug testDebugUnitTest
 
 APK kèm sẵn bài hát và 4 bản Kinh Thánh của `data/`, nặng khoảng 18 MB. Build không kèm: thêm `-PkhongKemNoiDung` (bắt buộc nếu phát hành công khai, xem `docs/drafts/content-license-inventory.md`).
 
+Màn thấp hơn 540 điểm (điện thoại) được `www/viewport.js` dựng như màn cao 540 rồi thu nhỏ cả trang; `MainActivity` phải bật `setUseWideViewPort` và `setLoadWithOverviewMode` thì mới có tác dụng.
+
 ### Kho media trên R2
 
 Ảnh, video nền không nằm trong APK. Người dùng đăng nhập tài khoản hội thánh rồi tải ở Cài đặt, mục Media và font; dừng giữa chừng thì lần sau tải tiếp phần còn thiếu. Lần đầu, chạy trong `cloud/worker/` sau `npx wrangler login`, đúng thứ tự:

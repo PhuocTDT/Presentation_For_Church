@@ -16,6 +16,7 @@ import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
@@ -125,6 +126,9 @@ public class MainActivity extends Activity implements TvStage.Listener {
             }
         });
         web.setBackgroundColor(Color.TRANSPARENT);   // thấy màn khởi động của cửa sổ cho tới khi trang vẽ xong
+        web.getSettings().setUseWideViewPort(true);        // thiếu hai dòng này thì WebView bỏ qua bề ngang do www/viewport.js đặt
+        web.getSettings().setLoadWithOverviewMode(true);
+        web.getSettings().setTextZoom(100);                // cỡ chữ hệ thống không được làm vỡ bố cục
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebViewCompat.addWebMessageListener(web, "PFCHost", Collections.singleton(WebContent.ORIGIN), (v, msg, origin, mainFrame, r) -> {
             if (!mainFrame) return;
@@ -147,14 +151,35 @@ public class MainActivity extends Activity implements TvStage.Listener {
                 v.setPadding(i.left, i.top, i.right, i.bottom);
                 cover = in.isVisible(WindowInsets.Type.ime()) ? in.getInsets(WindowInsets.Type.ime()).bottom - i.bottom : 0;
             } else {
-                v.setPadding(in.getStableInsetLeft(), in.getStableInsetTop(), in.getStableInsetRight(), in.getStableInsetBottom());
-                cover = in.getSystemWindowInsetBottom() - in.getStableInsetBottom();
+                if (small()) v.setPadding(0, 0, 0, 0);
+                else v.setPadding(in.getStableInsetLeft(), in.getStableInsetTop(), in.getStableInsetRight(), in.getStableInsetBottom());
+                cover = in.getSystemWindowInsetBottom() - v.getPaddingBottom();
             }
             int page = v.getHeight() - v.getPaddingTop() - v.getPaddingBottom();
             keyboard(cover > 0 && page > 0 ? Math.min(1f, (float) cover / page) : 0f);
             return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
         });
     }
+
+    private boolean small() { return getResources().getConfiguration().smallestScreenWidthDp < 600; }
+
+    /** Màn nhỏ (điện thoại): ẩn thanh trạng thái và thanh điều hướng cho rộng chỗ; vuốt từ mép để hiện lại. */
+    @SuppressWarnings("deprecation")
+    private void fullScreen() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            if (!small()) { c.show(WindowInsets.Type.systemBars()); return; }
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else {
+            View d = getWindow().getDecorView();
+            int hide = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION, f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(small() ? f | hide : f & ~hide);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) fullScreen(); }
 
     private void keyboard(float part) {
         if (part == keyboardPart) return;
