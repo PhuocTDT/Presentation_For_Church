@@ -206,12 +206,28 @@ test('Kênh Band: đăng nhập, vào phòng, tin nhắn, báo hiệu, setlist; 
   await a.close();
 });
 
+test('kho media trên cloud: đăng nhập, tải, tiến độ, token hết hạn, dừng; không mở Kênh Band', { skip }, async () => {
+  const a = await open(), { page } = a, K = 'a'.repeat(64);
+  await a.ev((k) => {
+    const old = PFCHost.postMessage; window.logins = 0;
+    PFCHost.postMessage = (s) => { old(s); const m = JSON.parse(s); if (m.op === 'net') setTimeout(() => say({ ev: 'net', id: m.id, status: 200, body: JSON.stringify(/login$/.test(m.url) ? { idToken: 'tok1', refreshToken: 'c', expiresIn: 3600, room: { code: 'ABC123', password: 'x' } } : /refresh$/.test(m.url) ? { idToken: 'tok2', expiresIn: 3600 } : { files: [{ name: 'nen.jpg', key: k, size: 5e6 }, { name: 'Moi 1.mp4', key: k, size: 30e6 }, { name: '../x.jpg', key: 'z', size: 1 }] }) }), 5); };
+  }, K);
+  await a.ev(() => settings('media')); await page.tap('[data-act=pack]'); await page.fill('#a-m', 'x@example.com'); await page.fill('#a-p', 'mat-khau'); await page.tap('.auth [data-ok]');
+  await page.locator('#box .bt .pri', { hasText: 'Tải' }).waitFor(); assert.match(await page.textContent('#box'), /Còn 1 file, 30 MB/); await a.shot('tai-media'); await page.locator('#box .bt .pri').tap();
+  await page.locator('#pk').waitFor(); const st = await a.sent('pack.start'); assert.equal(st.length, 1); assert.equal(st[0].token, 'tok1'); assert.deepEqual(st[0].files.map((f) => f.name), ['nen.jpg', 'Moi 1.mp4']);
+  assert.equal((await a.sent('ws.open')).length, 0, 'chỉ tải media thì không giành vai trò điều khiển của laptop'); assert.equal(await a.ev(() => bandState), 'off');
+  await a.say({ ev: 'pack', state: 'run', file: 2, files: 2, bytes: 20e6, total: 35e6 }); assert.equal(await page.textContent('#pk'), 'Đang tải 2/2 · 57%'); await a.shot('dang-tai-media');
+  await a.say({ ev: 'pack', state: 'auth' }); await page.waitForFunction(() => sent.filter((m) => m.op === 'pack.start').length === 2); assert.equal((await a.sent('pack.start'))[1].token, 'tok2');
+  await page.tap('[data-act=packstop]'); assert.equal((await a.sent('pack.stop')).length, 1); await a.say({ ev: 'pack', state: 'stopped' }); assert.equal(await page.locator('[data-act=pack]').count(), 1);
+  await a.close();
+});
+
 /* Mở lần lượt từng hộp, báo mọi chữ sai ngôn ngữ (trừ nội dung người dùng có data-no-i18n và tên sản phẩm). */
 const KEEP = /^(Cam.*|ON AIR|Schedule|SCHEDULE|Preview|PREVIEW( OUTPUT)?|LIVE|MIRROR LIVE|Live|MEDIA|Slide|Text|Style|Go Live|Screen Live|OBS|Clear|YouTube|Video|TV: HDMI|Font|Email|Xem|Xong|Chung|\d+ slide|\d+ file|Link YouTube|https:.*|Ctrl\+Enter|Tab|Video YouTube)$/;
 const STEPS = [
   ...[0, 2, 3, 4].map((i) => `popMenu&&popMenu();sel=items[${i}].scheduleId;ps=0;goLive(cur(),0);setMode('p',${i % 2 ? "'slide'" : "'text'"});itemMenu(items[${i}],document.querySelectorAll('#list [data-more]')[${i}])`),
   `popMenu();document.querySelector('#b-add').click()`, `document.querySelector('[data-t=bible]').click()`, `closeAdd();sel=items[0].scheduleId;all();document.querySelector('#sty').click()`,
-  ...['chung', 'giaodien', 'hienthi', 'chu', 'media', 'dulieu', 'gioithieu'].map((t) => `settings('${t}')`), 'replaceBox()',
+  ...['chung', 'giaodien', 'hienthi', 'chu', 'media', 'dulieu', 'gioithieu'].map((t) => `settings('${t}')`), 'replaceBox()', `pack={on:true,text:'Đang tải 2/2 · 57%'};settings('media')`, `pack={on:false,text:''};loginBox(()=>{})`,
   ...[0, 1, 2, 3, 4, 5].map((i) => `shut();dclose();document.querySelectorAll('#menus button')[${i}].click()`), `dclose();document.querySelector('#yt').click()`, 'shut();chat(true)', 'loginBox()', 'forgotBox()', 'newPwBox()',
   `bandS={session:{refreshToken:'x'},cfg:{room:{code:'A',name:'',password:'b'}}};bandState='on';roomBox()`, `shut();feed=[{k:'alert',who:'N',t:'x',ts:1},{k:'alert',who:'N',t:'x',ts:1,ack:1},{k:'set',who:'L',sl:{id:'s',name:'C',from:{name:'L'},items:[{title:'a',id:1}]},ts:1,st:'',open:true}];rChat()`, 'repliesBox()',
   'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)

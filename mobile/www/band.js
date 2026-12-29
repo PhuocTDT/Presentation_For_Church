@@ -63,8 +63,10 @@ function authForm(title, html, yes, go, extra = '') {
   const run = async () => { if (ok.disabled) return; err.hidden = true; ok.disabled = true; try { await go(p); } catch (e) { err.textContent = e.message; err.hidden = false; } ok.disabled = false; }; p.querySelector('[data-c]').onclick = shut; ok.onclick = run; p.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.target.blur(); run(); } }; return p;
 }
 const inp = (id, t, type = 'text', a = '') => `<label>${t}<input id="${id}" type="${type}" autocomplete="off" autocapitalize="off" spellcheck="false" ${a}></label>`, mail = () => $('#a-m').value.trim().toLowerCase();
-function loginBox() {
-  const p = authForm('Đăng nhập Kênh Band', inp('a-m', 'Email', 'email') + inp('a-p', 'Mật khẩu', 'password') + '<p>Dùng tài khoản hội thánh giống trên máy tính. Khi máy tính bảng vào phòng với vai trò điều khiển, laptop đang mở Kênh Band sẽ mất vai trò đó cho tới khi khởi động lại ứng dụng.</p>', 'Đăng nhập', async () => {
+let afterLogin = null;   // đăng nhập để làm việc khác (tải media): không mở kênh, laptop vẫn giữ vai trò điều khiển
+function loginBox(then) {
+  afterLogin = typeof then === 'function' ? then : null;
+  const p = authForm(afterLogin ? 'Đăng nhập tài khoản hội thánh' : 'Đăng nhập Kênh Band', inp('a-m', 'Email', 'email') + inp('a-p', 'Mật khẩu', 'password') + (afterLogin ? '<p>Dùng tài khoản hội thánh giống trên máy tính.</p>' : '<p>Dùng tài khoản hội thánh giống trên máy tính. Khi máy tính bảng vào phòng với vai trò điều khiển, laptop đang mở Kênh Band sẽ mất vai trò đó cho tới khi khởi động lại ứng dụng.</p>'), 'Đăng nhập', async () => {
     const email = mail(), password = $('#a-p').value; if (!email || !password) throw new Error('Nhập email và mật khẩu.'); const j = await ident('/login', { email, password }); if (j.challenge === 'NEW_PASSWORD_REQUIRED') { pendingPw = { email, session: j.session }; newPwBox(); return; } signedIn(email, j);
   }, '<button class="lk" data-f>Quên mật khẩu</button><button class="lk" data-r>Xin tài khoản</button><i class="sp"></i>');
   p.querySelector('[data-f]').onclick = forgotBox; p.querySelector('[data-r]').onclick = () => openUrl(AppConfig.REGISTER_URL);
@@ -73,13 +75,13 @@ function newPwBox() { authForm('Đặt mật khẩu mới', '<p>Đây là lần 
 function forgotBox() {
   authForm('Quên mật khẩu', inp('a-m', 'Email', 'email'), 'Gửi mã', async () => {
     const email = mail(); if (!email) throw new Error('Nhập email.'); await ident('/forgot-password', { email });
-    authForm('Đặt lại mật khẩu', '<p>Mã xác nhận đã được gửi tới email của bạn.</p>' + inp('a-c', 'Mã xác nhận', 'text', 'inputmode="numeric"') + inp('a-n', 'Mật khẩu mới, ít nhất 8 ký tự', 'password'), 'Đổi mật khẩu', async () => { if ($('#a-n').value.length < 8) throw new Error('Mật khẩu mới cần ít nhất 8 ký tự.'); await ident('/reset-password', { email, code: $('#a-c').value.trim(), newPassword: $('#a-n').value }); toast('Đã đổi mật khẩu, hãy đăng nhập lại'); loginBox(); });
+    authForm('Đặt lại mật khẩu', '<p>Mã xác nhận đã được gửi tới email của bạn.</p>' + inp('a-c', 'Mã xác nhận', 'text', 'inputmode="numeric"') + inp('a-n', 'Mật khẩu mới, ít nhất 8 ký tự', 'password'), 'Đổi mật khẩu', async () => { if ($('#a-n').value.length < 8) throw new Error('Mật khẩu mới cần ít nhất 8 ký tự.'); await ident('/reset-password', { email, code: $('#a-c').value.trim(), newPassword: $('#a-n').value }); toast('Đã đổi mật khẩu, hãy đăng nhập lại'); loginBox(afterLogin); });
   });
 }
 function signedIn(email, j) {
   if (!j.idToken || !j.refreshToken) throw new Error('Đăng nhập không thành công.'); if (!j.room || !j.room.code) throw new Error('Tài khoản này chưa có phòng.');
   bandStop(); bandS = { ...bandS, auto: true, session: { email, idToken: j.idToken, accessToken: j.accessToken, refreshToken: j.refreshToken, expiresAt: Date.now() + (Number(j.expiresIn) || 3600) * 1000 }, cfg: { cloudRoomId: j.room.code, relayAdminSecret: (bandS.cfg && bandS.cfg.room.code === j.room.code && bandS.cfg.relayAdminSecret) || hex32(), room: { code: j.room.code, name: j.room.name || '', password: j.room.password || '' } } };
-  bandSave(); shut(); chat(true); bandStart();
+  const then = afterLogin; afterLogin = null; if (then) bandS.auto = false; bandSave(); shut(); if (then) { rChat(); then(); return; } chat(true); bandStart();
 }
 function logout() { ask('Đăng xuất Kênh Band?', 'Bạn cần đăng nhập lại để dùng tiếp.', 'Đăng xuất', () => { bandStop(); bandS = { replies: bandS.replies }; feed = []; bandSave(); rChat(); }); }
 

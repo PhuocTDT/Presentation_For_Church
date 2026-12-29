@@ -3,7 +3,21 @@
 (function () {
   'use strict';
   var DICT = {
- "Máy không đủ chỗ trống để chép media kèm sẵn": "Not enough free space to copy the bundled media",
+ "Kho media trên cloud": "Media library in the cloud",
+ "Tải toàn bộ ảnh, video nền của hội thánh về máy. Nên dùng Wi-Fi.": "Download all of the church's background images and videos. Wi-Fi recommended.",
+ "Dừng": "Stop",
+ "Tải toàn bộ": "Download all",
+ "Đang xem kho media…": "Checking the media library…",
+ "Kho media chưa sẵn sàng": "The media library is not ready yet",
+ "Máy đã có đủ media trong kho": "This device already has all the media",
+ "Tải media về máy?": "Download the media?",
+ "Tải": "Download",
+ "Đã tải xong media": "Media downloaded",
+ "Đã dừng. Bấm Tải toàn bộ để tải tiếp.": "Stopped. Tap Download all to continue.",
+ "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại": "Your session has expired. Please sign in again.",
+ "Mất kết nối khi đang tải. Bấm Tải toàn bộ để tải tiếp.": "The connection was lost. Tap Download all to continue.",
+ "Đăng nhập tài khoản hội thánh": "Sign in with your church account",
+ "Dùng tài khoản hội thánh giống trên máy tính.": "Use the same church account as on the computer.",
  "Đổi mật khẩu phòng?": "Change the room password?",
  "Người đang trong phòng vẫn ở lại. Lần vào sau cần mật khẩu mới.": "People in the room stay connected. The new password is needed the next time they join.",
  "Đã đổi mật khẩu phòng": "Room password changed",
@@ -378,7 +392,9 @@
  "Sửa đoạn Kinh Thánh": "Edit Bible passage"
 };
   var RULES = [
-["^Đang chuẩn bị media (\\d+/\\d+)$","Preparing media $1"],
+["^Đang tải (\\d+/\\d+ · \\d+%)$","Downloading $1"],
+["^Còn (\\d+) file, ([\\d.]+ [MG]B)\\. Có thể dừng và tải tiếp sau\\.$","$1 files left, $2. You can stop and continue later."],
+["^File tải về bị lỗi: (.*)$","A downloaded file was damaged: $1"],
 ["^1 slide$", "1 slide"],
 ["^1 ảnh$", "1 image"],
 ["^1 bài$", "1 song"],

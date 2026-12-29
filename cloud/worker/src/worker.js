@@ -26,6 +26,7 @@
 // trên bucket (đủ trải từ tối thứ 6 tập tới Chủ nhật diễn, xem wrangler.toml).
 
 export { RoomRelay } from './room-relay.js';
+import { createCognitoVerifier } from './cognito-verify.js';
 
 // GĐ2 — relay realtime (thay LAN server, xem room-relay.js) sống trong
 // Durable Object riêng theo `room.code` (ID phòng 6 ký tự — KHÁC `roomId`
@@ -211,6 +212,8 @@ function isValidImageId(id) {
 const IMAGE_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // khớp cap ở src/band-comm/server.js's galleryAdd()
 
+let packVerifier = null; // giữ lại giữa các request để dùng chung khóa ký đã tải
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -227,6 +230,20 @@ export default {
       const subPath = slash >= 0 ? rest.slice(slash) : '/';
       if (!isValidRoomCode(roomCode)) return json({ error: 'ID phòng không hợp lệ' }, 400);
       return roomRelayFetch(env, roomCode, req, subPath);
+    }
+
+    // ---- GET /media-pack, /media-pack/<sha256> : kho ảnh/video nền cho app Android tải (R2 MEDIA_PACK,
+    // đưa lên bằng upload-media-pack.mjs). Phải đăng nhập tài khoản hội thánh: nội dung không được phát công khai. ----
+    if (p === '/media-pack' || p.startsWith('/media-pack/')) {
+      if (req.method !== 'GET') return json({ error: 'method' }, 405);
+      const token = /^Bearer ([A-Za-z0-9._-]{16,4096})$/.exec(req.headers.get('Authorization') || '');
+      packVerifier = packVerifier || createCognitoVerifier(env);
+      if (!token || !(await packVerifier.verifyIdToken(token[1]).catch(() => null))) return json({ error: 'Cần đăng nhập' }, 401);
+      const key = p === '/media-pack' ? 'index.json' : p.slice('/media-pack/'.length);
+      if (key !== 'index.json' && !/^[0-9a-f]{64}$/.test(key)) return json({ error: 'Không có file này' }, 404);
+      const o = env.MEDIA_PACK && await env.MEDIA_PACK.get(key);
+      if (!o) return json({ error: 'Không có file này' }, 404);
+      return new Response(o.body, { headers: { 'Content-Type': (o.httpMetadata && o.httpMetadata.contentType) || 'application/octet-stream', 'Content-Length': String(o.size), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
 
     // ---- POST /setlist { roomId, setlist:{id,name,from,ts,items} } ----

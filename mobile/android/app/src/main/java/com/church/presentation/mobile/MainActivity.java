@@ -54,7 +54,7 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private static final long MAX_IMPORT = 60L * 1024 * 1024, MAX_FONT = 30L * 1024 * 1024;
     private static final String KEY_CHARS = "23456789abcdefghjkmnpqrstuvwxyz";
 
-    private final ExecutorService io = Executors.newSingleThreadExecutor(), seeder = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = Executors.newSingleThreadExecutor(), packer = Executors.newSingleThreadExecutor();
     private FrameLayout root;
     private WebView web;
     private JavaScriptReplyProxy reply;
@@ -70,6 +70,8 @@ public class MainActivity extends Activity implements TvStage.Listener {
     private SharedPreferences prefs;
     private String obsText = "", obsFont = "", obsError = "";
     private float keyboardPart;
+    private volatile boolean stopPack;
+    private boolean packing;   // chỉ đụng tới trên luồng giao diện
     private boolean webCrashed;
     private boolean tvShowing;   // màn TV hiện tại đã nhận nội dung từ bảng điều khiển
 
@@ -97,7 +99,6 @@ public class MainActivity extends Activity implements TvStage.Listener {
         obs = new ObsServer(p -> getAssets().open("www/" + p), obsKey(false), () -> runOnUiThread(this::sendObs));
         applyInsets();
         createWeb();
-        seeder.execute(this::seedMedia);   // luồng riêng: đang chép vẫn lưu được Schedule, bài hát
         tv = new TvStage(this, content, this);
         tv.setOn(prefs.getBoolean("tvOn", true));
         if (prefs.getBoolean("obsOn", false)) startObs();
@@ -108,7 +109,8 @@ public class MainActivity extends Activity implements TvStage.Listener {
         if (obs != null) obs.stop();
         if (net != null) net.reset();
         io.shutdown();
-        seeder.shutdown();
+        stopPack = true;
+        packer.shutdown();
         if (web != null) { WebView w = web; web = null; reply = null; root.removeView(w); w.destroy(); }
         super.onDestroy();
     }
@@ -191,6 +193,8 @@ public class MainActivity extends Activity implements TvStage.Listener {
             case "tv.send": tvShowing = tv.isReady(); tv.send(m.getJSONObject("msg").toString()); break;
             case "tv.on": prefs.edit().putBoolean("tvOn", m.getBoolean("on")).apply(); tv.setOn(m.getBoolean("on")); break;
             case "media.pick": pick(PICK_MEDIA, true, "image/jpeg", "image/png", "video/mp4", "video/quicktime", "video/webm"); break;
+            case "pack.start": startPack(m.getString("token"), m.getJSONArray("files")); break;
+            case "pack.stop": stopPack = true; break;
             case "font.pick": pick(PICK_FONT, true, "*/*"); break;
             case "font.remove": fonts.remove(m.getString("name")); sendFonts(null); break;
             case "ui": theme(m.optBoolean("dark")); break;
@@ -322,25 +326,42 @@ public class MainActivity extends Activity implements TvStage.Listener {
         runOnUiThread(() -> { if (to == fonts) { send(json("ev", "media.progress", "text", "")); sendFonts(err); } else sendMedia(err, null, null); });
     }
 
-    /** Chép media kèm trong APK (gốc của assets) vào kho. Mỗi file chỉ một lần: xóa rồi thì không quay lại, bản APK sau có file mới thì chép thêm. */
-    private void seedMedia() {
-        java.util.Set<String> done = new java.util.HashSet<>(prefs.getStringSet("seededMedia", Collections.emptySet()));
-        try {
-            List<String> names = new ArrayList<>();
-            for (String n : getAssets().list("")) if (media.valid(n) && !done.contains(n)) names.add(n);
-            for (int i = 0; i < names.size(); i++) {
-                if (isDestroyed()) return;
-                String text = "Đang chuẩn bị media " + (i + 1) + "/" + names.size();
-                runOnUiThread(() -> send(json("ev", "media.progress", "text", text)));
-                if (getFilesDir().getUsableSpace() < 300L * 1024 * 1024) throw new IOException("Máy không đủ chỗ trống để chép media kèm sẵn");
-                if (!media.has(names.get(i))) try (InputStream in = getAssets().open(names.get(i))) { media.add(names.get(i), null, in, n -> {}); }
-                done.add(names.get(i));
-                prefs.edit().putStringSet("seededMedia", new java.util.HashSet<>(done)).apply();
-                if (i % 12 == 11) runOnUiThread(() -> sendMedia(null, null, null));
-            }
-            if (!names.isEmpty()) runOnUiThread(() -> sendMedia(null, null, null));
-        } catch (IOException e) { String m = e.getMessage(); runOnUiThread(() -> sendMedia(m, null, null)); }
+    /** Tải kho media trên cloud. Đang tải mà gọi lại thì bỏ qua; tiến độ báo về trang bằng tin {ev:'pack'}. */
+    private void startPack(String token, JSONArray files) throws JSONException {
+        if (packing) return;
+        List<MediaPack.Item> items = new ArrayList<>();
+        long need = 0;
+        for (int i = 0; i < Math.min(files.length(), 2000); i++) {
+            JSONObject f = files.getJSONObject(i);
+            String key = f.getString("key");
+            if (!key.matches("[0-9a-f]{64}") || !media.valid(f.getString("name"))) continue;
+            items.add(new MediaPack.Item(f.getString("name"), key, f.getLong("size")));
+            if (!media.has(f.getString("name"))) need += f.getLong("size");
+        }
+        if (need > getFilesDir().getUsableSpace() - 200L * 1024 * 1024) { packEvent("error", "Máy không đủ chỗ trống"); return; }
+        packing = true; stopPack = false;
+        long[] last = { 0 };
+        int[] shown = { 0 };
+        packer.execute(() -> {
+            String state = "done", error = null;
+            try {
+                MediaPack.run(items, media, key -> net.download("/media-pack/" + key, token), () -> stopPack, (file, count, bytes, total) -> {
+                    long now = System.currentTimeMillis();
+                    if (now - last[0] < 400) return;
+                    last[0] = now;
+                    boolean more = file - shown[0] >= 12;
+                    if (more) shown[0] = file;
+                    runOnUiThread(() -> { send(json("ev", "pack", "state", "run", "file", file, "files", count, "bytes", bytes, "total", total)); if (more) sendMedia(null, null, null); });
+                });
+            } catch (MediaPack.Stopped e) { state = "stopped"; }
+            catch (Net.NoAccess e) { state = "auth"; }
+            catch (IOException | RuntimeException e) { state = "error"; error = e.getMessage() != null && e.getMessage().startsWith("File tải về") ? e.getMessage() : null; }
+            String st = state, er = error;
+            runOnUiThread(() -> { packing = false; sendMedia(null, null, null); packEvent(st, er); });
+        });
     }
+
+    private void packEvent(String state, String error) { JSONObject m = json("ev", "pack", "state", state); put(m, "error", error); send(m); }
 
     private void sendFonts(String error) { JSONObject m = json("ev", "fonts", "files", new JSONArray(fonts.list())); put(m, "error", error); send(m); }
 

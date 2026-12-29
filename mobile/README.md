@@ -12,6 +12,7 @@ Máy tính bảng là bảng điều khiển, TV nối HDMI là màn chiếu.
 | `live.js`, `panel.js`, `ui.js`, `menus.js` | chiếu lên TV; Schedule, Preview, Live, Media; pop-up; menu, Cài đặt |
 | `add.js`, `style.js`, `files.js` | thêm bài hát/Kinh Thánh; kiểu chữ, mẫu; nhập, xuất, sao lưu, YouTube |
 | `drag.js` | giữ rồi kéo: sắp xếp Schedule, Media, bộ ảnh; thả Media làm nền; đổi cỡ khung |
+| `pack.js` | tải kho media trên cloud |
 | `band.js`, `band-net.js` | Kênh Band, chạy lại `src/band-comm/relay-client.js` của desktop |
 | `editor-*.js`, `editor.css` | hộp soạn bài: đúng `index.html` + `operator.js` của desktop, đặt trong một khung |
 | `kbd-guard.js`, `host-live.js`, `en.js` | chặn chạm nhầm khi đang gõ; cầu nối cho `live.html`; chữ tiếng Anh riêng của bản này |
@@ -27,6 +28,7 @@ Máy tính bảng là bảng điều khiển, TV nối HDMI là màn chiếu.
 | `MediaStore`, `Thumbs`, `DocStore` | ảnh/video/font; ảnh nhỏ; thư viện, Schedule, cài đặt (JSON, ghi file tạm rồi đổi tên) |
 | `SecretBox` | phiên Kênh Band, mã hóa bằng Android Keystore |
 | `Net` | gọi mạng hộ trang, chỉ tới máy chủ của dự án và oEmbed của YouTube |
+| `MediaPack` | tải kho media từ R2, kiểm cỡ và SHA-256 từng file |
 | `ObsServer` | phụ đề OBS qua Wi-Fi |
 
 Build (cần JDK 17+, Node, Android SDK 35, Gradle 8.13+; đặt `ANDROID_HOME`):
@@ -35,7 +37,19 @@ Build (cần JDK 17+, Node, Android SDK 35, Gradle 8.13+; đặt `ANDROID_HOME`)
 cd mobile/android && gradle assembleDebug testDebugUnitTest
 ```
 
-APK kèm sẵn bài hát, 4 bản Kinh Thánh (`data/`) và toàn bộ `media/`, nặng khoảng 640 MB; khi cài và mở lần đầu máy cần khoảng 1,3 GB trống vì media được chép vào kho để đổi tên, xóa được. Build không kèm nội dung: thêm `-PkhongKemNoiDung` (bắt buộc nếu phát hành công khai, xem `docs/drafts/content-license-inventory.md`).
+APK kèm sẵn bài hát và 4 bản Kinh Thánh của `data/`, nặng khoảng 18 MB. Build không kèm: thêm `-PkhongKemNoiDung` (bắt buộc nếu phát hành công khai, xem `docs/drafts/content-license-inventory.md`).
+
+### Kho media trên R2
+
+Ảnh, video nền không nằm trong APK. Người dùng đăng nhập tài khoản hội thánh rồi tải ở Cài đặt, mục Media và font; dừng giữa chừng thì lần sau tải tiếp phần còn thiếu. Lần đầu, chạy trong `cloud/worker/` sau `npx wrangler login`, đúng thứ tự:
+
+```bash
+npx wrangler r2 bucket create church-media-pack
+node upload-media-pack.mjs
+npx wrangler deploy
+```
+
+Thêm media mới vào `media/` thì chỉ chạy lại `upload-media-pack.mjs`.
 
 APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --test test/mobile-panel.e2e.mjs` (cần `playwright`; `MOBILE_SHOTS=<thư mục>` để lưu ảnh chụp).
 

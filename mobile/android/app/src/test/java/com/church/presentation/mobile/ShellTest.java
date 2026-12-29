@@ -136,11 +136,22 @@ public class ShellTest {
         assertNull(f.file("../store/songs.json"));
     }
 
-    @Test public void seededMediaIsNotDuplicated() throws IOException {
-        MediaStore m = new MediaStore(tmp.newFolder("seed"));
-        assertFalse(m.has("Love.mp4"));
-        m.add("Love.mp4", null, data(), n -> {});
-        assertTrue(m.has("Love.mp4"));
-        assertFalse("thư mục images, www của assets không phải media", m.valid("www"));
+    @Test public void mediaPackResumesAndRejectsDamagedFiles() throws IOException {
+        MediaStore m = new MediaStore(tmp.newFolder("pack"));
+        String ok = "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81";   // SHA-256 của 1,2,3
+        MediaPack.Item a = new MediaPack.Item("a.jpg", ok, 3), b = new MediaPack.Item("b.mp4", ok, 3), bad = new MediaPack.Item("c.jpg", ok.replace('0', '1'), 3), shorter = new MediaPack.Item("d.jpg", ok, 4);
+        int[] opened = { 0 };
+        MediaPack.Source src = k -> { opened[0]++; return data(); };
+        boolean[] stop = { false };
+        try { MediaPack.run(Arrays.asList(a, b), m, src, () -> stop[0], (f, n, d, t) -> stop[0] = true); throw new AssertionError(); } catch (MediaPack.Stopped e) { /* đúng */ }
+        assertTrue("dừng giữa chừng không để lại file dở", m.list().size() < 2);
+        long[] end = { 0, 0 };
+        MediaPack.run(Arrays.asList(a, b), m, src, () -> false, (f, n, d, t) -> { end[0] = d; end[1] = t; });
+        assertEquals(Arrays.asList("a.jpg", "b.mp4"), m.list());
+        assertArrayEquals(new long[] { 6, 6 }, end);
+        opened[0] = 0;
+        assertEquals(0, MediaPack.run(Arrays.asList(a, b), m, src, () -> false, (f, n, d, t) -> {}));
+        assertEquals("đã có thì không tải lại", 0, opened[0]);
+        for (MediaPack.Item i : new MediaPack.Item[] { bad, shorter }) try { MediaPack.run(Arrays.asList(i), m, src, () -> false, (f, n, d, t) -> {}); throw new AssertionError(i.name); } catch (IOException e) { assertNull(m.file(i.name)); }
     }
 }

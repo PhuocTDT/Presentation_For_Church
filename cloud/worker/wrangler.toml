@@ -35,6 +35,12 @@ bucket_name = "band-comm-gallery"
 binding = "BGS"
 bucket_name = "band-comm-backgrounds"
 
+# Kho ảnh/video nền cho app Android (GET /media-pack, cần đăng nhập). Tạo TRƯỚC khi deploy, rồi đưa file lên:
+#   npx wrangler r2 bucket create church-media-pack && node upload-media-pack.mjs
+[[r2_buckets]]
+binding = "MEDIA_PACK"
+bucket_name = "church-media-pack"
+
 # GĐ2 — Durable Object relay realtime thay LAN server (xem src/room-relay.js).
 # 1 instance/phòng, định danh bằng cloudRoomId qua idFromName().
 [[durable_objects.bindings]]

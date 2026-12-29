@@ -27,6 +27,7 @@ final class Net {
 
     private final OkHttpClient http = new OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).callTimeout(35, TimeUnit.SECONDS).build();
     private final OkHttpClient sockets = http.newBuilder().callTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build();
+    private final OkHttpClient files = http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build();
     private final Map<Integer, WebSocket> open = new ConcurrentHashMap<>();
     private final Consumer<JSONObject> send;   // được gọi từ luồng mạng
 
@@ -68,6 +69,17 @@ final class Net {
                 }
             });
         } catch (JSONException | IOException | IllegalArgumentException e) { fail(id); }
+    }
+
+    static final class NoAccess extends IOException { }
+
+    /** Mở một file lớn trên máy chủ Kênh; người gọi đọc xong thì đóng. Chạy trên luồng nền. */
+    java.io.InputStream download(String path, String token) throws IOException {
+        Response r = files.newCall(new Request.Builder().url("https://" + CHANNEL + path).header("Authorization", "Bearer " + token).build()).execute();
+        if (r.code() == 200) return r.body().byteStream();
+        r.close();
+        if (r.code() == 401) throw new NoAccess();
+        throw new IOException("HTTP " + r.code());
     }
 
     private void fail(int id) { send.accept(json("ev", "net", "id", id, "status", 0, "error", "network")); }

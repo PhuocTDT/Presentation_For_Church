@@ -1,5 +1,6 @@
 plugins { id 'com.android.application' }
 
+// Kèm bài hát, Kinh Thánh của data/. Bản phát hành công khai: gradle -PkhongKemNoiDung …
 def kemNoiDung = !project.hasProperty('khongKemNoiDung')
 
 android {
@@ -9,13 +10,11 @@ android {
         applicationId 'com.church.presentation.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '0.2.2'
+        versionCode 5
+        versionName '0.2.3'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
-    // Kèm bài hát, Kinh Thánh, media của repo. Bản phát hành công khai: gradle -PkhongKemNoiDung …
-    if (kemNoiDung) sourceSets.main.assets.srcDir rootProject.file('../../media')   // nằm ngay gốc assets, xem MainActivity.seedMedia
 }
 
 dependencies {
