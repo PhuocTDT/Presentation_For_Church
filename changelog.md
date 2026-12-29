@@ -4,7 +4,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 
 ## [Chưa phát hành] 2026-12-29 - Bản Android đủ tính năng, giao diện hai ngôn ngữ
 
-**Android (`mobile/`, bản thử 0.2.10)**
+**Android (`mobile/`, bản thử 0.2.11)**
 
 - Giao diện mới: Schedule, Preview, Live cạnh nhau, Media hai hàng ở dưới, thanh menu, Cài đặt, giao diện Sáng/Tối. Kéo thanh giữa các khung để đổi cỡ.
 - Giữ rồi kéo để sắp xếp Schedule, Media, bộ ảnh; kéo Media thả vào Schedule, vào một mục (làm nền hoặc thêm vào bộ ảnh), vào Preview, Live (đổi nền).
@@ -29,6 +29,10 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - App luôn nằm ngang, lật máy chiều nào thì màn hình xoay theo chiều đó, kể cả khi máy đang khóa xoay.
 - Chưa có: tải video YouTube về máy, đẩy thư viện lên cloud, skin của desktop, tự đặt phím tắt.
 - Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
+
+**Co chữ (desktop, Android, `/setlist/`)**
+
+- Lời dài phải co mà hai bên còn trống (dòng dài nhất chưa tới 88% bề ngang khung) thì chữ nhỏ đi vừa đủ để bớt một dòng, tối đa 15%. Khoảng cách dòng luôn 1.4, bỏ việc giãn dòng để lấp khung (trước giãn tới 2.0, lời bị thưa). Trước đây lấy cỡ lớn nhất rồi chia đều nên ra 4 dòng hẹp thay vì 3 dòng rộng. Câu không bớt dòng được thì chữ nằm lại dòng trên khi còn chỗ, chỉ chia đều khi dòng cuối sẽ còn trơ một hai chữ. `src/editor/text-fit.js` và bản sao `comm/setlist/text-fit.js`. Test: `test/mobile-panel.e2e.mjs`.
 
 **Ngôn ngữ (desktop)**
 

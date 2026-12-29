@@ -1,4 +1,4 @@
-// E2E (app Electron thật) — chữ dài phải co thì vẫn LẤP ĐẦY chiều cao cho phép (bài hát lẫn Kinh Thánh, không giới hạn 5 dòng);
+// E2E (app Electron thật) — chữ dài phải co thì lấy cỡ lớn nhất còn vừa, khoảng cách dòng luôn 1.4 (bài hát lẫn Kinh Thánh, không giới hạn 5 dòng);
 // Preview, Screen Monitor và Screen Live cùng cỡ chữ.
 //   node --test test/bible-fit.e2e.mjs
 import { test, after } from 'node:test';
@@ -16,7 +16,7 @@ const VERSE = 'Bấy giờ, là ngày hai mươi ba tháng ba, tức là tháng 
 const SONG = 'Ta yêu con, Ta kêu tên con, Chính Ta gọi tên con\nChính Ta chuộc con!\nKhi con qua sông, hay khi qua lửa, Ta cùng con!\nCứu Chúa luôn cạnh con!';
 const AVAIL = 436;   // next verse bật, canh giữa: từ y=52 tới y=488
 
-test('chữ phải co thì lấp đầy khung, ở cả ba màn', async () => {
+test('chữ phải co thì vừa khung, dòng không giãn, ở cả ba màn', async () => {
   const id = 'e2e-biblefit-' + Math.random().toString(36).slice(2, 8); instances.push(id);
   const copy = makeAppCopy(); copies.push(copy);
   const app = await launchApp({ appDir: copy.dir, instanceId: id });
@@ -32,14 +32,14 @@ test('chữ phải co thì lấp đầy khung, ở cả ba màn', async () => {
     const live = await app.attach(/live\.html/);
     const preview = await app.ev(probe('#preview-lyrics-text'));
     await app.ev('goLiveFromPreview()'); await sleep(1500);   // Go Live xong Preview nhảy sang mục kế
-    assert.ok(preview.lines > 5 && preview.h <= AVAIL && preview.h > AVAIL * 0.96, 'Kinh Thánh lấp đầy khung: ' + JSON.stringify(preview));
+    assert.ok(preview.lines > 5 && preview.h <= AVAIL && preview.h > AVAIL * 0.8 && preview.lh === '1.4', 'Kinh Thánh lấp đầy khung: ' + JSON.stringify(preview));
     assert.deepEqual(await app.ev(probe('#media-monitor-lyrics-text')), preview, 'Screen Monitor khớp Preview');
     assert.deepEqual(await live.ev(probe('#lyrics-text')), preview, 'Screen Live khớp Preview');
 
     await app.ev('selectScheduleItem(1)'); await sleep(500);
     const song = await app.ev(probe('#preview-lyrics-text'));
     await app.ev('goLiveFromPreview()'); await sleep(1500);
-    assert.ok(song.fs > 42 && song.h <= AVAIL && song.h > AVAIL * 0.96, 'bài hát lấp đầy khung, không bị ép về 5 dòng: ' + JSON.stringify(song));
+    assert.ok(song.fs > 42 && song.h <= AVAIL && song.h > AVAIL * 0.8 && song.lh === '1.4', 'bài hát lấp đầy khung, không bị ép về 5 dòng: ' + JSON.stringify(song));
     assert.deepEqual(await live.ev(probe('#lyrics-text')), song);
 
     await app.ev('selectScheduleItem(2)'); await sleep(500);
@@ -56,7 +56,7 @@ test('chữ phải co thì lấp đầy khung, ở cả ba màn', async () => {
     assert.deepEqual(await live.ev(`(() => { const s = getComputedStyle(document.querySelector('#text-box')); return [s.overflowY, s.overflowClipMargin]; })()`), ['clip', '16px'], 'Screen Live không cắt dấu chữ hoa');
     await app.ev('selectScheduleItem(4)'); await sleep(900);
     const oswLong = await app.ev(probe('#preview-lyrics-text'));
-    assert.ok(oswLong.fs < 80 && oswLong.h <= AVAIL && oswLong.h > AVAIL * 0.96, 'Oswald chữ dài vẫn co vừa khung: ' + JSON.stringify(oswLong));
+    assert.ok(oswLong.fs < 80 && oswLong.h <= AVAIL && oswLong.h > AVAIL * 0.8 && oswLong.lh === '1.4', 'Oswald chữ dài vẫn co vừa khung: ' + JSON.stringify(oswLong));
     live.close();
     assert.deepEqual(app.exceptions, []);
   } finally {

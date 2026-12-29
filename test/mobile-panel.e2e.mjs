@@ -110,6 +110,16 @@ test('chạm đúp slide ở Preview thì chiếu; chiếu xong Preview sang m�
   await a.say({ ev: 'tv', connected: false, on: true }); await page.tap(a.row(4)); await page.tap('#go'); assert.equal(await sel(), 3, 'không chiếu được thì không nhảy'); await a.close();
 });
 
+test('lời dài: hai bên còn trống thì bớt một dòng thay vì ngắt thêm (Oswald, cỡ 120, tắt câu tiếp theo)', { skip }, async () => {
+  const lyrics = 'Chính Chúa tha thứ hết, tất cả gian ác cũ. Chúa chữa cho ta, bệnh tật lui xa. (x2)', a = await open({ store: { schedule: { items: [{ id: 9, type: 'song', title: 'Hãy tôn vinh Ngài', lyrics, scheduleId: 1, style: { fontFamily: 'Oswald', fontSize: '120px' } }], saved: '[]' } } });
+  await a.ev(async (t) => { opt.next = false; await document.fonts.load('bold 80px Oswald', t); syncDefault(); }, lyrics); await a.page.tap(a.row(1)); await a.page.waitForTimeout(500);
+  const r = await a.ev(() => { const l = document.querySelector('#p-body .ly'), g = document.createRange(); g.selectNodeContents(l); const w = Math.max(...[...g.getClientRects()].map((x) => x.width)); return { font: getComputedStyle(l).fontFamily, lines: TextFit.lineCount(l), wide: w / l.parentElement.getBoundingClientRect().width, fs: parseInt(l.style.fontSize, 10) }; });
+  assert.match(r.font, /Oswald/); assert.equal(r.lines, 3, JSON.stringify(r)); assert.equal(await a.ev(() => document.querySelector('#p-body .ly').style.lineHeight), '1.4', 'không giãn dòng'); assert.ok(r.wide > 0.95 && r.fs >= 72, JSON.stringify(r)); await a.shot('it-rot-dong');
+  // Roboto: vẫn 4 dòng, nhưng dòng trên còn chỗ thì chữ không bị đẩy xuống
+  await a.ev(async (t) => { await document.fonts.load('bold 80px Roboto', t); replaceItem(1, { ...items[0], style: { ...items[0].style, fontFamily: 'Roboto' } }); }, lyrics); await a.page.waitForTimeout(400);
+  const w = await a.ev(() => { const l = document.querySelector('#p-body .ly'), g = document.createRange(); g.selectNodeContents(l); return [...g.getClientRects()][0].width / l.parentElement.getBoundingClientRect().width; }); assert.ok(w > 0.95, 'dòng đầu dùng hết bề ngang: ' + w); await a.close();
+});
+
 test('ảnh, video: lệnh gửi lên TV, phát tiếp sau khi cắm lại; không có TV thì không phát', { skip }, async () => {
   const a = await open(), { page } = a, yt = () => a.tv('youtube');
   await page.tap(a.row(5)); await page.tap('#go'); assert.deepEqual((await a.tv('content')).at(-1).media, { kind: 'image', url: '/media/nen.jpg' });
