@@ -385,7 +385,6 @@
  "TV đang tắt": "TV is off",
 
  "Vị trí phát": "Playback position",
- "Âm lượng": "Volume",
  "Đang Clear": "Cleared",
  "Đã hết": "Finished",
  "Đang phát trên TV": "Playing on TV",

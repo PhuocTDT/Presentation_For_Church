@@ -1,6 +1,6 @@
 /* Chiếu lên TV. Trạng thái nằm ở đây; màn TV chỉ nhận lệnh, nên cắm lại HDMI thì gửi lại toàn bộ là đúng chỗ cũ. */
 'use strict';
-let ytp = { state: -1, cur: 0, dur: 0 }, volume = 100, keepTv = false, dragSeek = false;
+let ytp = { state: -1, cur: 0, dur: 0 }, keepTv = false, dragSeek = false;
 const tvOut = () => tv.connected && tv.on;
 const toTv = (ch, data) => host('tv.send', { msg: { ch, data } }), ytSend = (m) => toTv('youtube', m);
 const audioOnly = (it) => !!it && it.type === 'youtube' && it.ytMode === 'audio', onTvPlayer = (it) => isVideo(it) && !audioOnly(it);
@@ -30,7 +30,7 @@ function pushContent() {
 const loadMsg = (it, start) => (it.type === 'youtube' ? { action: 'load', id: it.ytId, start } : { action: 'load', file: mediaUrl(it.files[0]), plain: true, start });
 function resendTv() {
   pushContent();
-  if (live && onTvPlayer(live.it)) { ytSend(loadMsg(live.it, Math.floor(ytp.cur))); ytSend({ action: 'volume', vol: volume }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true); }
+  if (live && onTvPlayer(live.it)) { ytSend(loadMsg(live.it, Math.floor(ytp.cur))); ytSend({ action: 'volume', vol: 100 }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true); }
 }
 const saveLive = () => local.set('pfc.live', live && { id: live.it.scheduleId, i: live.i, cleared, bg: liveBg });
 function stopVideo() { if (live && onTvPlayer(live.it)) ytSend({ action: 'stop' }); }
@@ -41,7 +41,7 @@ function goLive(it, i, from) {
   const start = from == null ? takePreviewTime(it) : Math.floor(from);
   stopVideo(); live = { it, i }; cleared = false; muted = false; ytp = { state: -1, cur: start, dur: 0 };
   pushContent();
-  if (onTvPlayer(it)) { ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: volume }); }
+  if (onTvPlayer(it)) { ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: 100 }); }
   saveLive(); rList(); rPrev(); rLive();
   if (!onTvPlayer(it) && !audioOnly(it)) { if (!tv.connected) toast('Chưa có TV: nội dung sẽ hiện khi cắm cáp HDMI'); else if (!tv.on) toast('Screen Live đang tắt, TV chưa hiện gì', 'Bật', () => setTv(true)); }
 }
