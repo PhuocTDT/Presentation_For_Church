@@ -12,7 +12,7 @@ Tất cả các thay đổi và cập nhật quan trọng của dự án đượ
 - Nhập/xuất cùng định dạng với desktop: bài hát `.txt/.docx/.json`, Kinh Thánh Zefania XML, Schedule `.bcsch`; sao lưu và khôi phục toàn bộ.
 - Màn hình khởi động riêng.
 - APK kèm sẵn 269 bài hát và 4 bản Kinh Thánh, nạp một lần ở lần mở đầu; thứ đã xóa không tự quay lại. Build không kèm: `-PkhongKemNoiDung`. Bản desktop vẫn không kèm nội dung.
-- Ảnh, video nền nằm trên R2: Cài đặt → Media và font → Tải toàn bộ. Cần đăng nhập tài khoản hội thánh, dừng và tải tiếp được. Phía server: `GET /media-pack` trong `cloud/worker/` và `upload-media-pack.mjs`; phải tạo bucket `church-media-pack` trước khi deploy. Test: `test/media-pack.test.mjs`.
+- Ảnh, video nền nằm trên R2: Cài đặt → Media và font → Tải toàn bộ. Cần đăng nhập tài khoản hội thánh, dừng và tải tiếp được. Phía server: `GET /media-pack` trong `cloud/worker/` và `upload-media-pack.mjs` (rớt mạng thì tự thử lại, chạy lại là tải tiếp); phải tạo bucket `church-media-pack` trước khi deploy. Test: `test/media-pack.test.mjs`.
 - App luôn nằm ngang, lật máy chiều nào thì màn hình xoay theo chiều đó, kể cả khi máy đang khóa xoay.
 - Chưa có: tải video YouTube về máy, đẩy thư viện lên cloud, skin của desktop.
 - Test: `test/mobile-panel.e2e.mjs`, `mobile/android/app/src/test/`.
