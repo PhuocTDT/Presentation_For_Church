@@ -1,0 +1,21 @@
+// Chạy trong trang bảng điều khiển của app iPad giả lập (.github/workflows/ios.yml). Trả JSON {tên: kết quả}; mọi kết quả phải là true.
+const out = {}, wait = (n) => new Promise((r) => setTimeout(r, n)), tvs = [];
+const step = async (n, f) => { try { out[n] = await f(); } catch (e) { out[n] = String(e); } };
+const until = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 200) { if (await f()) return true; await wait(200); } return false; };
+const yt = hostOn.yt; hostOn.yt = (m) => { tvs.push(m.state); yt(m); };
+await step('trang khởi động', () => until(() => booted && !document.querySelector('#splash')));
+await step('font', () => document.fonts.check('700 40px "CMG Sans"', 'Đấng'));
+await step('màn TV sẵn sàng', () => until(() => tv.connected && tv.ready));
+await step('media có ảnh, video', () => until(() => MEDIA.includes('anh.png') && MEDIA.includes('phim.mp4')));
+await step('ảnh nhỏ', async () => (await Promise.all(['anh.png', 'phim.mp4'].map((n) => fetch(thumbUrl(n))))).every((r) => r.ok && r.headers.get('content-type') === 'image/jpeg'));
+await step('Range', async () => { const r = await fetch(mediaUrl('phim.mp4'), { headers: { Range: 'bytes=5-9' } }); return r.status === 206 && (await r.arrayBuffer()).byteLength === 5; });
+await step('lưu và đọc lại', async () => { host('store.put', { name: 'thu', data: '{"a":"Đấng"}' }); return until(async () => { const v = await Store.load('thu', null); return !!v && v.a === 'Đấng'; }); });
+await step('file lạ bị từ chối', async () => (await fetch('/media/..%2Fstore%2Fthu.json')).status === 404);
+await step('chiếu video lên TV', async () => { insertItems([mkMedia('phim.mp4')]); goLive(items[0], 0); return until(() => tvs.some((s) => s && s.state === 1 && s.dur > 3)); });
+await step('Clear ẩn video', async () => { clear(); await wait(300); clear(); return !cleared; });
+await step('chiếu lời', async () => { const it = cleanItem({ type: 'song', title: 'Thử', lyrics: 'Ngợi khen Chúa\n\nĐoạn hai' }); insertItems([it]); sel = it.scheduleId; goLive(byKey(it.scheduleId), 0); all(); await wait(800); return document.querySelectorAll('#l-body .sl').length === 2; });
+await step('OBS mở cổng', async () => { host('obs.set', { on: true }); return until(() => obs.on && /^http:\/\/[\d.]+:\d+\/[a-z0-9]{10}\/$/.test(obs.url)); });
+await step('trình soạn bài', async () => { editItem(items.find((x) => x.type === 'song')); const ok = await until(() => edF && edF.contentDocument && edF.contentDocument.querySelector('#song-editor-modal')?.checkVisibility()); return ok; });
+await step('đóng trình soạn bài', async () => { edF.contentWindow.ED.back(); return until(() => !editorOpen()); });
+await step('không có mục tải YouTube', () => document.querySelector('#mtab').hidden);
+return JSON.stringify(out);

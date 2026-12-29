@@ -1,0 +1,62 @@
+name: iPad
+
+# Biên dịch app iPad/iPhone (mobile/ios) trên máy Mac của GitHub, chạy thử trên iPad giả lập, và để file .swiftpm (nén .zip, không kèm bài hát, Kinh Thánh) ở mục Artifacts.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['mobile/ios/**', 'mobile/www/**', 'mobile/build-*.mjs', 'live.html', 'src/editor/**', 'test/ios-selftest.js', '.github/workflows/ios.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Gói dự án
+        run: |
+          node mobile/build-ios.mjs --zip "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip"
+          if unzip -p "$RUNNER_TEMP/PresentationForChurch.swiftpm.zip" '*/www.pack' | head -c 200000 | LC_ALL=C grep -aqE 'seed/(songs|bible-)'; then echo '::error::Gói công khai không được kèm bài hát, Kinh Thánh.'; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swift-playgrounds
+          path: ${{ runner.temp }}/PresentationForChurch.swiftpm.zip
+
+      - name: Biên dịch
+        working-directory: mobile/ios/PresentationForChurch.swiftpm
+        run: |
+          xcodebuild -version
+          xcodebuild -scheme PresentationForChurch -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" -quiet build CODE_SIGNING_ALLOWED=NO || xcodebuild -list
+
+      - name: Chạy thử trên iPad giả lập
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -1); echo "$APP"; plutil -p "$APP/Info.plist"
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat();console.log(d.find((x)=>/^iPad.*1[01]/.test(x.name)).udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" "$APP"
+          B=com.church.presentation.ios
+          DATA=$(xcrun simctl get_app_container "$ID" $B data)
+          mkdir -p "$DATA/Library/Application Support/media"
+          cp icon.jpg "$DATA/Library/Application Support/media/nen.jpg"
+          cp mobile/www/logo.png "$DATA/Library/Application Support/media/anh.png"
+          cp mobile/ios/test/phim.mp4 "$DATA/Library/Application Support/media/phim.mp4"
+          SIMCTL_CHILD_PFC_TEST=$(base64 -i test/ios-selftest.js | tr -d '\n') xcrun simctl launch "$ID" $B
+          R="$DATA/Library/Application Support/selftest.json"
+          for i in $(seq 60); do sleep 3; [ $i = 3 ] && xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/ipad-1.png"; [ -f "$R" ] && break; done
+          xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/ipad-2.png"
+          [ -f "$R" ] || { xcrun simctl spawn "$ID" log show --last 3m --predicate 'process CONTAINS "Presentation"' | tail -80; exit 1; }
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(r);process.exit(Object.keys(r).length>10&&Object.values(r).every((x)=>x===true)?0:1)' "$R"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anh-chup
+          path: ${{ runner.temp }}/ipad-*.png
+          if-no-files-found: ignore
