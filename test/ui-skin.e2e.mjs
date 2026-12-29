@@ -219,6 +219,12 @@ test('skin áp vào giao diện thật: panel bo góc, header thấp, màu chọ
     await app.ev(`globalSettings.uiSkin = 'classic'; applySettings()`); await sleep(200);
     const back = await app.ev(`({ skin: document.documentElement.getAttribute('data-ui-skin'), hdr: document.documentElement.getAttribute('data-ui-hdr'), bg: getComputedStyle(document.querySelector('.panel > div:first-child')).backgroundColor })`);
     assert.deepEqual([back.skin, back.hdr, back.bg], [null, null, 'rgb(30, 41, 59)']);
+    // Edit Song: màu nhãn phủ cả đầu thẻ, chữ trắng, kể cả khi thẻ đang được sửa dưới skin; xoá nhãn thì hết màu
+    const hdr = (skin) => app.ev(`(async () => { globalSettings.uiSkin = '${skin}'; applySettings(); openSongEditor('Edit Song', { type: 'song', title: 't', lyrics: 'Verse 1\\na\\n\\nb' });
+      const get = (i) => { const h = document.querySelectorAll('.lyrics-slide-header')[i], n = h.querySelector('input'); return [getComputedStyle(h).backgroundColor, getComputedStyle(n).color]; };
+      const inp = document.querySelector('.lyrics-slide-label-input'); inp.focus(); await new Promise((r) => setTimeout(r, 300)); const on = get(0);
+      inp.value = ''; inp.dispatchEvent(new Event('input')); inp.blur(); await new Promise((r) => setTimeout(r, 300)); const off = get(0)[0] === get(1)[0]; closeSongEditor(); return [...on, off]; })()`);
+    for (const skin of ['studio', 'classic']) assert.deepEqual(await hdr(skin), ['rgb(51, 102, 255)', 'rgb(255, 255, 255)', true], skin);
     assert.equal(await app.ev(`document.getElementById('appMenubar').hidden`), true, 'Cổ điển: ẩn thanh menu tùy biến (dùng lại thanh gốc của HĐH)');
     assert.deepEqual(app.exceptions, [], 'không có exception');
   } finally { await app.close(); }

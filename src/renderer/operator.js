@@ -1965,7 +1965,7 @@ function applySettings() {
     updateNextVerseVisibility();
 
     // Refresh Preview
-    if (currentSlides && currentPreviewIndex >= 0) {
+    if (currentSlides[currentPreviewIndex]) {   // vừa gỡ mục đang xem trước thì không còn slide nào
         updatePreviewOutput(currentSlides[currentPreviewIndex].content);
     }
     // Refresh Live & Monitor
@@ -2051,7 +2051,7 @@ function toggleNextVerseSetting() {
 
 
     // Refresh Preview
-    if (currentSlides && currentPreviewIndex >= 0) {
+    if (currentSlides[currentPreviewIndex]) {   // vừa gỡ mục đang xem trước thì không còn slide nào
         updatePreviewOutput(currentSlides[currentPreviewIndex].content);
     }
 
@@ -3934,9 +3934,10 @@ function addSlideToEditor(content, index, focus = false, richParts = null, expli
     // Apply label color immediately
     function updateLabelColor() {
         const color = getLabelColor(labelInput.value);
-        labelInput.style.color = color || '#333';
         const header = block.querySelector('.lyrics-slide-header');
-        if (color) header.style.borderLeftColor = color;
+        header.classList.toggle('has-label-color', !!color);   // màu nhãn phủ cả đầu thẻ, chữ trắng (như Preview/Live)
+        header.style.setProperty('--label-color', color || 'transparent');
+        labelInput.style.color = color ? '#fff' : '#333';
     }
     updateLabelColor();
     labelInput.addEventListener('input', () => { updateLabelColor(); seHistCommitSoon(); });

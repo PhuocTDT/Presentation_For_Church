@@ -40,6 +40,10 @@ test('Schedule: gỡ mục không đụng Library; nhãn LIVE ở đúng mục',
 
     await rightClick('tbody tr');
     assert.deepEqual(await visibleItems(), ['Edit', 'Delete']);
+    // Lệnh xoá luôn màu đỏ, kể cả khi bật skin; lệnh thường thì không
+    const red = `(async (skin) => { globalSettings.uiSkin = skin; applySettings(); await new Promise((r) => setTimeout(r, 250));
+      return ['#ctx-delete-song', '#ctx-remove-schedule', '#context-menu [data-on-click=contextMenuEditSong]'].map((q) => { const [r, g, b] = getComputedStyle(document.querySelector(q)).color.match(/\\d+/g).map(Number); return r > 200 && g < 100 && b < 120; }); })`;
+    for (const skin of ['classic', ...await app.ev('UI_SKINS.map((x) => x.id)')]) assert.deepEqual(await app.ev(`${red}('${skin}')`), [true, true, false], skin);
     assert.deepEqual(app.exceptions, []);
   } finally {
     await app.close();

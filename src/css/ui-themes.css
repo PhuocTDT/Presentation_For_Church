@@ -508,6 +508,7 @@ html[data-ui-skin] .ws-dialog .ws-rv-btn.go{background:var(--u-accent);color:var
 /* Menu chuột phải */
 html[data-ui-skin] #context-menu{background:var(--u-panel)!important;color:var(--u-text)!important;border:1px solid var(--u-line2)!important;border-radius:var(--u-rbtn)!important;box-shadow:0 10px 30px rgba(0,0,0,.3)!important}
 html[data-ui-skin] #context-menu :is([class*="text-slate"],[class*="text-gray"]){color:var(--u-text)!important}
+html[data-ui-skin] #context-menu .text-red-600{color:var(--u-live)!important}
 html[data-ui-skin] #context-menu :is(button,li,[class*="hover:bg"]):hover{background:var(--u-hover)!important}
 html[data-ui-skin] #context-menu :is([class*="border-slate"],hr){border-color:var(--u-line)!important}
 

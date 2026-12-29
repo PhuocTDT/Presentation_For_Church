@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi và cập nhật quan trọng của dự án được ghi lại tại đây.
 
+## [Chưa phát hành] 2026-12-29 - Màu lệnh xóa và màu nhãn slide
+
+- "Xóa khỏi Schedule" có màu đỏ như lệnh Delete, ở giao diện Cổ điển và mọi skin (trước đây là màu chữ thường). Test: `test/schedule-menu.e2e.mjs`.
+- Edit Song: slide có nhãn (Verse, Điệp khúc, Bridge, Kết…) có màu nhãn phủ cả đầu thẻ, chữ trắng, giống Preview/Live; xóa nhãn thì màu trở về bình thường. Test: `test/ui-skin.e2e.mjs`.
+- Lưu Cài đặt sau khi vừa gỡ mục đang xem trước khỏi Schedule không còn báo lỗi và bỏ dở giữa chừng.
+
 ## [Chưa phát hành] 2026-12-28 - Library và Media nhẹ hơn
 
 - Tìm trong Library nhanh hơn khoảng 10 lần (269 bài: từ 400–470 ms còn 24–52 ms mỗi lần, đo trên máy test). Kết quả tìm không đổi (so 20 từ khóa với bản cũ).

@@ -1698,6 +1698,10 @@
       #song-editor-modal .win-modal-container input.lyrics-slide-label-input {
         background-color: transparent; border-color: transparent; font-size: 10.5px; font-weight: 700; letter-spacing: .01em;
       }
+      /* Có nhãn (Verse, Điệp khúc…): màu nhãn phủ cả đầu thẻ, chữ trắng. ID lặp để thắng quy tắc "đang sửa" của skin. */
+      #song-editor-modal#song-editor-modal .lyrics-slide-header.has-label-color { background: var(--label-color); border-color: var(--label-color); }
+      #song-editor-modal#song-editor-modal .lyrics-slide-header.has-label-color :is(.lyrics-slide-num, .lyrics-slide-label-input, .se-eye, .se-eye .material-symbols-outlined) { color: #fff !important; }
+      #song-editor-modal#song-editor-modal .lyrics-slide-header.has-label-color .lyrics-slide-num, #song-editor-modal#song-editor-modal .lyrics-slide-header.has-label-color .se-eye:is(:hover, :focus-visible, [aria-expanded="true"]) { background: rgba(255,255,255,.24); }
       #song-editor-modal .lyrics-slide-label-input::placeholder { color: var(--se-ink-faint); font-weight: 600; }
       #song-editor-modal .lyrics-slide-content { padding: 6px 10px; font-size: 11.5px; line-height: 1.5; color: var(--se-ink); }
 
@@ -2440,7 +2444,7 @@
             class="w-full text-left px-4 py-1.5 text-[11px] text-red-600 hover:bg-red-500 hover:text-white transition-colors"
              data-on-click="contextMenuDeleteSong" id="ctx-delete-song">Delete</button>
         <button
-            class="w-full text-left px-4 py-1.5 text-[11px] text-slate-700 hover:bg-blue-500 hover:text-white transition-colors hidden"
+            class="w-full text-left px-4 py-1.5 text-[11px] text-red-600 hover:bg-red-500 hover:text-white transition-colors hidden"
              data-on-click="contextMenuRemoveFromSchedule" id="ctx-remove-schedule">Xóa khỏi Schedule</button>
     </div>
 
