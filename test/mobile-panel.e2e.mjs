@@ -147,6 +147,10 @@ test('soạn bài bằng trình soạn của desktop: sửa mục đang chiếu,
   assert.equal(await a.ev(() => editorOpen()), false); assert.equal(await a.lastText(), 'Lời mới', 'TV đổi theo'); assert.match(await a.ev(() => SONGS.find((s) => s.id === 1).lyrics), /^Verse 1\nLời mới/, 'thư viện đổi theo');
   await a.ev(() => editSong(null)); await f.locator('#song-title').fill('Bài mới'); await f.locator('.lyrics-slide-content').first().fill('Một hai'); await f.locator('#se-btn-ok').click(); await page.waitForTimeout(400);
   assert.equal((await a.titles()).at(-1), 'Bài mới'); await a.ev(() => Store.flush()); assert.ok(JSON.parse((await a.sent('store.put')).filter((m) => m.name === 'songs').at(-1).data).some((s) => s.title === 'Bài mới'));
+  await a.ev(() => { setItemBg(items[0], 'nen.jpg'); editItem(items[0]); }); await page.waitForFunction(() => editorOpen()); assert.equal(await page.frame({ url: /editor\.html/ }).evaluate(() => editorStyle.background.mediaName), 'nen.jpg', 'trình soạn thấy nền của mục');
+  await page.frame({ url: /editor\.html/ }).evaluate(() => { editorStyle.background = { mediaName: 'canh.jpg', mediaType: 'image' }; }); await f.locator('#se-btn-ok').click(); await page.waitForFunction(() => !editorOpen()); assert.deepEqual(await a.ev(() => [items[0].background.mediaName, bgName(items[0]), !!items[0].style.background]), ['canh.jpg', 'canh.jpg', false], 'nền chọn trong trình soạn được dùng');
+  await a.ev(() => { edF && edF.remove(); edF = null; edBusy = false; edReady(() => {}); editItem(items[0]); }); await page.waitForFunction(() => editorOpen(), null, { timeout: 8000 });   // bấm Sửa lúc trình soạn còn đang nạp
+  await a.ev(() => { edF.contentWindow.ED.back(); }); await page.waitForFunction(() => !editorOpen());
   await a.close();
 });
 
