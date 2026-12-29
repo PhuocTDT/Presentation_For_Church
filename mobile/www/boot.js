@@ -8,7 +8,7 @@ hostOn.back = () => {
 let version = null;
 function onVersion() {   // chạy khi đã có cả tin 'version' lẫn dữ liệu
   if (!version || !booted) return; const m = version; version = null; APPV.name = m.name; APPV.webview = m.webview;
-  if (m.resume) { const was = local.get('pfc.live', null), it = was && byKey(was.id); if (it) { live = { it, i: clamp(was.i, 0, slidesOf(it).length - 1) }; cleared = !!was.cleared; keepTv = !!m.keepTv; all(); } }   // trang vừa tải lại (WebView sập): chiếu tiếp mục cũ
+  if (m.resume) { const was = local.get('pfc.live', null), it = was && byKey(was.id); if (it) { liveBg = kindOf(was.bg) ? was.bg : null; live = { it, i: clamp(was.i, 0, slidesOf(it).length - 1) }; cleared = !!was.cleared; keepTv = !!m.keepTv; all(); } }   // trang vừa tải lại (WebView sập): chiếu tiếp mục cũ
 }
 hostOn.version = (m) => { version = m; onVersion(); };
 /* Dữ liệu của bản thử 0.1 nằm trong localStorage: chuyển sang kho mới một lần. */

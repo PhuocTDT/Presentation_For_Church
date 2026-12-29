@@ -27,6 +27,13 @@ write('slides.js', read('comm/setlist/slides.js'));
 fs.cpSync(path.join(ROOT, 'fonts'), path.join(OUT, 'fonts'), { recursive: true });
 for (const f of ['songs.sample.txt', 'songs.sample.json', 'bible.sample.xml']) write('samples/' + f, read('templates/import/' + f));
 
+// Tìm bài hát: nguyên bộ tìm của operator.js (tên gọi khác của Giê-xu, Giăng…, số bài, tô chữ khớp)
+{
+  const op = read('src/renderer/operator.js'), from = op.indexOf('const SEARCH_ALIAS_GROUPS = ['), to = op.indexOf('function formatSongListTitle');
+  if (from < 0 || to < from) throw new Error('operator.js: không thấy phần tìm bài hát');
+  write('search.js', `const Search = (function (escapeHtml) {\n'use strict';\nconst getLibraryItemKey = (s) => 'song:' + (s.id != null ? s.id : s.title);\n${op.slice(from, to)}\nreturn { key: getLibraryItemKey, getSongNumberMap, getSearchScore, findSearchSnippet, findHighlightRange, matchesSearchText, getSearchVariants };\n}(esc));\n`);
+}
+
 // Kênh Band: nguyên relay-client.js của desktop, chạy với fetch/WebSocket/require/process của band-net.js
 write('relay-client.js', `const createRelayClient = (function ({ fetch, WebSocket, require, process }) {\nconst module = { exports: {} };\n${read('src/band-comm/relay-client.js')}\nreturn module.exports.createRelayClient;\n}(BandNet));\n`);
 

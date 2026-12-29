@@ -42,7 +42,7 @@ const dropList = { root: $('#list'), at: 0, on: null,
   } };
 const dropPane = (id) => ({ root: $(id), leave() { this.root.classList.remove('dropz'); }, move() { this.root.classList.add('dropz'); } }), dropPrev = dropPane('#prev'), dropLive = dropPane('#live');
 function setItemBg(it, name) {
-  if (!isText(it) && !audioOnly(it)) return;
+  if (!it || !isText(it) && !audioOnly(it)) return;
   const { background, ...st } = it.style || {}; replaceItem(it.scheduleId, { ...it, ...(it.style ? { style: st } : {}), background: name ? { mediaName: name, mediaType: kindOf(name) } : null });
   // nhớ nền cho lần sau thêm bài này từ thư viện (giống bản desktop)
   const i = it.type === 'song' && it.id != null ? SONGS.findIndex((s) => same(s.id, it.id)) : -1; if (i >= 0) { const { background: b2, ...s2 } = SONGS[i].style || {}; SONGS[i] = { ...SONGS[i], ...(SONGS[i].style ? { style: s2 } : {}), background: null, lastBackground: name ? { mediaName: name, mediaType: kindOf(name) } : null }; saveSongs(); }

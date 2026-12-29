@@ -106,7 +106,7 @@ hostOn.media = (m) => {
   const got = (m.files || []).filter(kindOf), old = MEDIA, order = [...new Set([...opt.mediaOrder, ...old])]; mediaBusy = '';
   const rn = m.renamed, map = rn ? (n) => (n === rn.from ? rn.to : n) : (n) => n, pos = order.map(map); MEDIA = [...got.filter((n) => pos.includes(n)).sort((a, b) => pos.indexOf(a) - pos.indexOf(b)), ...got.filter((n) => !pos.includes(n))]; opt.mediaOrder = MEDIA;
   const bgMap = (b) => (b ? { ...b, mediaName: map(b.mediaName) } : b);
-  if (rn) { items = items.map((x) => ({ ...x, background: bgMap(x.background), ...(x.files ? { files: x.files.map(map) } : {}) })); if (opt.bg === rn.from) opt.bg = rn.to; SONGS = SONGS.map((s) => ({ ...s, background: bgMap(s.background), lastBackground: bgMap(s.lastBackground) })); reIndex(); saveSongs(); hist = []; }
+  if (rn) { items = items.map((x) => ({ ...x, background: bgMap(x.background), ...(x.files ? { files: x.files.map(map) } : {}) })); if (opt.bg === rn.from) opt.bg = rn.to; if (liveBg === rn.from) liveBg = rn.to; SONGS = SONGS.map((s) => ({ ...s, background: bgMap(s.background), lastBackground: bgMap(s.lastBackground) })); reIndex(); saveSongs(); hist = []; }
   if (m.removed) { items = items.map((x) => (x.files ? { ...x, files: x.files.filter((f) => f !== m.removed) } : x)).filter((x) => !x.files || x.files.length); if (sel && !byKey(sel)) sel = null; hist = []; }
   if (rn || m.removed) { saveItems(); syncLive(); } if (opt.bg && booted && !hasMedia(opt.bg)) opt.bg = null; saveOpt(); if (m.error) toast(m.error); if (live && booted && !onTvPlayer(live.it) && old.length !== MEDIA.length) pushContent(); all(); refreshSettings(); if (hostOn.mediaReady) hostOn.mediaReady();
 };
@@ -116,12 +116,15 @@ hostOn.fonts = (m) => {
   st.textContent = FONTS_OWN.map((f) => `@font-face{font-family:"${f.name}";src:url("/userfonts/${encodeURIComponent(f.file)}");font-display:swap}`).join('\n'); toTv('fonts', null); refreshSettings();
 };
 const pickMedia = () => host('media.pick'); $('#m-add').onclick = pickMedia;
+let mtap = null;   // chạm một lần mở menu, chạm đúp đổi nền đang chiếu ngay (như bản desktop)
+document.addEventListener('click', (e) => { const t = mtap; if (!t || e.timeStamp - t.at > 400 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 30) return; mtap = null; e.stopPropagation(); e.preventDefault(); if (popMenu) popMenu(); bgToLive(t.m); }, true);
 const usesMedia = (n) => items.filter((x) => (x.files || []).includes(n) || (x.background && x.background.mediaName === n));
 $('#strip').onclick = (e) => {
-  const b = e.target.closest('.md'); if (!b) return; const m = MEDIA[b.dataset.i], it = cur(), ext = m.slice(m.lastIndexOf('.'));
+  const b = e.target.closest('.md'); if (!b) return; const m = MEDIA[b.dataset.i]; mtap = { m, at: e.timeStamp, x: e.clientX, y: e.clientY }; const it = cur(), ext = m.slice(m.lastIndexOf('.'));
   menu(m, [['Thêm vào Schedule', () => { insertItems([mkMedia(m)]); $('#list').scrollTop = 1e6; toast('Đã thêm vào Schedule', 'Hoàn tác', undo); }],
     it && it.type === 'image' && kindOf(m) === 'image' ? ['Thêm vào bộ ảnh đang chọn', () => addToSet(it, m)] : null,
     isText(it) ? (it.background && it.background.mediaName === m ? ['Bỏ nền của mục đang chọn', () => setItemBg(it, null)] : ['Làm nền mục đang chọn', () => setItemBg(it, m)]) : null,
+    live && (isText(live.it) || audioOnly(live.it)) ? ['Đổi nền đang chiếu ngay', () => bgToLive(m)] : null,
     m === opt.bg ? ['Bỏ nền chung', () => setGlobalBg(null)] : ['Làm nền chung', () => setGlobalBg(m)],
     ['Đổi tên', () => promptBox('Đổi tên file', m.slice(0, -ext.length), (v) => { const to = v + ext; if (!kindOf(to)) { toast('Tên không hợp lệ'); return false; } if (to !== m) host('media.rename', { from: m, to }); return true; }, 100)],
     ['Xóa khỏi máy', () => { const u = usesMedia(m); if (live && ((live.it.files || []).includes(m) || bgName(live.it) === m)) { toast('File này đang chiếu. Dừng trước khi xóa.'); return; } ask('Xóa file khỏi máy?', (u.length ? `File đang dùng trong ${u.length} mục của Schedule. ` : '') + 'Không hoàn tác được. File gốc trong thư viện ảnh của máy vẫn còn.', 'Xóa', () => host('media.remove', { name: m })); }, 'del']], b);

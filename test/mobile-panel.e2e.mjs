@@ -227,21 +227,50 @@ test('kho media trên cloud: đăng nhập, tải, tiến độ, token hết h�
   await page.locator('#box .bt .pri', { hasText: 'Tải' }).waitFor(); assert.match(await page.textContent('#box'), /Còn 1 file, 30 MB/); await a.shot('tai-media'); await page.locator('#box .bt .pri').tap();
   await page.locator('#pk').waitFor(); const st = await a.sent('pack.start'); assert.equal(st.length, 1); assert.equal(st[0].token, 'tok1'); assert.deepEqual(st[0].files.map((f) => f.name), ['nen.jpg', 'Moi 1.mp4']);
   assert.equal((await a.sent('ws.open')).length, 0, 'chỉ tải media thì không giành vai trò điều khiển của laptop'); assert.equal(await a.ev(() => bandState), 'off');
-  await a.say({ ev: 'pack', state: 'run', file: 2, files: 2, bytes: 20e6, total: 35e6 }); assert.equal(await page.textContent('#pk'), 'Đang tải 2/2 · 57%'); await a.shot('dang-tai-media');
+  await a.say({ ev: 'pack', state: 'run', file: 2, files: 2, bytes: 20e6, total: 35e6 }); assert.match(await page.textContent('#pk'), /^File 2\/2 · 20 MB \/ 35 MB · 57%/); await page.waitForTimeout(500); await a.shot('dang-tai-media');
+  const w = await a.ev(() => document.querySelector('.dlb i').offsetWidth / document.querySelector('.dlb').offsetWidth); assert.ok(Math.abs(w - 0.57) < 0.02, 'thanh tiến độ ' + w); await a.ev(() => shut()); assert.equal(await page.innerText('#dl'), '57%'); await a.shot('dang-tai-thu-nho'); await page.tap('#dl'); assert.equal(await page.locator('.dlb').getAttribute('aria-valuenow'), '57');
   await a.say({ ev: 'pack', state: 'auth' }); await page.waitForFunction(() => sent.filter((m) => m.op === 'pack.start').length === 2); assert.equal((await a.sent('pack.start'))[1].token, 'tok2');
-  await page.tap('[data-act=packstop]'); assert.equal((await a.sent('pack.stop')).length, 1); await a.say({ ev: 'pack', state: 'stopped' }); assert.equal(await page.locator('[data-act=pack]').count(), 1);
+  await page.tap('[data-act=packstop]'); assert.equal((await a.sent('pack.stop')).length, 1); await a.say({ ev: 'pack', state: 'stopped' }); assert.equal(await page.locator('#dl').isVisible(), false); assert.equal(await page.locator('[data-act=pack]').count(), 1);
+  await a.close();
+});
+
+test('giống desktop: giữ nền đang chiếu, nút Live không nhảy mục, chạm đúp Media, phím rời', { skip }, async () => {
+  const a = await open(), { page } = a, bg = async () => (await a.tv('content')).at(-1).background?.mediaName, sel = () => a.ev(() => items.findIndex((x) => x.scheduleId === sel)), key = (k) => page.keyboard.press(k);
+  await a.ev(() => setItemBg(items[0], 'nen.jpg')); await page.tap('#now'); assert.equal(await a.lastText(), 'Ngợi khen Chúa muôn đời\nLòng con hân hoan'); assert.equal(await sel(), 0, 'nút Live: Preview đứng yên'); assert.equal(await bg(), 'nen.jpg'); await a.shot('nut-live');
+  await page.tap(a.row(2)); await page.tap('#now'); assert.equal(await bg(), 'nen.jpg', 'bài không có nền riêng giữ nền đang chiếu');
+  const p = await a.at(a.md(3)); await page.touchscreen.tap(p.x, p.y); await page.touchscreen.tap(p.x, p.y); assert.equal(await bg(), 'moi.jpg', 'chạm đúp Media đổi nền Live'); assert.equal(await page.locator('.pmenu').count(), 0);
+  await a.ev(() => setItemBg(items[1], null)); assert.equal(await bg(), undefined, 'bỏ nền riêng của bài đang chiếu thì hết nền');
+  await page.waitForTimeout(450); await page.touchscreen.tap(p.x, p.y); assert.equal(await page.locator('.pmenu').count(), 1, 'chạm một lần vẫn mở menu'); await key('Escape'); assert.equal(await page.locator('.pmenu').count(), 0); assert.equal(await a.lastText(), 'Đời con đã mất', 'Esc đóng menu trước, chưa Clear');
+  await page.tap(a.row(1)); await key('Control+Enter'); await key('Space'); assert.equal(await a.lastText(), 'Ha-lê-lu-gia'); await key('PageUp'); assert.match(await a.lastText(), /^Ngợi khen/);
+  await key('Escape'); assert.equal(await a.lastText(), ''); await key('Escape'); assert.equal(await a.lastText(), '', 'Esc lần hai không bật chữ lại'); await key('Control+h'); assert.match(await a.lastText(), /^Ngợi khen/);
+  await key('Control+Shift+Enter'); assert.equal(await sel(), 1); await key('Delete'); assert.equal((await a.titles()).length, 4); await key('Control+z'); assert.equal((await a.titles()).length, 5);
+  await key('Control+l'); assert.equal((await a.sent('tv.on')).at(-1).on, false); await key('Control+f'); assert.equal(await page.locator('#add.open').count(), 1); await page.tap('#q'); await page.keyboard.type('a b'); assert.equal(await page.inputValue('#q'), 'a b'); await key('Escape'); await key('Escape'); assert.equal(await page.locator('#add.open').count(), 0);
+  await a.close();
+});
+
+test('giống desktop: tìm Jesus ra Giê-xu, số bài, chạm đúp thêm bài; Style lề và khung; mẫu; YouTube tua và chỉ tiếng', { skip }, async () => {
+  const a = await open({ store: { songs: [...SONGS, { id: 4, type: 'song', title: 'Vua Giê-xu', lyrics: 'Giê-xu là Vua' }] } }), { page } = a, q = async (t) => { await page.fill('#q', t); return page.$$eval('#res .r b', (l) => l.map((x) => x.textContent)); };
+  await page.tap('#b-add'); assert.deepEqual(await page.$$eval('#res .r b', (l) => l.map((x) => x.textContent)), ['01 - Biết ơn', '02 - Đời con', '03 - Ngợi khen Chúa', '04 - Vua Giê-xu']);
+  assert.deepEqual(await q('jesus'), ['04 - Vua Giê-xu']); assert.deepEqual(await q('03'), ['03 - Ngợi khen Chúa']); assert.equal((await q('ha le lu')).length, 1); assert.match(await page.textContent('#res small'), /Ha-lê-lu-gia/); await a.shot('tim-bai');
+  await page.locator('#q').blur(); await page.waitForTimeout(400); const r = await a.at('#res .r .m'); await page.touchscreen.tap(r.x, r.y); await page.touchscreen.tap(r.x, r.y); assert.equal((await a.titles()).at(-1), 'Ngợi khen Chúa'); assert.equal((await a.titles()).length, 6); await a.ev(() => closeAdd());
+  await page.tap('#sty'); await page.locator('[data-n=mt]').fill('30'); await page.locator('[data-n=mt]').blur(); await page.waitForTimeout(400); await page.tap('[data-tg=bx]'); await page.locator('[data-n=bo]').fill('60'); await page.locator('[data-n=bo]').blur(); await page.waitForTimeout(400); await a.shot('style-khung'); await page.tap('[data-one]');
+  assert.deepEqual(await a.ev(() => [items[0].style.textMargin.top, items[0].style.boxStyle.enabled, items[0].style.boxStyle.backgroundOpacity]), [30, true, 0.6]); await page.tap('#now'); assert.equal((await a.tv('content')).at(-1).style.boxStyle.backgroundOpacity, 0.6);
+  await a.ev(() => { TEMPLATES = [{ id: 't', name: 'Mẫu 1', scope: 'both', style: items[0].style }]; settings('chu'); }); await a.shot('mau'); await page.locator('[data-act="tmenu:0"]').tap(); await page.tap('.pmenu >> text=Nhân đôi'); await page.locator('[data-act="tmenu:1"]').waitFor(); assert.equal(await a.ev(() => TEMPLATES[1].name), 'Mẫu 1 (2)'); await a.ev(() => shut());
+  await page.tap(a.row(3)); await a.ev(() => { document.querySelector('#p-body iframe')._t = 42.6; }); await page.tap('#go'); const yt = () => a.tv('youtube'); assert.deepEqual((await yt()).find((x) => x.action === 'load'), { action: 'load', id: 'dQw4w9WgXcQ', start: 42 }, 'phát từ chỗ đang xem thử');
+  await a.say({ ev: 'yt', state: { state: 1, cur: 50, dur: 200, err: 0 } }); await page.tap('[data-pl=fwd]'); assert.deepEqual((await yt()).at(-1), { action: 'seek', sec: 60 }); await page.tap('[data-pl=mute]'); assert.equal((await yt()).at(-1).action, 'mute'); await a.shot('youtube-live');
+  await page.tap('#l-body [data-ym=audio]'); assert.equal((await yt()).at(-1).action, 'stop'); assert.match(await page.locator('#l-body iframe').getAttribute('src'), /start=60/, 'đổi sang chỉ tiếng thì phát tiếp đúng chỗ'); assert.equal(await a.lastText(), '♪ Video YouTube');
   await a.close();
 });
 
 /* Mở lần lượt từng hộp, báo mọi chữ sai ngôn ngữ (trừ nội dung người dùng có data-no-i18n và tên sản phẩm). */
-const KEEP = /^(Cam.*|ON AIR|Schedule|SCHEDULE|Preview|PREVIEW( OUTPUT)?|LIVE|MIRROR LIVE|Live|MEDIA|Slide|Text|Style|Go Live|Screen Live|OBS|Clear|YouTube|Video|TV: HDMI|Font|Email|Xem|Xong|Chung|\d+ slide|\d+ file|Link YouTube|https:.*|Ctrl\+Enter|Tab|Video YouTube)$/;
+const KEEP = /^(Cam.*|ON AIR|Schedule|SCHEDULE|Preview|PREVIEW( OUTPUT)?|LIVE|MIRROR LIVE|Live|MEDIA|Slide|Text|Style|Go Live|Screen Live|OBS|Clear|YouTube|Video|TV: HDMI|Font|Email|Xem|Xong|Chung|\d+ slide|\d+ file|Link YouTube|https:.*|Ctrl\+Enter|Tab|Video YouTube|(?:Ctrl.*))$/;
 const STEPS = [
   ...[0, 2, 3, 4].map((i) => `popMenu&&popMenu();sel=items[${i}].scheduleId;ps=0;goLive(cur(),0);setMode('p',${i % 2 ? "'slide'" : "'text'"});itemMenu(items[${i}],document.querySelectorAll('#list [data-more]')[${i}])`),
   `popMenu();document.querySelector('#b-add').click()`, `document.querySelector('[data-t=bible]').click()`, `closeAdd();sel=items[0].scheduleId;all();document.querySelector('#sty').click()`,
-  ...['chung', 'giaodien', 'hienthi', 'chu', 'media', 'dulieu', 'gioithieu'].map((t) => `settings('${t}')`), 'replaceBox()', `pack={on:true,text:'Đang tải 2/2 · 57%'};settings('media')`, `pack={on:false,text:''};loginBox(()=>{})`,
+  ...['chung', 'giaodien', 'hienthi', 'chu', 'media', 'phimtat', 'dulieu', 'gioithieu'].map((t) => `settings('${t}')`), 'replaceBox()', `pack={on:true,text:'57%',pct:57};settings('media')`, `pack={on:false,text:''};packShow();opt.song=withShort(opt.song,{...shortOf(opt.song),bx:true});settings('chu')`, `TEMPLATES=[{id:'a',name:'M1',style:opt.song}];settings('chu');ACTS.tmenu(0,document.querySelector('#gear'))`, `popMenu();sel=items[2].scheduleId;goLive(cur(),0);sel=items[3].scheduleId;all()`, `loginBox(()=>{})`,
   ...[0, 1, 2, 3, 4, 5].map((i) => `shut();dclose();document.querySelectorAll('#menus button')[${i}].click()`), `dclose();document.querySelector('#yt').click()`, 'shut();chat(true)', 'loginBox()', 'forgotBox()', 'newPwBox()',
   `bandS={session:{refreshToken:'x'},cfg:{room:{code:'A',name:'',password:'b'}}};bandState='on';roomBox()`, `shut();feed=[{k:'alert',who:'N',t:'x',ts:1},{k:'alert',who:'N',t:'x',ts:1,ack:1},{k:'set',who:'L',sl:{id:'s',name:'C',from:{name:'L'},items:[{title:'a',id:1}]},ts:1,st:'',open:true}];rChat()`, 'repliesBox()',
-  'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)
+  `shut();ACTS;box('<div class="pop imgs"><div class="gridi"></div><button data-gd></button></div>');gal=[{id:'1',name:'x'}];rGal()`, 'gal=null;delGal([1,2])', 'shut();chat(false);setBox(items[4])', 'shut();editItem(items[0])', ...['.se-eye', '[data-seg-tab=bg]', '[data-seg-tab=anim]', '#se-help-btn', '#text-color-btn'].map((q) => `edF.contentDocument.querySelector('${q}').click()`)
 ];
 test('điện thoại 800x360: cả trang thu nhỏ theo tỉ lệ, không hộp nào tràn ra ngoài', { skip }, async () => {
   const size = { width: 800, height: 360 }, a = await open({ viewport: size, ctx: { screen: size, isMobile: true, deviceScaleFactor: 2.5 } }), out = [];

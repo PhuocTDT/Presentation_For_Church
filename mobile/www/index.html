@@ -14,12 +14,12 @@
 </head>
 <body class="boot">
 <div id="splash" data-no-i18n><img src="logo.png" alt=""><div>Presentation For Church<i></i></div></div>
-<div id="bar" role="menubar"><div id="menus"></div><div class="sp"></div><div id="tvst"><i></i><span></span></div><button class="gear" id="bell" aria-label="Tin nhắn Kênh Band" aria-expanded="false" data-ic="bell"><b></b></button><button class="gear" id="gear" aria-label="Cài đặt" data-ic="gear"></button></div>
+<div id="bar" role="menubar"><div id="menus"></div><div class="sp"></div><button id="dl" hidden aria-label="Tiến độ tải media"><span data-no-i18n></span><i><u></u></i></button><div id="tvst"><i></i><span></span></div><button class="gear" id="bell" aria-label="Tin nhắn Kênh Band" aria-expanded="false" data-ic="bell"><b></b></button><button class="gear" id="gear" aria-label="Cài đặt" data-ic="gear"></button></div>
 <div id="dv"></div><div id="dd" role="menu"></div>
 <div id="app">
   <section class="pane" id="sch"><div class="hd"><h2>SCHEDULE</h2><small id="sch-n" data-no-i18n></small><button class="btn pri" id="b-add" data-ic="plus"><span>Thêm</span></button></div><div class="body" id="list"></div></section>
   <div class="split" id="s1"></div>
-  <section class="pane" id="prev"><div class="hd"><h2>PREVIEW</h2><div class="seg" data-seg="p"><button data-m="slide" aria-label="Dạng Slide" data-ic="grid"><span>Slide</span></button><button data-m="text" aria-label="Dạng Text" data-ic="text"><span>Text</span></button></div><button class="btn hbtn" id="sty" data-ic="style"><span>Style</span></button><button class="btn go" id="go">Go Live</button></div><div class="body" id="p-body"></div><div class="ft" id="p-ft"></div></section>
+  <section class="pane" id="prev"><div class="hd"><h2>PREVIEW</h2><div class="seg" data-seg="p"><button data-m="slide" aria-label="Dạng Slide" data-ic="grid"><span>Slide</span></button><button data-m="text" aria-label="Dạng Text" data-ic="text"><span>Text</span></button></div><button class="btn hbtn" id="sty" data-ic="style"><span>Style</span></button><button class="btn hbtn" id="now" aria-label="Chiếu slide đang xem, giữ nguyên Preview">Live</button><button class="btn go" id="go">Go Live</button></div><div class="body" id="p-body"></div><div class="ft" id="p-ft"></div></section>
   <div class="split" id="s2"></div>
   <section class="pane" id="live"><div class="hd"><h2>LIVE</h2><div class="seg" data-seg="l"><button data-m="slide" aria-label="Dạng Slide" data-ic="grid"><span>Slide</span></button><button data-m="text" aria-label="Dạng Text" data-ic="text"><span>Text</span></button></div><button class="btn hbtn" id="scr" aria-label="Screen Live" data-ic="tv"><span>Screen Live</span></button><button class="btn hbtn" id="obs">OBS</button><button class="btn hbtn" id="clr">Clear</button></div><div class="body" id="l-body"></div><div class="ft" id="l-ft"></div></section>
   <div class="split" id="s3"></div>
@@ -51,6 +51,7 @@
 <script src="src/band-comm/vendor/qrcode-generator.js"></script>
 <script src="kbd-guard.js"></script>
 <script src="core.js"></script>
+<script src="search.js"></script>
 <script src="icons.js"></script>
 <script src="ui.js"></script>
 <script src="live.js"></script>
@@ -59,6 +60,7 @@
 <script src="add.js"></script>
 <script src="style.js"></script>
 <script src="files.js"></script>
+<script src="keys.js"></script>
 <script src="menus.js"></script>
 <script src="editor-host.js"></script>
 <script src="band-net.js"></script>

@@ -59,7 +59,10 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 
 - App luôn nằm ngang (`sensorLandscape`): lật máy thì xoay 180°, không có bố cục dọc.
 - Chạm một lần vào mục hoặc slide ở Preview chỉ xem trước. Go Live, chạm đúp slide ở Preview và chạm slide ở Live mới đổi nội dung trên TV.
-- Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule.
+- Đưa một mục lên Live xong thì Preview tự mở mục kế tiếp trong Schedule. Nút Live chiếu mà Preview đứng yên.
+- Bài không có nền riêng và không có nền chung thì giữ nền đang chiếu (`liveBg`). Chạm đúp một ảnh trong Media đổi nền Live ngay.
+- Phím rời nằm ở `keys.js`; Esc chỉ bật Clear, không tắt.
+- Tìm bài hát dùng đoạn mã của `operator.js` do `build-www.mjs` cắt ra (`search.js`), không viết lại.
 - Xanh dương = đang chọn, đỏ = đang chiếu, vàng = Clear, xám = TV tắt.
 - Đang gõ mà chạm ra ngoài: cú chạm chỉ đóng bàn phím.
 - Bàn phím là một lớp đè lên trên. Bố cục không co lại; pop-up đang gõ trượt lên vừa đủ để thấy con trỏ.
@@ -73,3 +76,4 @@ APK nằm ở `android/app/build/outputs/apk/debug/`. Test giao diện: `node --
 - Không tải video YouTube về máy (yt-dlp không chạy trong app Android).
 - Không đẩy thư viện bài hát lên cloud, để không ghi đè thư viện của laptop.
 - Không có các skin giao diện; chỉ có Sáng và Tối.
+- Phím tắt cố định, không tự đặt lại. Mũi tên trái, phải chuyển slide trên Live (desktop: ở Preview), vì bút bấm slide gửi các phím đó.

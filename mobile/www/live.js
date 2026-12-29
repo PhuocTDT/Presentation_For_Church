@@ -5,6 +5,9 @@ const tvOut = () => tv.connected && tv.on;
 const toTv = (ch, data) => host('tv.send', { msg: { ch, data } }), ytSend = (m) => toTv('youtube', m);
 const audioOnly = (it) => !!it && it.type === 'youtube' && it.ytMode === 'audio', onTvPlayer = (it) => isVideo(it) && !audioOnly(it);
 
+// Nền trên màn chiếu: mục có nền riêng thì dùng nền đó, không thì nền chung, không có nữa thì giữ nền đang chiếu (như bản desktop)
+let liveBg = null;
+const liveBgName = (it) => (isText(it) || audioOnly(it) ? bgName(it) : null) || (liveBg && hasMedia(liveBg) ? liveBg : null);
 function contentOf(it, i, off) {
   const list = slidesOf(it), s = !off && it && list[i], next = list[i + 1];
   let text = s ? s.text : '', rich = null;
@@ -13,29 +16,30 @@ function contentOf(it, i, off) {
   else text = text.replace(/\[.*?\]/g, '');
   const { background, ...style } = styleOf(it);
   return {
-    text, rich, style: { ...style, autoFitText: opt.fit && style.autoFitText !== false }, background: it ? bgObj(bgName(it)) : null,
+    text, rich, style: { ...style, autoFitText: opt.fit && style.autoFitText !== false }, background: it ? bgObj(liveBgName(it)) : null,
     reserveNextVerse: !!opt.next, nextVerse: s && opt.next && isText(it) && next ? shown(next.text).split('\n')[0] : '',
     media: s && it.type === 'image' && hasMedia(s.file) ? { kind: 'image', url: mediaUrl(s.file) } : null
   };
 }
 function pushContent() {
   const it = live && live.it, c = contentOf(it, live ? live.i : 0, cleared);
+  if (c.background) liveBg = c.background.mediaName;
   toTv('content', c);
   host('obs.text', { text: isText(it) ? c.text : '', fontFamily: c.style.fontFamily });
 }
 const loadMsg = (it, start) => (it.type === 'youtube' ? { action: 'load', id: it.ytId, start } : { action: 'load', file: mediaUrl(it.files[0]), plain: true, start });
 function resendTv() {
   pushContent();
-  if (live && onTvPlayer(live.it)) { ytSend(loadMsg(live.it, Math.floor(ytp.cur))); ytSend({ action: 'volume', vol: volume }); if (cleared) videoClear(true); }
+  if (live && onTvPlayer(live.it)) { ytSend(loadMsg(live.it, Math.floor(ytp.cur))); ytSend({ action: 'volume', vol: volume }); if (muted) ytSend({ action: 'mute' }); if (cleared) videoClear(true); }
 }
-const saveLive = () => local.set('pfc.live', live && { id: live.it.scheduleId, i: live.i, cleared });
+const saveLive = () => local.set('pfc.live', live && { id: live.it.scheduleId, i: live.i, cleared, bg: liveBg });
 function stopVideo() { if (live && onTvPlayer(live.it)) ytSend({ action: 'stop' }); }
-function goLive(it, i) {
+function goLive(it, i, from) {
   if (!it) return;
   if (onTvPlayer(it) && !tvOut()) { toast(tv.connected ? 'Screen Live đang tắt. Bật lên rồi mới phát được video.' : 'Chưa có TV: cắm cáp HDMI trước khi phát video.', tv.connected ? 'Bật' : '', () => setTv(true)); return; }
   if (it.type === 'video' && !hasMedia(it.files[0])) { toast('Máy này không có file video đó'); return; }
-  const start = takePreviewTime(it);
-  stopVideo(); live = { it, i }; cleared = false; ytp = { state: -1, cur: start, dur: 0 };
+  const start = from == null ? takePreviewTime(it) : Math.floor(from);
+  stopVideo(); live = { it, i }; cleared = false; muted = false; ytp = { state: -1, cur: start, dur: 0 };
   pushContent();
   if (onTvPlayer(it)) { ytSend(loadMsg(it, start)); ytSend({ action: 'volume', vol: volume }); }
   saveLive(); rList(); rPrev(); rLive();
@@ -46,18 +50,28 @@ function goPreview() {
   const it = cur(), n = items[items.indexOf(it) + 1]; goLive(it, ps); if (!it || !n || !live || live.it !== it || onTvPlayer(it) && !tvOut()) return;
   sel = n.scheduleId; ps = 0; rList(); rPrev(); $('#list .sel').scrollIntoView({ block: 'nearest' });
 }
+// Như nút Live của bản desktop: đưa slide đang xem lên TV, Preview đứng yên
+const showNow = () => goLive(cur(), ps);
+// Đổi nền đang chiếu ngay (chạm đúp một ảnh trong Media)
+function bgToLive(name) {
+  const it = live && live.it; if (!it) { toast('Chưa chiếu gì'); return; } if (!isText(it) && !audioOnly(it)) { toast('Ảnh và video không dùng nền'); return; }
+  if (byKey(it.scheduleId)) { setItemBg(it, name); toast('Đã đổi nền đang chiếu', 'Hoàn tác', undo); } else { live.it = { ...it, background: { mediaName: name, mediaType: kindOf(name) } }; pushContent(); saveLive(); rLive(); toast('Đã đổi nền đang chiếu'); }
+}
 function liveSlide(i) { if (!live || i < 0 || i >= slidesOf(live.it).length) return; live.i = i; cleared = false; pushContent(); saveLive(); rLive(); }
 function videoClear(on) { if (live.it.type === 'video') ytSend({ action: on ? 'hide' : 'show' }); else ytSend({ action: on ? 'pause' : 'play' }); }
 function clear() { if (!live) return; cleared = !cleared; if (onTvPlayer(live.it)) videoClear(cleared); else pushContent(); saveLive(); rLive(); }
-function stopLive() { stopVideo(); live = null; cleared = false; pushContent(); saveLive(); all(); }
+function stopLive() { stopVideo(); live = null; cleared = false; liveBg = null; pushContent(); saveLive(); all(); }
 function setTv(on) { tv.on = on; host('tv.on', { on }); rLive(); }
 // Mục đang chiếu vừa bị sửa hoặc xóa khỏi Schedule: sửa thì TV đổi theo, xóa thì vẫn chiếu tiếp bản đang có.
 function syncLive() {
   if (!live) return; const n = byKey(live.it.scheduleId); if (!n || n === live.it) return;
-  const old = live.it; live.it = n; live.i = clamp(live.i, 0, slidesOf(n).length - 1);
-  if (isVideo(n)) { if (old.ytId !== n.ytId || old.ytMode !== n.ytMode) goLive(n, 0); } else pushContent();
+  const old = live.it; live.it = n; if (isText(old) && bgName(old) && !bgName(n)) liveBg = null; live.i = clamp(live.i, 0, slidesOf(n).length - 1);
+  if (isVideo(n)) { if (old.ytId !== n.ytId || old.ytMode !== n.ytMode) { if (onTvPlayer(old)) ytSend({ action: 'stop' }); goLive(n, 0, old.ytId === n.ytId ? ytp.cur : 0); } } else pushContent();
 }
 const playing = () => ytp.state === 1 || ytp.state === 3;
+const skip = (d) => { ytp.cur = clamp(ytp.cur + d, 0, ytp.dur || 1e6); ytSend({ action: 'seek', sec: ytp.cur }); rPlayer(); };
+let muted = false;
+function mute() { muted = !muted; ytSend({ action: muted ? 'mute' : 'unmute' }); rPlayer(); }
 function togglePlay() { if (cleared) clear(); else ytSend({ action: playing() ? 'pause' : 'play' }); }
 const clock = (s) => { s = Math.floor(Number(s) || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const YT_ERR = { 2: 'link không đúng', 5: 'máy không phát được video này', 100: 'video đã bị xóa hoặc để riêng tư', 101: 'chủ video không cho phát ngoài YouTube', 150: 'chủ video không cho phát ngoài YouTube', 153: 'YouTube từ chối trình phát (lỗi 153)' };
